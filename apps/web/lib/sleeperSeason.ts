@@ -36,11 +36,11 @@ export type WeekProjection = {
 const POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"];
 
 /** Sleeper's projections for every fantasy player with a game this week, keyed by player id. */
-export async function fetchWeekProjections(season: string, week: number): Promise<Map<string, WeekProjection>> {
+export async function fetchWeekProjections(season: string | number, week: number, past = false): Promise<Map<string, WeekProjection>> {
   const query = POSITIONS.map((p) => `position[]=${p}`).join("&");
   const res = await fetch(
     `https://api.sleeper.com/projections/nfl/${season}/${week}?season_type=regular&${query}`,
-    { cache: "no-store" }
+    past ? { next: { revalidate: 86400 } } : { cache: "no-store" }
   );
   if (!res.ok) throw new Error("Could not load this week's projections from Sleeper.");
   type Raw = {
@@ -95,3 +95,38 @@ export function projectedPoints(
 
 /** Statuses where a player won't play. Questionable and Doubtful still count, flagged. */
 export const WILL_NOT_PLAY = new Set(["Out", "IR", "Sus", "PUP", "NA", "DNR", "COV"]);
+
+export type SleeperTransaction = {
+  type: string;
+  status: string;
+  leg?: number;
+  roster_ids?: number[];
+  adds: Record<string, number> | null;
+  settings?: { waiver_bid?: number } | null;
+};
+
+/** One week's transactions. Past seasons never change, so they're cached for a day. */
+export async function fetchTransactions(leagueId: string, week: number, past = false): Promise<SleeperTransaction[]> {
+  const res = await fetch(
+    `https://api.sleeper.app/v1/league/${leagueId}/transactions/${week}`,
+    past ? { next: { revalidate: 86400 } } : { cache: "no-store" }
+  );
+  if (!res.ok) return [];
+  return res.json();
+}
+
+/** Each player's projected rank at his position that week (1 = best), in this league's scoring. */
+export function positionRanks(projections: Map<string, WeekProjection>, scoring: Record<string, number>): Map<string, number> {
+  const byPos = new Map<string, { id: string; pts: number }[]>();
+  for (const p of projections.values()) {
+    const pts = projectedPoints(p.stats, scoring, p.position);
+    if (!byPos.has(p.position)) byPos.set(p.position, []);
+    byPos.get(p.position)!.push({ id: p.playerId, pts });
+  }
+  const ranks = new Map<string, number>();
+  for (const list of byPos.values()) {
+    list.sort((a, b) => b.pts - a.pts);
+    list.forEach((x, i) => ranks.set(x.id, i + 1));
+  }
+  return ranks;
+}
