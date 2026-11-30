@@ -169,8 +169,8 @@ export default function KeeperHub({
                           </span>
                           <div className="flex items-center gap-2">
                             <span className={`text-xs ${c.surplus > 0 ? "text-emerald-400" : "text-white/40"}`}>
-                              R{c.costRound}, worth ~R{c.valueRound}
-                              {c.surplus > 0 ? ` (+${c.surplus})` : ""}
+                              R{c.costRound}, plays like R{c.valueRound}
+                              {c.surplus > 0 ? ` (+${c.surplus} pts)` : ""}
                             </span>
                             <button
                               onClick={() =>

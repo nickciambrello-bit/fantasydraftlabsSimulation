@@ -246,23 +246,35 @@ export function evaluateTrade(teams: LeagueTeam[], trade: Trade, options: RestOf
 // ---------------------------------------------------------------- draft picks
 
 /**
- * What a draft pick is worth next season: the half-PPR points above
- * replacement that a player taken in that round has scored, 2018-2025 (from
- * the analog library: real players by ADP vs. a late-round replacement).
- * The raw round averages are noisy, so they're smoothed with an exponential
- * fit (116, 98, 76, 64, 54, 51, 39, 34, 24, ... raw for rounds 1-9). Keepers
- * come off the board first, so with K keepers per team a round-r pick gets
- * roughly the player a round r+K pick would in a non-keeper draft.
+ * What a draft pick is worth next season, by round: the average half-PPR
+ * points above a replacement-level starter AT HIS POSITION (12-team, 1QB:
+ * QB13, RB30, WR36, TE13 season totals, 2025) that players taken in that
+ * round scored, 2018-2025 drafts (analog library). Busts count as 0. Raw
+ * averages 96, 72, 52, 42, 32, 29, 19, 25, 15, 20, 15, 12, 8, 8, 8, 1,
+ * smoothed to never rise with the round.
  */
+export const PICK_VALUE_BY_ROUND = [96, 72, 52, 42, 33, 28, 24, 21, 18, 16, 14, 12, 9, 8, 7, 5];
+
+/** Value at a fractional round position (1 = first round), interpolated; past the table it keeps shrinking. */
+function curve(position: number): number {
+  const t = PICK_VALUE_BY_ROUND;
+  if (position <= 1) return t[0] * Math.exp(-0.3 * (position - 1));
+  if (position >= t.length) return t[t.length - 1] * Math.exp(-0.3 * (position - t.length));
+  const i = Math.floor(position) - 1;
+  const f = position - Math.floor(position);
+  return t[i] + (t[i + 1] - t[i]) * f;
+}
+
+/** Keepers come off the board first, so with K keepers per team a round-r pick gets roughly a round r+K player. */
 export function pickValue(round: number, keepersPerTeam = 0): number {
-  return 120 * Math.exp(-0.17 * (round - 1 + keepersPerTeam));
+  return curve(round + keepersPerTeam);
 }
 
 /** Value of the pick at `slot` (1 = first) in `round` of a snake draft with `teams` teams. */
 export function slotPickValue(round: number, slot: number, teams: number, keepersPerTeam = 0): number {
   const inRound = round % 2 === 1 ? slot : teams + 1 - slot;
-  // Same curve as pickValue, continuous across the round (the middle of a round = its round value).
-  return 120 * Math.exp(-0.17 * (round - 1 + (inRound - (teams + 1) / 2) / teams + keepersPerTeam));
+  // The middle of a round = that round's value; continuous across rounds.
+  return curve(round + (inRound - (teams + 1) / 2) / teams + keepersPerTeam);
 }
 
 /** Expected value of a team's pick in `round`, given that team's draft slot odds. */
@@ -284,10 +296,10 @@ export function keeperSurplus(nextSeasonValue: number, costRoundPickValue: numbe
  * The going rate in the JandO league: next-season pick value given up per
  * point of this-season starter value gained, from its 2025 and 2026 deadline
  * trades (weeks 10-12; picks valued with pickValue, players by points above
- * replacement per game for the rest of the season). Ten trades, median 1.45,
- * pooled 1.23.
+ * replacement per game for the rest of the season). Ten trades, median 0.94,
+ * pooled 0.81.
  */
-export const DEFAULT_PICK_RATE = 1.25;
+export const DEFAULT_PICK_RATE = 0.85;
 
 /**
  * The JandO draft lottery: a simulated Royal Rumble with the league's teams
@@ -330,8 +342,9 @@ export function royalRumbleLottery(teams = 12, randoms = 3, options: { rumbles?:
   return counts.map((row) => Array.from(row, (c) => c / rumbles));
 }
 
-/** Rough ADP round for a player worth `value` next season (inverse of pickValue, no keeper shift). */
+/** Rough ADP round for a player worth `value` next season (inverse of the pick value curve, no keeper shift). */
 export function adpRoundForValue(value: number, rounds: number): number {
   if (value <= 0) return rounds;
-  return Math.min(rounds, Math.max(1, Math.round(1 + Math.log(120 / value) / 0.17)));
+  for (let r = 1; r <= rounds; r++) if (value >= curve(r + 0.5)) return r;
+  return rounds;
 }

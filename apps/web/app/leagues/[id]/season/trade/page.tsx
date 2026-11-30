@@ -14,6 +14,7 @@ import {
   type TeamOutlook,
 } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
+import { makeNextSeasonValue } from "@/lib/seasonModel";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
   fetchMatchups,
@@ -29,7 +30,6 @@ export const dynamic = "force-dynamic";
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 const signed = (n: number) => `${n >= 0 ? "+" : ""}${fmt(n)}`;
-const REPLACEMENT_SEASON_POINTS = 100;
 const lotteries = new Map<number, number[][]>();
 const rumbleLottery = (teams: number) => {
   if (!lotteries.has(teams)) lotteries.set(teams, royalRumbleLottery(teams, 3, { rumbles: 20000, seed: "jando" }));
@@ -245,11 +245,7 @@ export default async function TradePage({
   // (undrafted players: the last round). Players kept this year can't be kept again.
   const keptThisYear = new Set(draftPicks.filter((p) => p.is_keeper).map((p) => p.player_id));
   const draftedRound = new Map(draftPicks.map((p) => [p.player_id, p.round]));
-  const nextSeasonValue = (id: string) => {
-    const weekly = [...regularWeeks, ...playoffWeeks].map((w) => w.projections.get(id) ?? 0).filter((v) => v > 0);
-    if (!weekly.length) return 0;
-    return Math.max(0, (weekly.reduce((a, b) => a + b, 0) / weekly.length) * 17 - REPLACEMENT_SEASON_POINTS);
-  };
+  const nextSeasonValue = makeNextSeasonValue([...regularWeeks, ...playoffWeeks], (id) => info.get(id)?.position ?? "?", slots, rosters.length);
   const bestKeeper = (team: LeagueTeam | undefined, odds: Map<string, TeamOutlook>) => {
     let best = { value: 0, id: null as string | null, round: 0 };
     const o = team && odds.get(team.id);
@@ -350,10 +346,10 @@ export default async function TradePage({
         season on your real schedule and then the playoffs ({playoffTeams} teams, seeded by record then points, top seeds get byes), 3,000
         times with and without the trade. Every team starts its best projected lineup each week. If one side gets more players than it sends,
         it doesn&apos;t account for who they&apos;d have to drop. Pick values are what a player taken in that round has scored above a
-        late-round replacement the next season (2018-2025 drafts, half PPR), shifted for your league&apos;s {keepers} keeper
+        replacement starter at his position the next season (2018-2025 drafts, half PPR), shifted for your league&apos;s {keepers} keeper
         {keepers === 1 ? "" : "s"} per team, and averaged over where that team is likely to pick: the simulation plays out the loser
         bracket too (loser of the last-place game gets the worst odds, its winner the best, then worst finish to best, champion 11th), snake
-        order. Keeper value is a player&apos;s projected next-season points above replacement minus the pick he&apos;d cost (the round he was
+        order. Keeper value is a player&apos;s projected next-season points above a replacement starter at his position minus the pick he&apos;d cost (the round he was
         drafted in this year; undrafted players cost their expected ADP round plus 2), for the best keeper on each team. Draft order
         odds come from your Royal Rumble: worst odds enters first, best odds last, plus 3 random wrestlers at random spots. That&apos;s
         modeled as equal wrestlers with random eliminations, winner picks first, so entering last gives about a 35% shot at the 1st
