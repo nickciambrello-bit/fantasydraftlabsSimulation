@@ -19,7 +19,9 @@ export default async function ConnectAiPage() {
   const h = headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const link = `${proto}://${host}/api/mcp`;
+  // Always the main site address: per-deployment *.vercel.app URLs are login-protected, so AI apps can't reach them.
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const link = `${production ? `https://${production}` : `${proto}://${host}`}/api/mcp`;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
