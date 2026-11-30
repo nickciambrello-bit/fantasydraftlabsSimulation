@@ -71,7 +71,8 @@ export default async function LeagueDetailPage({
   const benchCount = rosterCounts["BN"] ?? 0;
 
   const settingsConfirmed = Boolean(existingSettings?.confirmed);
-  const keeperLeague = Boolean(existingSettings?.keeper_enabled);
+  // Keeper league if the saved rule says so, or Sleeper's own settings allow keepers.
+  const keeperLeague = Boolean(existingSettings?.keeper_enabled) || (sleeperLeague.settings?.max_keepers ?? 0) > 0;
   const historyDone = (historySeasonsCount ?? 0) > 0;
   const rankingsDone = (rankingSourcesCount ?? 0) > 0;
   const keepersDone = (keepersCount ?? 0) > 0;
@@ -170,7 +171,7 @@ export default async function LeagueDetailPage({
           done={keepersDone}
           doneLabel={`${keepersCount} keeper${keepersCount === 1 ? "" : "s"} set`}
           pendingLabel="Not set yet"
-          description="Log this league's keepers, or see the best-value keeper candidates per team."
+          description="Keeper Rankings for every team, plus log this league's keepers."
           href={`/leagues/${league.id}/keepers`}
           cta="Manage keepers"
         />
