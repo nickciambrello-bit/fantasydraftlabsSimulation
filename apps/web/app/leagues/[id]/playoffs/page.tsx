@@ -22,7 +22,7 @@ export default async function PlayoffsPage({ params }: { params: { id: string } 
   const trackerUrl = `/playoff-tracker/index.html?league=${encodeURIComponent(league.sleeper_league_id)}`;
 
   return (
-    <main className="flex h-[calc(100vh-49px)] flex-col">
+    <main className="flex h-[calc(100vh-98px)] flex-col">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-2 text-sm">
         <span className="text-white/60">{league.name}: playoff race</span>
         <a href={trackerUrl} target="_blank" rel="noopener" className="text-white/50 hover:underline">

@@ -2,12 +2,192 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Fantasy Draft Labs design layer.
+ * Dark "lab" look: deep ink background with soft emerald/cyan light, glassy
+ * panels, a brand gradient on primary actions, and tabular numbers everywhere
+ * data is shown. Most pages use shared utility patterns (bg-white/5 panels,
+ * bg-emerald-500 buttons), so the rules below lift every page at once.
+ */
+
+:root {
+  --bg: #05070c;
+  --brand-a: #34d399;
+  --brand-b: #22d3ee;
+  --panel-border: rgba(255, 255, 255, 0.08);
+}
+
 html,
 body {
   height: 100%;
 }
 
 body {
-  background-color: #0b0f14;
+  background-color: var(--bg);
   color: #e6edf3;
+  font-feature-settings: "cv11", "ss01", "ss03";
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(70rem 40rem at 0% -10%, rgba(52, 211, 153, 0.13), transparent 60%),
+    radial-gradient(60rem 36rem at 100% -5%, rgba(34, 211, 238, 0.11), transparent 60%),
+    radial-gradient(50rem 30rem at 50% 115%, rgba(99, 102, 241, 0.09), transparent 60%);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 0%, black 30%, transparent 75%);
+}
+
+::selection {
+  background: rgba(52, 211, 153, 0.35);
+}
+
+@layer components {
+  .text-gradient {
+    background: linear-gradient(100deg, var(--brand-a), var(--brand-b));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-300/80;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white/90 hover:border-white/25;
+  }
+}
+
+/* Headings use the display face. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), var(--font-sans), ui-sans-serif, sans-serif;
+  letter-spacing: -0.015em;
+}
+main h1.text-xl {
+  font-size: 1.75rem;
+  line-height: 2.15rem;
+  font-weight: 600;
+}
+
+/* Panels: glassy cards with a hairline highlight and depth. */
+main .rounded-xl.bg-white\/5,
+main .rounded-lg.border.bg-white\/5,
+main section.rounded-xl,
+main section.rounded-lg {
+  background-color: rgba(255, 255, 255, 0.03);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  border-color: var(--panel-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+}
+
+/* Highlighted (emerald) panels get a soft brand glow. */
+main .border-emerald-500\/30,
+main .border-emerald-400\/40 {
+  box-shadow:
+    inset 0 1px 0 rgba(52, 211, 153, 0.12),
+    0 0 0 1px rgba(52, 211, 153, 0.08),
+    0 20px 50px -28px rgba(52, 211, 153, 0.45);
+}
+
+/* Primary actions: brand gradient with a glow. */
+.bg-emerald-500,
+.btn-primary {
+  background-image: linear-gradient(120deg, var(--brand-a), var(--brand-b));
+  box-shadow: 0 8px 24px -10px rgba(34, 211, 238, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.bg-emerald-500:hover,
+.btn-primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 30px -10px rgba(34, 211, 238, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.bg-emerald-500:active,
+.btn-primary:active {
+  transform: translateY(1px);
+}
+.bg-emerald-500:disabled,
+.btn-primary:disabled {
+  filter: grayscale(0.4);
+  box-shadow: none;
+}
+
+/* Form controls. */
+main select,
+main input[type="text"],
+main input[type="email"],
+main input[type="password"],
+main input[type="number"],
+main input:not([type]),
+main textarea {
+  background-color: rgba(3, 6, 12, 0.6);
+  border-color: rgba(255, 255, 255, 0.1);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+main select:focus,
+main input:focus,
+main textarea:focus {
+  border-color: rgba(52, 211, 153, 0.6);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.15);
+  outline: none;
+}
+main select option {
+  background: #0d121c;
+}
+
+/* Data tables: tabular numbers, quiet headers, row hover. */
+main table {
+  font-variant-numeric: tabular-nums;
+}
+main thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+}
+main tbody tr {
+  transition: background-color 0.12s ease;
+}
+main tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.025);
+}
+
+/* Links styled as cards lift on hover. */
+main a.rounded-xl,
+main a.rounded-lg.border,
+main a > section.rounded-xl {
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+main a.rounded-xl:hover,
+main a.rounded-lg.border:hover,
+main a:hover > section.rounded-xl {
+  transform: translateY(-2px);
+}
+
+/* Scrollbars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
