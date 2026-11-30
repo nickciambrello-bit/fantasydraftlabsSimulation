@@ -6,3 +6,4 @@ export * from "./draft/pickLabEngine";
 export * from "./projections/scoring";
 export * from "./projections/outlook";
 export * from "./season/simulateSeason";
+export * from "./season/matchup";

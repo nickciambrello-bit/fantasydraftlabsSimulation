@@ -1,12 +1,14 @@
 import { redirect, notFound } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
 // Placeholder for the in-season tools. Each card says what the tool will do
 // and is replaced by the real page as it ships.
-const TOOLS = [
+const TOOLS: { title: string; body: string; path?: string }[] = [
   {
     title: "Start / sit",
-    body: "Weekly lineup advice from simulated matchups, using injuries, depth charts, Vegas lines and weather.",
+    body: "The lineup that gives you the best chance to win this week's matchup, from 6,000 simulated games.",
+    path: "start-sit",
   },
   {
     title: "Waiver recommender",
@@ -41,18 +43,27 @@ export default async function SeasonPage({ params }: { params: { id: string } })
     <main className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="mb-1 text-xl font-semibold">{league.name}: Season</h1>
       <p className="mb-8 text-sm text-white/60">
-        In-season tools are being built. Until then, the Playoffs tab has the live playoff race.
+        Start/sit is live. The other in-season tools are on the way, and the Playoffs tab has the live playoff race.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
-        {TOOLS.map((tool) => (
-          <section key={tool.title} className="rounded-xl border border-white/10 bg-white/5 p-5">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="font-medium">{tool.title}</h2>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-white/60">Coming soon</span>
-            </div>
-            <p className="text-sm text-white/60">{tool.body}</p>
-          </section>
-        ))}
+        {TOOLS.map((tool) => {
+          const card = (
+            <section className={`h-full rounded-xl border p-5 ${tool.path ? "border-emerald-400/40 bg-emerald-500/5 hover:bg-emerald-500/10" : "border-white/10 bg-white/5"}`}>
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="font-medium">{tool.title}</h2>
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-white/60">
+                  {tool.path ? "Open" : "Coming soon"}
+                </span>
+              </div>
+              <p className="text-sm text-white/60">{tool.body}</p>
+            </section>
+          );
+          return tool.path ? (
+            <Link key={tool.title} href={`/leagues/${league.id}/season/${tool.path}`}>{card}</Link>
+          ) : (
+            <div key={tool.title}>{card}</div>
+          );
+        })}
       </div>
     </main>
   );

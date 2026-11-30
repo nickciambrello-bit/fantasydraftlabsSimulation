@@ -1,0 +1,243 @@
+// One-week matchup simulation and start/sit advice.
+//
+// A player's week is drawn as projection x a ratio taken from how real games
+// compared with expectations (data/weekly-ratios.json: 16,000 games, 2018-2025).
+// That keeps the real shape of fantasy weeks: most games land a bit under the
+// average, a few land far above it, and duds happen.
+//
+// Start/sit then asks a different question from "who has the higher
+// projection": which lineup gives you the best chance to WIN this matchup.
+// When you're the underdog, a boom-or-bust player can be the better start even
+// with a lower projection, and vice versa when you're favored.
+
+import { createRng, type Rng } from "../rng";
+import { SLOT_ELIGIBILITY } from "./simulateSeason";
+import ratioData from "../../data/weekly-ratios.json";
+
+const RATIOS = ratioData.quantiles as Record<string, number[]>;
+
+export type WeeklyPlayer = {
+  id: string;
+  name?: string;
+  position: string;
+  /** Projected fantasy points this week, in the league's scoring. */
+  projection: number;
+};
+
+export type LineupSlot = { slot: string; player: WeeklyPlayer | null };
+
+/** Draws one game for a player. K and DEF use a simple spread since they aren't in the game library. */
+export function drawWeekScore(player: WeeklyPlayer, rng: Rng): number {
+  const quantiles = RATIOS[player.position];
+  const u = rng.next();
+  if (quantiles) {
+    const x = u * (quantiles.length - 1);
+    const i = Math.floor(x);
+    const ratio = quantiles[i] + (quantiles[Math.min(i + 1, quantiles.length - 1)] - quantiles[i]) * (x - i);
+    return player.projection * ratio;
+  }
+  // K: about +/-45% swing; DEF: about +/-75% and can go negative.
+  const spread = player.position === "DEF" ? 0.75 : 0.45;
+  return player.projection + normal(u, rng.next()) * spread * Math.max(1, player.projection);
+}
+
+/** The lineup with the highest total projection, filling the narrowest slots first. */
+export function bestProjectedLineup(players: WeeklyPlayer[], slots: readonly string[]): LineupSlot[] {
+  const startable = slots.filter((s) => s in SLOT_ELIGIBILITY || s === "K" || s === "DEF");
+  const order = startable
+    .map((slot, index) => ({ slot, index }))
+    .sort((a, b) => eligible(a.slot).length - eligible(b.slot).length);
+  const pool = [...players].sort((a, b) => b.projection - a.projection);
+  const used = new Set<string>();
+  const result: LineupSlot[] = startable.map((slot) => ({ slot, player: null }));
+  for (const { slot, index } of order) {
+    const pick = pool.find((p) => !used.has(p.id) && eligible(slot).includes(p.position));
+    if (pick) {
+      used.add(pick.id);
+      result[index] = { slot, player: pick };
+    }
+  }
+  return result;
+}
+
+export type MatchupResult = {
+  winPct: number;
+  myMean: number;
+  oppMean: number;
+  /** 10th-90th percentile of your score. */
+  myRange: [number, number];
+  /** Per simulated week: did you win (1), lose (0) or tie (0.5). For paired comparisons. */
+  outcomes: Float32Array;
+};
+
+export type MatchupOptions = { sims?: number; seed?: number | string };
+
+/** Every simulated week's score for one player. Draw k is the same for a player wherever he appears. */
+export function playerWeekScores(player: WeeklyPlayer, sims: number, seed: number | string, side = ""): Float64Array {
+  const rng = createRng(`${seed}|${side}|${player.id}|${player.projection}`);
+  const out = new Float64Array(sims);
+  for (let k = 0; k < sims; k++) out[k] = drawWeekScore(player, rng);
+  return out;
+}
+
+/**
+ * Simulates your starters against the opponent's. Each player's k-th draw is
+ * fixed by (seed, player), so two lineups that differ by one player share
+ * every other player's result, and the difference is the decision.
+ */
+export function simulateMatchup(
+  mine: WeeklyPlayer[],
+  theirs: WeeklyPlayer[],
+  options: MatchupOptions & { cache?: Map<string, Float64Array> } = {}
+): MatchupResult {
+  const sims = options.sims ?? 10000;
+  const seed = options.seed ?? 1;
+  const cache = options.cache ?? new Map<string, Float64Array>();
+  const scores = (p: WeeklyPlayer, side: string) => {
+    const key = `${side}|${p.id}|${p.projection}`;
+    let s = cache.get(key);
+    if (!s) cache.set(key, (s = playerWeekScores(p, sims, seed, side)));
+    return s;
+  };
+  const myCols = mine.map((p) => scores(p, "me"));
+  const oppCols = theirs.map((p) => scores(p, "opp"));
+  const outcomes = new Float32Array(sims);
+  const myScores = new Float64Array(sims);
+  let myTotal = 0, oppTotal = 0, wins = 0;
+  for (let k = 0; k < sims; k++) {
+    let a = 0, b = 0;
+    for (const c of myCols) a += c[k];
+    for (const c of oppCols) b += c[k];
+    const o = a > b ? 1 : a < b ? 0 : 0.5;
+    outcomes[k] = o;
+    wins += o;
+    myTotal += a;
+    oppTotal += b;
+    myScores[k] = a;
+  }
+  const sorted = Array.from(myScores).sort((x, y) => x - y);
+  return {
+    winPct: (wins / sims) * 100,
+    myMean: myTotal / sims,
+    oppMean: oppTotal / sims,
+    myRange: [sorted[Math.floor(sims * 0.1)], sorted[Math.floor(sims * 0.9)]],
+    outcomes,
+  };
+}
+
+export type SwapOption = {
+  slot: string;
+  out: WeeklyPlayer;
+  in: WeeklyPlayer;
+  /** Change in win probability, percentage points (positive = the swap helps). */
+  winDelta: number;
+  /** Standard error of winDelta. */
+  winDeltaSe: number;
+  projectionDelta: number;
+};
+
+export type StartSitAdvice = {
+  lineup: LineupSlot[];
+  winPct: number;
+  myMean: number;
+  oppMean: number;
+  myRange: [number, number];
+  /** The lineup by projection alone, for comparison. */
+  projectedLineupWinPct: number;
+  /** Swaps the advice made away from the projection lineup. */
+  changes: SwapOption[];
+  /** Every one-player swap from the final lineup, best first. */
+  alternatives: SwapOption[];
+};
+
+/**
+ * Starts from the best projected lineup, then makes one-for-one swaps as long
+ * as a swap raises win probability by more than noise (2 standard errors and
+ * at least half a point). Returns the lineup plus every alternative swap so
+ * close calls are visible.
+ */
+export function startSitAdvice(
+  roster: WeeklyPlayer[],
+  slots: readonly string[],
+  opponent: WeeklyPlayer[],
+  options: MatchupOptions & { maxChanges?: number } = {}
+): StartSitAdvice {
+  const opts = { ...options, cache: new Map<string, Float64Array>() };
+  let lineup = bestProjectedLineup(roster, slots);
+  const starters = (l: LineupSlot[]) => l.flatMap((s) => (s.player ? [s.player] : []));
+  let current = simulateMatchup(starters(lineup), opponent, opts);
+  const projectedLineupWinPct = current.winPct;
+  const changes: SwapOption[] = [];
+
+  const evaluateSwaps = (base: LineupSlot[], baseResult: MatchupResult): { option: SwapOption; lineup: LineupSlot[]; result: MatchupResult }[] => {
+    const onField = new Set(starters(base).map((p) => p.id));
+    const bench = roster.filter((p) => !onField.has(p.id) && p.projection > 0);
+    const out = [];
+    for (let i = 0; i < base.length; i++) {
+      const current = base[i].player;
+      if (!current) continue;
+      for (const candidate of bench) {
+        if (!eligible(base[i].slot).includes(candidate.position)) continue;
+        const next = base.map((s, j) => (j === i ? { slot: s.slot, player: candidate } : s));
+        const result = simulateMatchup(starters(next), opponent, opts);
+        const { mean, se } = pairedDelta(baseResult.outcomes, result.outcomes);
+        out.push({
+          option: {
+            slot: base[i].slot,
+            out: current,
+            in: candidate,
+            winDelta: mean,
+            winDeltaSe: se,
+            projectionDelta: candidate.projection - current.projection,
+          },
+          lineup: next,
+          result,
+        });
+      }
+    }
+    return out.sort((a, b) => b.option.winDelta - a.option.winDelta);
+  };
+
+  for (let step = 0; step < (options.maxChanges ?? 3); step++) {
+    const best = evaluateSwaps(lineup, current)[0];
+    if (!best || best.option.winDelta < Math.max(0.5, 2 * best.option.winDeltaSe)) break;
+    changes.push(best.option);
+    lineup = best.lineup;
+    current = best.result;
+  }
+
+  return {
+    lineup,
+    winPct: current.winPct,
+    myMean: current.myMean,
+    oppMean: current.oppMean,
+    myRange: current.myRange,
+    projectedLineupWinPct,
+    changes,
+    alternatives: evaluateSwaps(lineup, current).map((x) => x.option),
+  };
+}
+
+function eligible(slot: string): readonly string[] {
+  if (slot === "K") return ["K"];
+  if (slot === "DEF") return ["DEF"];
+  return SLOT_ELIGIBILITY[slot] ?? [];
+}
+
+function pairedDelta(a: Float32Array, b: Float32Array) {
+  const n = Math.min(a.length, b.length);
+  let sum = 0, sumSq = 0;
+  for (let i = 0; i < n; i++) {
+    const d = b[i] - a[i];
+    sum += d;
+    sumSq += d * d;
+  }
+  const mean = sum / n;
+  const variance = n > 1 ? (sumSq - n * mean * mean) / (n - 1) : 0;
+  return { mean: mean * 100, se: Math.sqrt(Math.max(0, variance) / n) * 100 };
+}
+
+// Box-Muller from two uniforms.
+function normal(u1: number, u2: number): number {
+  return Math.sqrt(-2 * Math.log(Math.max(1e-12, u1))) * Math.cos(2 * Math.PI * u2);
+}
