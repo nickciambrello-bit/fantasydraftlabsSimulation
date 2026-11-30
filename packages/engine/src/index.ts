@@ -4,6 +4,7 @@ export * from "./draft/strategyLabEngine";
 export * from "./draft/leagueLabEngine";
 export * from "./draft/pickLabEngine";
 export * from "./draft/draftRoom";
+export * from "./draft/draftPlan";
 export * from "./projections/scoring";
 export * from "./projections/outlook";
 export * from "./season/simulateSeason";
