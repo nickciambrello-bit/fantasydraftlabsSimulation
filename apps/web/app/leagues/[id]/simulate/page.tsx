@@ -18,6 +18,12 @@ export default async function SimulatePage({ params }: { params: { id: string } 
     .single();
   if (!league) notFound();
 
+  const { data: rankingSources } = await supabase
+    .from("ranking_sources")
+    .select("id, name")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <Link href={`/leagues/${league.id}`} className="text-sm text-white/50 hover:underline">
@@ -32,7 +38,7 @@ export default async function SimulatePage({ params }: { params: { id: string } 
           Saved plans
         </Link>
       </p>
-      <DraftPlanClient leagueId={league.id} />
+      <DraftPlanClient leagueId={league.id} rankingSources={rankingSources ?? []} />
     </main>
   );
 }

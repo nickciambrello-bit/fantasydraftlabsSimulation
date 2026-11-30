@@ -12,7 +12,8 @@ const DEPTHS = { quick: 30, standard: 60, deep: 120 } as const;
 
 // Simulation-built draft plan: many full drafts in the league's exact setup for
 // each opening strategy, then a pick-by-pick plan from the best one.
-export default function DraftPlanClient({ leagueId }: { leagueId: string }) {
+export default function DraftPlanClient({ leagueId, rankingSources }: { leagueId: string; rankingSources: { id: string; name: string }[] }) {
+  const [rankingId, setRankingId] = useState("");
   const [setup, setSetup] = useState<DraftRoomSetup | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [myTeam, setMyTeam] = useState("");
@@ -23,15 +24,16 @@ export default function DraftPlanClient({ leagueId }: { leagueId: string }) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "error" | string>("idle");
 
   useEffect(() => {
-    fetch(`/api/leagues/${leagueId}/draft-room`)
+    setSetup(null);
+    fetch(`/api/leagues/${leagueId}/draft-room${rankingId ? `?rankings=${rankingId}` : ""}`)
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "Could not load your league.");
         setSetup(data);
-        setMyTeam(data.userTeam ?? data.teams[0]?.id ?? "");
+        setMyTeam((t) => t || data.userTeam || data.teams[0]?.id || "");
       })
       .catch((e) => setLoadError(e.message));
-  }, [leagueId]);
+  }, [leagueId, rankingId]);
 
   const n = setup?.teams.length ?? 12;
   const myOdds = setup ? setup.slotOdds[setup.teams.findIndex((t) => t.id === myTeam)] ?? [] : [];
@@ -136,7 +138,23 @@ export default function DraftPlanClient({ leagueId }: { leagueId: string }) {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 rounded-lg border border-white/10 bg-white/5 p-4 sm:grid-cols-3">
+      <div className="grid gap-4 rounded-lg border border-white/10 bg-white/5 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="text-sm">
+          <span className="mb-1 block text-white/60">Player rankings</span>
+          <select value={rankingId} onChange={(e) => setRankingId(e.target.value)} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
+            <option value="">Sleeper projections (no upload)</option>
+            {rankingSources.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          {setup.rankings && (
+            <span className="mt-1 block text-xs text-white/40">
+              {setup.rankings.matched} players matched{setup.rankings.added ? `, ${setup.rankings.added} added (rookies and others Sleeper doesn't project yet)` : ""}
+            </span>
+          )}
+        </label>
         <label className="text-sm">
           <span className="mb-1 block text-white/60">Your team</span>
           <select value={myTeam} onChange={(e) => setMyTeam(e.target.value)} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
