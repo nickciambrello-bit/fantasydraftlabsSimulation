@@ -8,7 +8,7 @@ other AI assistants), a web app, and a mobile app.
 | Path | What it is |
 |---|---|
 | `packages/engine` | Pure TypeScript simulation engine. Seeded RNG (`createRng`) so every sim is reproducible. Today: draft sims (mock, strategy, league, pick lab). |
-| `apps/web` | Next.js 14 + Supabase web app (the original Fantasy Draft Labs). |
+| `apps/web` | Next.js 14 + Supabase web app. Each league has three sections: **Draft** (pre-draft tools), **Season** (in-season tools, coming next) and **Playoffs** (the playoff race tracker, served from `apps/web/public/playoff-tracker`). |
 | `apps/mcp` | MCP server for Claude Desktop: odds, weather, ESPN injuries/news/depth charts, nflverse usage + Next Gen Stats, and a local SQLite store of your Sleeper league's full history. See [apps/mcp/README.md](apps/mcp/README.md). |
 | `supabase/legacy` | SQL schema files from the original app, in the order they were applied. |
 
