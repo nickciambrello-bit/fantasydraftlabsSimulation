@@ -1,24 +1,10 @@
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import {
-  fetchSleeperRosters,
-  fetchSleeperUsers,
-  buildManagerNameLookup,
-} from "@/lib/sleeper";
-import { fetchSleeperPlayersLite, normalizePlayerName } from "@/lib/players";
 import KeeperHub from "./keeper-hub";
-
-function suggestRound(
-  rule: string | null,
-  adjustment: number,
-  originalRound: number
-): number | null {
-  if (rule === "same_round") return originalRound;
-  if (rule === "round_minus_n") return Math.max(1, originalRound - adjustment);
-  if (rule === "flat_round") return adjustment;
-  return null;
-}
+import { simulateRestOfSeason } from "@fantasy-labs/engine";
+import { buildKeeperRankings, loadSeasonModel } from "@/lib/seasonModel";
+import { fetchTradedPicks } from "@/lib/sleeperSeason";
 
 export default async function KeepersPage({
   params,
@@ -47,14 +33,6 @@ export default async function KeepersPage({
     .select("league_size, keeper_enabled, keeper_count, keeper_cost_rule, keeper_cost_adjustment")
     .eq("league_id", league.id)
     .single();
-
-  const { data: rankingSources } = await supabase
-    .from("ranking_sources")
-    .select("id, name")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
-
-  const rankingSourceId = searchParams.source ?? rankingSources?.[0]?.id ?? "";
 
   // History for cost lookups (last drafted season) and manual quick-add.
   const { data: seasons } = await supabase
@@ -104,73 +82,39 @@ export default async function KeepersPage({
     { playerName: string; position: string | null; costRound: number; valueRound: number; surplus: number }[]
   > = {};
 
-  if (rankingSourceId && settings) {
-    const { data: rankingRows } = await supabase
-      .from("ranking_entries")
-      .select("rank, adp, player_name_clean")
-      .eq("ranking_source_id", rankingSourceId);
-
-    const rankByName = new Map<string, number>();
-    for (const r of rankingRows ?? []) {
-      const sortKey = r.rank ?? r.adp;
-      if (sortKey != null) rankByName.set(normalizePlayerName(r.player_name_clean), sortKey);
-    }
-
-    const [sleeperRosters, sleeperUsers, sleeperPlayers] = await Promise.all([
-      fetchSleeperRosters(league.sleeper_league_id),
-      fetchSleeperUsers(league.sleeper_league_id),
-      fetchSleeperPlayersLite(),
+  // Value candidates from the simulation engine and the league's real rules
+  // (same model as Keeper Rankings and the trade calculator).
+  try {
+    const [model, tradedPicks] = await Promise.all([
+      loadSeasonModel(league.sleeper_league_id, `${league.id}|keepers`),
+      fetchTradedPicks(league.sleeper_league_id),
     ]);
+    const n = model.rosters.length;
+    const outlooks = model.inSeason ? simulateRestOfSeason(model.teams, model.simOptions) : null;
+    const uniform = Array.from({ length: n }, () => 1 / n);
+    const oddsFor = (rosterId: number) => outlooks?.find((o) => o.id === String(rosterId))?.slotOdds ?? uniform;
+    const pickOwner = new Map<string, number>();
+    for (const t of tradedPicks) if (Number(t.season) === model.draftSeason) pickOwner.set(`${t.round}-${t.roster_id}`, t.owner_id);
+    const rankings = buildKeeperRankings(model, oddsFor, (rosterId, round) => (pickOwner.get(`${round}-${rosterId}`) ?? rosterId) === rosterId);
 
-    const playerNameById = new Map(sleeperPlayers.map((p) => [p.player_id, p]));
-    const managerLookup = buildManagerNameLookup(sleeperUsers, sleeperRosters);
-    const leagueSize = settings.league_size;
-
-    const costLookup = new Map<string, number>();
-    for (const pick of lastDraftPicks) {
-      const key = pick.sleeper_user_id ?? pick.manager_name;
-      costLookup.set(`${key}|${normalizePlayerName(pick.player_name)}`, pick.round);
-    }
-
-    for (const roster of sleeperRosters) {
-      const manager = managerLookup[roster.roster_id];
+    for (const roster of model.rosters) {
+      const manager = model.names[roster.roster_id];
       const managerKey = manager?.sleeperUserId ?? `roster-${roster.roster_id}`;
-
-      const candidates = [];
-      for (const playerId of roster.players ?? []) {
-        const player = playerNameById.get(playerId);
-        if (!player) continue;
-
-        const nameLower = normalizePlayerName(player.full_name);
-        const costRound = costLookup.get(`${managerKey}|${nameLower}`);
-        const currentRank = rankByName.get(nameLower);
-        if (costRound === undefined || currentRank === undefined) continue;
-
-        const adjustedCost = suggestRound(
-          settings.keeper_cost_rule,
-          settings.keeper_cost_adjustment,
-          costRound
-        );
-        if (adjustedCost === null) continue;
-
-        const valueRound = Math.ceil(currentRank / leagueSize);
-        candidates.push({
-          playerName: player.full_name,
-          position: player.position,
-          costRound: adjustedCost,
-          valueRound,
-          surplus: adjustedCost - valueRound,
-        });
-      }
-      candidates.sort((a, b) => b.surplus - a.surplus);
-      candidatesByManagerKey[managerKey] = candidates.slice(0, 5);
-
+      candidatesByManagerKey[managerKey] = (rankings.get(roster.roster_id) ?? []).slice(0, 5).map((item) => ({
+        playerName: item.name,
+        position: item.position,
+        costRound: item.costRound,
+        valueRound: item.valueRound,
+        surplus: Math.round(item.surplus),
+      }));
       // Also make sure this manager appears in the list even if they weren't
       // in the draft-history-derived managerMap (e.g. new to the league).
       if (!managerMap.has(managerKey)) {
         managerMap.set(managerKey, { key: managerKey, name: manager?.name ?? `Team ${roster.roster_id}` });
       }
     }
+  } catch {
+    // Sleeper unavailable: the page still works for logging keepers by hand.
   }
 
   const managers = Array.from(managerMap.values());
@@ -204,37 +148,19 @@ export default async function KeepersPage({
       )}
       {mostRecentSeason && (
         <p className="mb-6 text-xs text-white/40">
-          Value candidates costed against {mostRecentSeason}'s draft.
+          Synced draft history goes back to {mostRecentSeason}. Value candidates use this season&apos;s Sleeper draft.
         </p>
       )}
 
-      {(!rankingSources || rankingSources.length === 0) && (
-        <p className="mb-6 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-4 text-sm text-yellow-200">
-          Upload or import a ranking source to see value-ranked keeper
-          suggestions — until then, you can still add keepers manually below.
-        </p>
-      )}
-
-      {rankingSources && rankingSources.length > 0 && (
-        <form className="mb-6 flex items-center gap-2">
-          <label className="text-sm text-white/60">Current-year rankings:</label>
-          <select
-            name="source"
-            defaultValue={rankingSourceId}
-            className="rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none"
-          >
-            {rankingSources.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className="rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm hover:border-white/30"
-          >
-            Update
-          </button>
-        </form>
-      )}
+      <Link
+        href={`/leagues/${league.id}/keepers/value`}
+        className="mb-6 block rounded-lg border border-emerald-400/40 bg-emerald-500/5 p-4 text-sm hover:bg-emerald-500/10"
+      >
+        <b>Keeper Rankings</b>
+        <span className="block text-white/60">
+          Every team&apos;s top 5 keeper options with value bands, cost slots and reasons, from the simulation engine.
+        </span>
+      </Link>
 
       <KeeperHub
         leagueId={league.id}
