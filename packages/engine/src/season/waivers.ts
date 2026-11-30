@@ -81,27 +81,31 @@ export type PickupAdvice = PickupValue & {
 /**
  * Ranks free agents by net projected starter points over the remaining weeks.
  * With a full roster, each pickup is paired with the drop that costs least
- * once he's on the team.
+ * once he's on the team. With includeAll, players who wouldn't help are kept
+ * (at 0) so a position view can list everyone available.
  */
 export function rankPickups(
   roster: PlayerRef[],
   freeAgents: PlayerRef[],
   weeks: WeekRoster[],
   slots: readonly string[],
-  options: { rosterFull: boolean; limit?: number }
+  options: { rosterFull: boolean; limit?: number; includeAll?: boolean }
 ): PickupAdvice[] {
   const advice: PickupAdvice[] = [];
   for (const fa of freeAgents) {
     const value = pickupValue(roster, fa, weeks, slots);
-    if (value.pointsAdded <= 0.05) continue;
+    if (value.pointsAdded <= 0.05) {
+      if (options.includeAll) advice.push({ ...value, drop: null, netPoints: 0 });
+      continue;
+    }
     let drop: DropCost | null = null;
     if (options.rosterFull) {
       // Cheapest drop with the new player already on the roster.
       drop = dropCosts([...roster, fa], weeks, slots).find((d) => d.player.id !== fa.id) ?? null;
     }
     const net = value.pointsAdded - (drop?.pointsLost ?? 0);
-    if (net <= 0.05) continue;
-    advice.push({ ...value, drop, netPoints: net });
+    if (net <= 0.05 && !options.includeAll) continue;
+    advice.push({ ...value, drop, netPoints: Math.max(0, net) });
   }
   return advice.sort((a, b) => b.netPoints - a.netPoints).slice(0, options.limit ?? 15);
 }

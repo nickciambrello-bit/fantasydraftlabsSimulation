@@ -30,7 +30,7 @@ export default async function WaiversPage({
   searchParams,
 }: {
   params: { id: string };
-  searchParams: { team?: string };
+  searchParams: { team?: string; pos?: string };
 }) {
   const supabase = createClient();
   const {
@@ -69,7 +69,7 @@ export default async function WaiversPage({
       {rosters.map((r) => (
         <Link
           key={r.roster_id}
-          href={`${base}?team=${r.roster_id}`}
+          href={`${base}?team=${r.roster_id}${searchParams.pos ? `&pos=${searchParams.pos}` : ""}`}
           className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-emerald-500/20 text-emerald-200" : "bg-white/5 text-white/60 hover:text-white"}`}
         >
           {names[r.roster_id]?.name ?? `Team ${r.roster_id}`}
@@ -132,13 +132,36 @@ export default async function WaiversPage({
 
   const startable = new Set(slots.flatMap((s) => (s === "K" || s === "DEF" ? [s] : SLOT_ELIGIBILITY[s] ?? [])));
   const total = (id: string) => weeks.reduce((s, w) => s + (w.projections.get(id) ?? 0), 0);
+  // Position tabs, Sleeper style. FLEX = every position a FLEX-type slot takes.
+  const flexPositions = new Set(slots.filter((s) => s.includes("FLEX")).flatMap((s) => SLOT_ELIGIBILITY[s] ?? []));
+  const tabs = ["ALL", ...["QB", "RB", "WR", "TE"].filter((p) => startable.has(p)), ...(flexPositions.size ? ["FLEX"] : []), ...["K", "DEF"].filter((p) => startable.has(p))];
+  const pos = tabs.includes((searchParams.pos ?? "").toUpperCase()) ? searchParams.pos!.toUpperCase() : "ALL";
+  const inTab = (position: string) => pos === "ALL" || (pos === "FLEX" ? flexPositions.has(position) : position === pos);
   const freeAgents = [...info.values()]
-    .filter((p) => !rostered.has(p.playerId) && startable.has(p.position))
+    .filter((p) => !rostered.has(p.playerId) && startable.has(p.position) && inTab(p.position))
     .sort((a, b) => total(b.playerId) - total(a.playerId))
-    .slice(0, CANDIDATES)
+    .slice(0, pos === "ALL" ? CANDIDATES : 30)
     .map((p) => ({ id: p.playerId, position: p.position }));
 
-  const pickups = rankPickups(myPlayers, freeAgents, weeks, slots, { rosterFull, limit: 15 });
+  // "All" shows only players who'd help; a position tab lists everyone available there.
+  const pickups = rankPickups(myPlayers, freeAgents, weeks, slots, {
+    rosterFull,
+    limit: pos === "ALL" ? 15 : 30,
+    includeAll: pos !== "ALL",
+  });
+  const tabBar = (
+    <div className="mb-4 flex flex-wrap gap-1 text-sm">
+      {tabs.map((t) => (
+        <Link
+          key={t}
+          href={`${base}?team=${myRoster.roster_id}${t === "ALL" ? "" : `&pos=${t}`}`}
+          className={`rounded-full px-3 py-1 ${t === pos ? "bg-white text-black" : "bg-white/5 text-white/70 hover:bg-white/10"}`}
+        >
+          {t === "ALL" ? "All" : t}
+        </Link>
+      ))}
+    </div>
+  );
 
   const budget = settings.waiver_budget || 100;
   const myLeft = budget - (myRoster.settings.waiver_budget_used ?? 0);
@@ -186,8 +209,9 @@ export default async function WaiversPage({
         )}
       </section>
 
+      {tabBar}
       {pickups.length === 0 ? (
-        <p className="text-sm text-white/70">No free agent would improve your lineup over the rest of the season.</p>
+        <p className="text-sm text-white/70">{pos === "ALL" ? "No free agent would improve your lineup over the rest of the season." : `No ${pos} free agents with projections.`}</p>
       ) : (
         <ol className="space-y-3">
           {pickups.map((p, i) => {
@@ -203,11 +227,13 @@ export default async function WaiversPage({
                     </span>
                     {info2?.injuryStatus && <span className="ml-2 text-xs text-amber-300">{info2.injuryStatus}</span>}
                   </span>
-                  <span className="text-emerald-300">+{fmt(p.netPoints)} pts</span>
+                  <span className={p.netPoints > 0.05 ? "text-emerald-300" : "text-white/40"}>+{fmt(p.netPoints)} pts</span>
                 </div>
                 <p className="mt-1 text-sm text-white/60">
-                  Starts for you in {p.weeksStarting} of {weekNumbers.length} weeks
-                  {p.drop ? `. Drop ${label(p.drop.player.id)} (costs ${fmt(p.drop.pointsLost)} pts)` : ""}.
+                  Projects {fmt(total(p.player.id))} pts over the next {weekNumbers.length} weeks.{" "}
+                  {p.netPoints > 0.05
+                    ? `Starts for you in ${p.weeksStarting} of ${weekNumbers.length} weeks${p.drop ? `. Drop ${label(p.drop.player.id)} (costs ${fmt(p.drop.pointsLost)} pts)` : ""}.`
+                    : "Wouldn't crack your starting lineup."}
                 </p>
                 {advice && advice.bids.length > 0 && (
                   <div className="mt-2 text-sm">
