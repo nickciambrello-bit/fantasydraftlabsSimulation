@@ -141,7 +141,7 @@ export default async function KeeperRankingsPage({
             : "No roster player projects to be worth more than the pick he'd cost."}
         </Card>
         <Card eyebrow="Formula" title="Projected value minus pick cost">
-          {`${draftSeason} points above a waiver-level player, minus what the pick he costs is worth at that team's likely draft slot (season and loser bracket simulated, then your Royal Rumble).`}
+          {`${draftSeason} points above a replacement starter at his position, minus what the pick he costs is worth at that team's likely draft slot (season and loser bracket simulated, then your Royal Rumble).`}
         </Card>
         <Card eyebrow="Ranked pool" title={String(pool)}>
           {`Roster players worth more than their keeper cost. ${keptThisYear.size} players kept this year aren't eligible again.`}
@@ -169,8 +169,9 @@ export default async function KeeperRankingsPage({
       </div>
 
       <p className="mt-6 text-xs text-white/40">
-        {draftSeason} value: average weekly projection for the rest of this season (Sleeper, your scoring) times 17, minus a waiver-level
-        season. It doesn&apos;t yet account for age or team changes. &quot;Plays like R#&quot; is the round a player of that value usually
+        {draftSeason} value: average weekly projection for the rest of this season (Sleeper, your scoring) above a replacement starter at
+        his position (with 12 teams and 1 QB, the 13th-best QB; about the 30th RB and WR, 13th TE), times 17 games, times 0.85 for games
+        typically missed. It doesn&apos;t yet account for age or team changes. &quot;Plays like R#&quot; is the round a player of that value usually
         goes. Cost slot is the expected pick, snake order. Pick values: what players taken there have scored the next season (2018-2025),
         shifted for keepers. {model.inSeason ? "" : "The season is over, so draft slots are treated as equally likely until the order is set."}
       </p>

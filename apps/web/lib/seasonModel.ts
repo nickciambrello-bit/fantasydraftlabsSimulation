@@ -15,9 +15,6 @@ import {
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "./sleeper";
 import { fetchMatchups, fetchNflState, fetchWeekProjections, projectedPoints, WILL_NOT_PLAY, type WeekProjection } from "./sleeperSeason";
 
-/** Season points of a late-round/waiver player (half PPR), the zero line for next-season value. */
-export const REPLACEMENT_SEASON_POINTS = 100;
-
 const lotteries = new Map<number, number[][]>();
 /** JandO's Royal Rumble draft lottery for a league of `teams` (12 teams + 3 random wrestlers). */
 export function rumbleLottery(teams: number): number[][] {
@@ -25,11 +22,51 @@ export function rumbleLottery(teams: number): number[][] {
   return lotteries.get(teams)!;
 }
 
-/** Projected next-season points above replacement: average projected week x 17, minus replacement. */
-export function nextSeasonValue(weeks: SimWeek[], playerId: string): number {
-  const weekly = weeks.map((w) => w.projections.get(playerId) ?? 0).filter((v) => v > 0);
-  if (!weekly.length) return 0;
-  return Math.max(0, (weekly.reduce((a, b) => a + b, 0) / weekly.length) * 17 - REPLACEMENT_SEASON_POINTS);
+const FLEX_SHARE: Record<string, Record<string, number>> = {
+  FLEX: { RB: 0.45, WR: 0.45, TE: 0.1 },
+  WRRB_FLEX: { RB: 0.5, WR: 0.5 },
+  REC_FLEX: { WR: 0.8, TE: 0.2 },
+  SUPER_FLEX: { QB: 0.8, RB: 0.1, WR: 0.1 },
+};
+
+/**
+ * Next-season value of each player: projected points above a replacement-level
+ * starter at HIS position, so a QB is compared with the 13th-best QB, not with
+ * a waiver RB. Replacement = the projection of the first player past the
+ * league's starters at that position (12 teams x 1 QB -> QB13, plus a share of
+ * flex spots). Average projected week x 17 games x 0.85 (typical games played).
+ */
+export function makeNextSeasonValue(weeks: SimWeek[], positionOf: (id: string) => string, slots: readonly string[], teams: number) {
+  const avg = new Map<string, number>();
+  const ids = new Set<string>();
+  for (const w of weeks) for (const id of w.projections.keys()) ids.add(id);
+  for (const id of ids) {
+    const weekly = weeks.map((w) => w.projections.get(id) ?? 0).filter((v) => v > 0);
+    if (weekly.length) avg.set(id, weekly.reduce((a, b) => a + b, 0) / weekly.length);
+  }
+  const starters: Record<string, number> = {};
+  for (const slot of slots) {
+    if (FLEX_SHARE[slot]) for (const [pos, share] of Object.entries(FLEX_SHARE[slot])) starters[pos] = (starters[pos] ?? 0) + share;
+    else if (slot !== "BN" && slot !== "IR" && slot !== "TAXI") starters[slot] = (starters[slot] ?? 0) + 1;
+  }
+  const byPos = new Map<string, number[]>();
+  for (const [id, v] of avg) {
+    const pos = positionOf(id);
+    if (!byPos.has(pos)) byPos.set(pos, []);
+    byPos.get(pos)!.push(v);
+  }
+  const replacement = new Map<string, number>();
+  for (const [pos, list] of byPos) {
+    list.sort((a, b) => b - a);
+    const n = Math.max(1, Math.round((starters[pos] ?? 0) * teams) + 1);
+    replacement.set(pos, list[Math.min(list.length - 1, n - 1)] ?? 0);
+  }
+  return (playerId: string): number => {
+    const a = avg.get(playerId);
+    if (a === undefined) return 0;
+    const repl = replacement.get(positionOf(playerId)) ?? a;
+    return Math.max(0, (a - repl) * 17 * 0.85);
+  };
 }
 
 /** Keeper cost round: the round he was drafted in this year; undrafted, his ADP round next year + 2. */
@@ -116,13 +153,14 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
   const keptThisYear = new Set(draftPicks.filter((p) => p.is_keeper).map((p) => p.player_id));
   const draftedRound = new Map(draftPicks.map((p) => [p.player_id, p.round]));
   const allWeeks = [...regularWeeks, ...playoffWeeks];
+  const nextSeasonValue = makeNextSeasonValue(allWeeks, (id) => info.get(id)?.position ?? "?", slots, rosters.length);
 
   /** Every keeper option on a team, best surplus first. Players kept this year are left out. */
   const keeperOptions = (team: LeagueTeam, slotOdds: number[]): KeeperOption[] =>
     team.players
       .filter((p) => !keptThisYear.has(p.id))
       .map((p) => {
-        const value = nextSeasonValue(allWeeks, p.id);
+        const value = nextSeasonValue(p.id);
         const costRound = keeperCostRound(draftedRound.get(p.id), value, draftRounds);
         const cost = expectedPickValue(slotOdds, costRound, keepers);
         return { playerId: p.id, value, costRound, cost, surplus: keeperSurplus(value, cost) };
@@ -151,6 +189,7 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
     draftedRound,
     draftSeason: Number(state.season) + 1,
     keeperOptions,
+    nextSeasonValue,
   };
 }
 
