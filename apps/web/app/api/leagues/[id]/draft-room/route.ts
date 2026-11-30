@@ -30,6 +30,8 @@ export type DraftRoomSetup = {
   replacement: Record<string, number>;
   inSeason: boolean;
   historySeasons: number;
+  /** The uploaded rankings used for the draft order of players, if any. */
+  rankings: { name: string; matched: number; added: number } | null;
 };
 
 function bucket(round: number): "early" | "mid" | "late" {
@@ -69,7 +71,63 @@ async function draftProfiles(sleeperLeagueId: string, ownerToTeam: Map<string, s
   return { profiles, seasons };
 }
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+type RankingEntry = { rank: number | null; adp: number | null; player_name_clean: string; position: string | null; team: string | null; sleeper_player_id: string | null };
+
+/**
+ * Re-orders the player pool by an uploaded ranking. Ranked players keep their
+ * Sleeper projection; ranked players Sleeper doesn't project yet (rookies)
+ * get the projection of the player at the same position rank. Unranked
+ * players follow, in projection order.
+ */
+function applyRankings(pool: RoomPlayer[], entries: RankingEntry[], replacement: Record<string, number>) {
+  const byId = new Map(pool.map((p) => [p.id, p]));
+  const byName = new Map(pool.map((p) => [`${normalizePlayerName(p.name)}|${p.position}`, p]));
+  const byNameOnly = new Map(pool.map((p) => [normalizePlayerName(p.name), p]));
+  const weeklyByPos = new Map<string, number[]>();
+  for (const p of pool) {
+    const list = weeklyByPos.get(p.position ?? "?") ?? [];
+    list.push(p.weekly);
+    weeklyByPos.set(p.position ?? "?", list);
+  }
+  for (const list of weeklyByPos.values()) list.sort((a, b) => b - a);
+  const sorted = [...entries].sort((a, b) => (a.rank ?? a.adp ?? 1e9) - (b.rank ?? b.adp ?? 1e9));
+  const posRank = new Map<string, number>();
+  const ordered: RoomPlayer[] = [];
+  const used = new Set<string>();
+  let matched = 0;
+  let added = 0;
+  for (const e of sorted) {
+    const pos = (e.position ?? "").replace(/\d+$/, "").toUpperCase().replace("DST", "DEF").replace("D/ST", "DEF");
+    const k = (posRank.get(pos) ?? 0) + 1;
+    posRank.set(pos, k);
+    const name = normalizePlayerName(e.player_name_clean);
+    let p = (e.sleeper_player_id && byId.get(e.sleeper_player_id)) || byName.get(`${name}|${pos}`) || byNameOnly.get(name);
+    if (p && used.has(p.id)) continue;
+    if (p) matched += 1;
+    else {
+      if (!DRAFTABLE.has(pos)) continue;
+      const weekly = weeklyByPos.get(pos)?.[k - 1] ?? 0;
+      if (weekly <= 0) continue;
+      p = {
+        id: e.sleeper_player_id || `rank:${name}`,
+        sleeper_player_id: e.sleeper_player_id,
+        name: e.player_name_clean,
+        position: pos,
+        team: e.team,
+        weekly: Math.round(weekly * 10) / 10,
+        value: Math.round(Math.max(0, (weekly - (replacement[pos] ?? 0)) * 17 * 0.85)),
+        rank: 0,
+      };
+      added += 1;
+    }
+    used.add(p.id);
+    ordered.push(p);
+  }
+  for (const p of pool) if (!used.has(p.id)) ordered.push(p);
+  return { ordered, matched, added };
+}
+
+export async function GET(request: Request, { params }: { params: { id: string } }) {
   const supabase = createClient();
   const {
     data: { user },
@@ -123,7 +181,26 @@ export async function GET(_request: Request, { params }: { params: { id: string 
     const replacement = replacementLevels(all, slots, n);
     const marketScore = (p: RoomPlayer) => (p.weekly - (replacement[p.position ?? ""] ?? 0)) * (p.position === "K" || p.position === "DEF" ? 0.35 : 1);
     all.sort((a, b) => marketScore(b) - marketScore(a));
-    const pool = all.slice(0, Math.max(300, n * rounds * 2));
+    let pool = all.slice(0, Math.max(300, n * rounds * 2));
+
+    // Optional: the user's uploaded rankings set the order players come off the board.
+    let rankingInfo: DraftRoomSetup["rankings"] = null;
+    const rankingId = new URL(request.url).searchParams.get("rankings");
+    if (rankingId) {
+      const { data: source } = await supabase.from("ranking_sources").select("id, name").eq("id", rankingId).eq("user_id", user.id).single();
+      if (source) {
+        const { data: entries } = await supabase
+          .from("ranking_entries")
+          .select("rank, adp, player_name_clean, position, team, sleeper_player_id")
+          .eq("ranking_source_id", source.id)
+          .limit(1000);
+        if (entries?.length) {
+          const { ordered, matched, added } = applyRankings(all, entries, replacement);
+          pool = ordered.slice(0, Math.max(300, n * rounds * 2));
+          rankingInfo = { name: source.name, matched, added };
+        }
+      }
+    }
     const byId = new Map(pool.map((p) => [p.id, p]));
     const byName = new Map(pool.map((p) => [normalizePlayerName(p.name), p]));
 
@@ -186,6 +263,7 @@ export async function GET(_request: Request, { params }: { params: { id: string 
       replacement,
       inSeason: model.inSeason,
       historySeasons: seasons,
+      rankings: rankingInfo,
     };
     return NextResponse.json(setup);
   } catch (err: any) {

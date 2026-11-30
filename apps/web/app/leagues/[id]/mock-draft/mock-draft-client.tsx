@@ -25,7 +25,8 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 // Mock draft in the league's exact setup (keepers, traded picks, Royal Rumble
 // draft order, each manager's drafting habits) with the Draft Room pick
 // recommender on every one of your picks.
-export default function MockDraftClient({ leagueId }: { leagueId: string }) {
+export default function MockDraftClient({ leagueId, rankingSources }: { leagueId: string; rankingSources: { id: string; name: string }[] }) {
+  const [rankingId, setRankingId] = useState("");
   const [setup, setSetup] = useState<DraftRoomSetup | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -47,15 +48,16 @@ export default function MockDraftClient({ leagueId }: { leagueId: string }) {
   const rngRef = useRef(createRng(Date.now()));
 
   useEffect(() => {
-    fetch(`/api/leagues/${leagueId}/draft-room`)
+    setSetup(null);
+    fetch(`/api/leagues/${leagueId}/draft-room${rankingId ? `?rankings=${rankingId}` : ""}`)
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "Could not load your league.");
         setSetup(data);
-        setMyTeam(data.userTeam ?? data.teams[0]?.id ?? "");
+        setMyTeam((t) => t || data.userTeam || data.teams[0]?.id || "");
       })
       .catch((e) => setLoadError(e.message));
-  }, [leagueId]);
+  }, [leagueId, rankingId]);
 
   const teamName = (id: string) => setup?.teams.find((t) => t.id === id)?.name ?? `Team ${id}`;
   const n = setup?.teams.length ?? 12;
@@ -165,7 +167,23 @@ export default function MockDraftClient({ leagueId }: { leagueId: string }) {
     const saved = setup.keepers.filter((k) => k.source === "saved").length;
     return (
       <div className="space-y-4">
-        <div className="grid gap-4 rounded-lg border border-white/10 bg-white/5 p-4 sm:grid-cols-3">
+        <div className="grid gap-4 rounded-lg border border-white/10 bg-white/5 p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-sm">
+            <span className="mb-1 block text-white/60">Player rankings</span>
+            <select value={rankingId} onChange={(e) => setRankingId(e.target.value)} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
+              <option value="">Sleeper projections (no upload)</option>
+              {rankingSources.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            {setup.rankings && (
+              <span className="mt-1 block text-xs text-white/40">
+                {setup.rankings.matched} players matched{setup.rankings.added ? `, ${setup.rankings.added} added (rookies and others Sleeper doesn't project yet)` : ""}
+              </span>
+            )}
+          </label>
           <label className="text-sm">
             <span className="mb-1 block text-white/60">Your team</span>
             <select value={myTeam} onChange={(e) => setMyTeam(e.target.value)} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
