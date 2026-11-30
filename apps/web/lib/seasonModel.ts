@@ -36,7 +36,8 @@ const FLEX_SHARE: Record<string, Record<string, number>> = {
  * league's starters at that position (12 teams x 1 QB -> QB13, plus a share of
  * flex spots). Average projected week x 17 games x 0.85 (typical games played).
  */
-export function makeNextSeasonValue(weeks: SimWeek[], positionOf: (id: string) => string, slots: readonly string[], teams: number) {
+/** Average projected points per game over the weeks a player is projected to play. */
+export function averageWeekly(weeks: SimWeek[]): Map<string, number> {
   const avg = new Map<string, number>();
   const ids = new Set<string>();
   for (const w of weeks) for (const id of w.projections.keys()) ids.add(id);
@@ -44,6 +45,11 @@ export function makeNextSeasonValue(weeks: SimWeek[], positionOf: (id: string) =
     const weekly = weeks.map((w) => w.projections.get(id) ?? 0).filter((v) => v > 0);
     if (weekly.length) avg.set(id, weekly.reduce((a, b) => a + b, 0) / weekly.length);
   }
+  return avg;
+}
+
+export function makeNextSeasonValue(weeks: SimWeek[], positionOf: (id: string) => string, slots: readonly string[], teams: number) {
+  const avg = averageWeekly(weeks);
   const starters: Record<string, number> = {};
   for (const slot of slots) {
     if (FLEX_SHARE[slot]) for (const [pos, share] of Object.entries(FLEX_SHARE[slot])) starters[pos] = (starters[pos] ?? 0) + share;
@@ -152,8 +158,26 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
   const draftRounds = Math.min(20, slots.filter((s) => s !== "IR" && s !== "TAXI").length);
   const keptThisYear = new Set(draftPicks.filter((p) => p.is_keeper).map((p) => p.player_id));
   const draftedRound = new Map(draftPicks.map((p) => [p.player_id, p.round]));
-  const allWeeks = [...regularWeeks, ...playoffWeeks];
-  const nextSeasonValue = makeNextSeasonValue(allWeeks, (id) => info.get(id)?.position ?? "?", slots, rosters.length);
+  // Player values come from the whole season's weekly projections: the weeks
+  // already played (as projected beforehand) plus the rest of the season. Using
+  // the full year keeps a star who got hurt in November in the picture for
+  // next year instead of dropping him because he has no games left.
+  const season = sleeperLeague.season || state.season;
+  const pastCount = inSeason ? Math.min(17, week - 1) : 17;
+  const pastMaps = await Promise.all(
+    Array.from({ length: pastCount }, (_, i) => fetchWeekProjections(season, i + 1, true).catch(() => new Map<string, WeekProjection>()))
+  );
+  for (const map of pastMaps) for (const [id, p] of map) if (!info.has(id)) info.set(id, p);
+  const valueWeeks: SimWeek[] = [
+    ...pastMaps.map((map, i) => ({
+      week: i + 1,
+      matchups: [] as [string, string][],
+      projections: new Map([...map.values()].map((p) => [p.playerId, projectedPoints(p.stats, scoring, p.position)])),
+    })),
+    ...[...regularWeeks, ...playoffWeeks].filter((w) => w.week <= 17),
+  ];
+  const weeklyAvg = averageWeekly(valueWeeks);
+  const nextSeasonValue = makeNextSeasonValue(valueWeeks, (id) => info.get(id)?.position ?? "?", slots, rosters.length);
 
   /** Every keeper option on a team, best surplus first. Players kept this year are left out. */
   const keeperOptions = (team: LeagueTeam, slotOdds: number[]): KeeperOption[] =>
@@ -187,7 +211,8 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
     draftRounds,
     keptThisYear,
     draftedRound,
-    draftSeason: Number(state.season) + 1,
+    draftSeason: ["pre_draft", "drafting"].includes(sleeperLeague.status ?? "") ? Number(sleeperLeague.season) : Number(sleeperLeague.season || state.season) + 1,
+    weeklyAvg,
     keeperOptions,
     nextSeasonValue,
   };

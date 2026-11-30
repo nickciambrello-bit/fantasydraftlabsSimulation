@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { createRng, recommendPick, rosterScore, replacementLevels, sampleDraftOrder, snakePicks, type RoomPlayer } from "../src";
+
+const SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF", "BN", "BN", "BN", "BN", "BN", "BN"];
+
+function pool(): RoomPlayer[] {
+  const out: RoomPlayer[] = [];
+  const add = (pos: string, count: number, top: number, step: number) => {
+    for (let i = 0; i < count; i++) out.push({ id: `${pos}${i}`, name: `${pos} ${i}`, position: pos, team: null, weekly: Math.max(1, top - i * step), value: 0, rank: 0, sleeper_player_id: `${pos}${i}` });
+  };
+  add("QB", 30, 24, 0.35);
+  add("RB", 70, 20, 0.25);
+  add("WR", 80, 19, 0.2);
+  add("TE", 30, 15, 0.4);
+  add("K", 20, 9, 0.1);
+  add("DEF", 20, 8, 0.1);
+  const repl = replacementLevels(out, SLOTS, 12);
+  for (const p of out) p.value = (p.weekly - repl[p.position!]) * 14;
+  out.sort((a, b) => b.value - a.value);
+  out.forEach((p, i) => (p.rank = i + 1));
+  return out;
+}
+
+describe("draft room", () => {
+  it("scores an empty roster at replacement level and rewards real starters", () => {
+    const players = pool();
+    const repl = replacementLevels(players, SLOTS, 12);
+    const empty = rosterScore([], SLOTS, repl);
+    const withStar = rosterScore([players.find((p) => p.id === "RB0")!], SLOTS, repl);
+    expect(empty).toBeGreaterThan(50);
+    expect(withStar - empty).toBeGreaterThan(5);
+  });
+
+  it("builds snake picks with traded picks moved to their new owner", () => {
+    const picks = snakePicks(["a", "b", "c"], 3, (round, t) => (round === 2 && t === "a" ? "c" : t));
+    expect(picks.map((p) => p.teamId).join("")).toBe("abc" + "cbc" + "abc");
+    expect(picks[5].original).toBe("a");
+  });
+
+  it("samples a full draft order that follows the odds", () => {
+    const odds = [
+      [0.9, 0.1, 0],
+      [0.1, 0.8, 0.1],
+      [0, 0.1, 0.9],
+    ];
+    const rng = createRng(1);
+    let first = 0;
+    for (let i = 0; i < 500; i++) {
+      const order = sampleDraftOrder(odds, rng);
+      expect([...order].sort().join()).toBe("0,1,2");
+      if (order[0] === 0) first++;
+    }
+    expect(first).toBeGreaterThan(400);
+  });
+
+  it("recommends a strong starter early and never a kicker in round 1", () => {
+    const players = pool();
+    const repl = replacementLevels(players, SLOTS, 12);
+    const teams = Array.from({ length: 12 }, (_, i) => `t${i}`);
+    const picks = snakePicks(teams, 15).slice(4);
+    const rosters = Object.fromEntries(teams.map((t) => [t, [] as RoomPlayer[]]));
+    const taken = players.slice(0, 4);
+    const available = players.slice(4);
+    const rec = recommendPick({ available, rosters, picks, userTeam: "t4", profiles: {}, slots: SLOTS, rounds: 15, replacement: repl, rollouts: 12, seed: 3 });
+    expect(taken.length).toBe(4);
+    expect(rec.results.length).toBeGreaterThan(3);
+    expect(["QB", "RB", "WR", "TE"]).toContain(rec.results[0].player.position);
+    expect(rec.nextPick?.overall).toBe(20);
+    for (const r of rec.results) if (r.survival !== null) expect(r.survival).toBeGreaterThanOrEqual(0);
+    // Same seed, same answer.
+    const again = recommendPick({ available, rosters, picks, userTeam: "t4", profiles: {}, slots: SLOTS, rounds: 15, replacement: repl, rollouts: 12, seed: 3 });
+    expect(again.results[0].player.id).toBe(rec.results[0].player.id);
+  });
+});

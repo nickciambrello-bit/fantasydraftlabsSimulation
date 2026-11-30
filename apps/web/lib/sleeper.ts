@@ -5,6 +5,7 @@ export type SleeperLeague = {
   league_id: string;
   name: string;
   season: string;
+  status?: string;
   total_rosters: number;
   roster_positions: string[];
   scoring_settings: Record<string, number>;

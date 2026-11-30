@@ -197,7 +197,7 @@ export default async function LeagueDetailPage({
         done={false}
         doneLabel=""
         pendingLabel="Practice anytime"
-        description="Draft against your league's real tendencies, guided by your saved plan and rankings."
+        description="Your league's exact draft (keepers, traded picks, Royal Rumble order) with a pick recommendation on every pick."
         href={`/leagues/${league.id}/mock-draft`}
         cta="Start mock draft"
       />

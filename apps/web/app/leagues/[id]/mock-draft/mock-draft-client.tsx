@@ -1,444 +1,515 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import {
-  buildPickOrder,
-  pickForManager,
-  type RankingRow,
-  type ManagerProfile,
+  createRng,
+  opponentPick,
+  recommendPick,
+  rosterScore,
+  sampleDraftOrder,
+  snakePicks,
+  type Recommendation,
+  type RoomPick,
+  type RoomPlayer,
 } from "@fantasy-labs/engine";
+import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
 
-type RankingSource = { id: string; name: string };
-type DraftPlan = { id: string; name: string };
+type BoardPick = RoomPick & { original: string; keeper?: RoomPlayer };
+type Made = { player: RoomPlayer; teamId: string; keeper: boolean };
 
-type SetupData = {
-  leagueSize: number;
-  draftType: string;
-  rounds: number;
-  rosterPositions: string[];
-  userDraftSlot: number;
-  rankings: RankingRow[];
-  managerProfiles: ManagerProfile[];
-  fixedSeatAssignments: Record<number, string> | null;
-  usedRealDraftOrder: boolean;
-  userLockedRounds: { round: number; playerName: string; position: string | null }[];
-};
+const TABS = ["ALL", "QB", "RB", "WR", "TE", "FLEX", "K", "DEF"] as const;
+const BOT_DELAY_MS = 220;
+const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
+const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-type PlanRound = {
-  round: number;
-  primary_target_name: string | null;
-  primary_target_position: string | null;
-};
+// Mock draft in the league's exact setup (keepers, traded picks, Royal Rumble
+// draft order, each manager's drafting habits) with the Draft Room pick
+// recommender on every one of your picks.
+export default function MockDraftClient({ leagueId }: { leagueId: string }) {
+  const [setup, setSetup] = useState<DraftRoomSetup | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-type MadePick = {
-  round: number;
-  overallPick: number;
-  seat: number;
-  isUser: boolean;
-  managerName: string;
-  player: RankingRow;
-  pivoted: boolean;
-};
+  const [myTeam, setMyTeam] = useState("");
+  const [orderMode, setOrderMode] = useState<"rumble" | "slot">("rumble");
+  const [mySlot, setMySlot] = useState(1);
 
-const BOT_PICK_DELAY_MS = 350;
-
-export default function MockDraftClient({
-  leagueId,
-  sleeperLeagueId,
-  savedUsername,
-  leagueSize,
-  draftType,
-  rankingSources,
-  draftPlans,
-}: {
-  leagueId: string;
-  sleeperLeagueId: string;
-  savedUsername: string | null;
-  leagueSize: number;
-  draftType: string;
-  rankingSources: RankingSource[];
-  draftPlans: DraftPlan[];
-}) {
-  const supabase = createClient();
-
-  // --- Setup form state ---
-  const [rankingSourceId, setRankingSourceId] = useState(rankingSources[0]?.id ?? "");
-  const [draftPlanId, setDraftPlanId] = useState<string>("");
-  const [draftSlot, setDraftSlot] = useState(1);
-  const [starting, setStarting] = useState(false);
-  const [setupError, setSetupError] = useState<string | null>(null);
-
-  // Auto-detect the real draft slot using the league's saved Sleeper
-  // username, same as the Simulate page — no re-entry needed.
-  useEffect(() => {
-    if (!savedUsername) return;
-    (async () => {
-      try {
-        const userRes = await fetch(`https://api.sleeper.app/v1/user/${encodeURIComponent(savedUsername)}`);
-        const sleeperUser = await userRes.json();
-        if (!sleeperUser?.user_id) return;
-        const draftsRes = await fetch(`https://api.sleeper.app/v1/league/${sleeperLeagueId}/drafts`);
-        const drafts = await draftsRes.json();
-        if (!drafts || drafts.length === 0) return;
-        const draftDetailRes = await fetch(`https://api.sleeper.app/v1/draft/${drafts[0].draft_id}`);
-        const draftDetail = await draftDetailRes.json();
-        const slot = draftDetail?.draft_order?.[sleeperUser.user_id];
-        if (slot) setDraftSlot(slot);
-      } catch {
-        // Fall back silently to manual slot selection.
-      }
-    })();
-  }, [savedUsername, sleeperLeagueId]);
-
-  // --- Live draft state ---
-  const [setup, setSetup] = useState<SetupData | null>(null);
-  const [planRounds, setPlanRounds] = useState<Record<number, PlanRound>>({});
-  const [pickOrder, setPickOrder] = useState<number[]>([]);
-  const [seatToProfile, setSeatToProfile] = useState<Record<number, ManagerProfile | null>>({});
-  const [available, setAvailable] = useState<RankingRow[]>([]);
-  const [draftedCounts, setDraftedCounts] = useState<Record<number, Record<string, number>>>({});
-  const [picksMade, setPicksMade] = useState<MadePick[]>([]);
-  const [pickIndex, setPickIndex] = useState(0);
+  const [picks, setPicks] = useState<BoardPick[] | null>(null);
+  const [bySlot, setBySlot] = useState<string[]>([]);
+  const [made, setMade] = useState<Map<number, Made>>(new Map());
+  const [available, setAvailable] = useState<RoomPlayer[]>([]);
+  const [rosters, setRosters] = useState<Record<string, RoomPlayer[]>>({});
+  const [index, setIndex] = useState(0);
+  const [fast, setFast] = useState(false);
+  const [rec, setRec] = useState<Recommendation | null>(null);
+  const [thinking, setThinking] = useState(false);
+  const [tab, setTab] = useState<(typeof TABS)[number]>("ALL");
   const [search, setSearch] = useState("");
-  const isAdvancingRef = useRef(false);
+  const rngRef = useRef(createRng(Date.now()));
 
-  const draftTypeSupported = draftType === "snake" || draftType === "linear";
-  const complete = setup !== null && pickIndex >= pickOrder.length;
-
-  const currentSeat = pickOrder[pickIndex];
-  const currentRound = setup ? Math.floor(pickIndex / setup.leagueSize) + 1 : 0;
-  const currentLockedInfo = setup?.userLockedRounds.find((l) => l.round === currentRound) ?? null;
-  const isUserTurn = setup !== null && !complete && currentSeat === setup.userDraftSlot && !currentLockedInfo;
-
-  async function handleStart() {
-    setStarting(true);
-    setSetupError(null);
-
-    try {
-      const res = await fetch(`/api/leagues/${leagueId}/mock-draft/setup`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rankingSourceId, userDraftSlot: draftSlot }),
-      });
-      const data: SetupData & { error?: string } = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Could not start mock draft.");
-
-      if (draftPlanId) {
-        const { data: rounds } = await supabase
-          .from("draft_plan_rounds")
-          .select("round, primary_target_name, primary_target_position")
-          .eq("draft_plan_id", draftPlanId);
-        const byRound: Record<number, PlanRound> = {};
-        for (const r of rounds ?? []) byRound[r.round] = r;
-        setPlanRounds(byRound);
-      } else {
-        setPlanRounds({});
-      }
-
-      const order = buildPickOrder(data.leagueSize, data.rounds, data.draftType);
-
-      // Seat assignment: real draft order if known, otherwise one random
-      // shuffle for this whole mock (not re-shuffled per pick — a mock
-      // draft is one realization, not a Monte Carlo run).
-      const seatMap: Record<number, ManagerProfile | null> = {};
-      if (data.fixedSeatAssignments) {
-        const byKey = new Map(data.managerProfiles.map((p) => [p.key, p]));
-        for (let seat = 1; seat <= data.leagueSize; seat++) {
-          if (seat === data.userDraftSlot) {
-            seatMap[seat] = null;
-            continue;
-          }
-          const key = data.fixedSeatAssignments[seat];
-          seatMap[seat] = key ? byKey.get(key) ?? null : null;
-        }
-      } else {
-        const shuffled = [...data.managerProfiles].sort(() => Math.random() - 0.5);
-        let idx = 0;
-        for (let seat = 1; seat <= data.leagueSize; seat++) {
-          if (seat === data.userDraftSlot) {
-            seatMap[seat] = null;
-          } else {
-            seatMap[seat] = shuffled[idx] ?? null;
-            idx++;
-          }
-        }
-      }
-
-      setSetup(data);
-      setPickOrder(order);
-      setSeatToProfile(seatMap);
-      setAvailable(data.rankings);
-      setDraftedCounts({});
-      setPicksMade([]);
-      setPickIndex(0);
-    } catch (err: any) {
-      setSetupError(err.message ?? "Something went wrong.");
-    } finally {
-      setStarting(false);
-    }
-  }
-
-  function lockInKeeper(locked: { round: number; playerName: string; position: string | null }) {
-    if (!setup) return;
-    const seat = pickOrder[pickIndex];
-
-    setPicksMade((prev) => [
-      ...prev,
-      {
-        round: locked.round,
-        overallPick: pickIndex + 1,
-        seat,
-        isUser: true,
-        managerName: "You",
-        player: { rank: -1, name: locked.playerName, position: locked.position, sleeper_player_id: null },
-        pivoted: false,
-      },
-    ]);
-    // Keepers are never in the `available` pool to begin with (the setup
-    // route already excludes them), so nothing to remove here — just
-    // advance past this round.
-    setPickIndex((i) => i + 1);
-  }
-
-  function draftPlayer(player: RankingRow, isUser: boolean) {
-    if (!setup) return;
-    const seat = pickOrder[pickIndex];
-    const round = Math.floor(pickIndex / setup.leagueSize) + 1;
-    const profile = seatToProfile[seat];
-
-    const plan = planRounds[round];
-    const pivoted = Boolean(
-      isUser && plan?.primary_target_position && plan.primary_target_position !== player.position
-    );
-
-    setPicksMade((prev) => [
-      ...prev,
-      {
-        round,
-        overallPick: pickIndex + 1,
-        seat,
-        isUser,
-        managerName: isUser ? "You" : profile?.name ?? `Seat ${seat}`,
-        player,
-        pivoted,
-      },
-    ]);
-    setAvailable((prev) => prev.filter((p) => p.rank !== player.rank));
-    setDraftedCounts((prev) => {
-      const seatCounts = { ...(prev[seat] ?? {}) };
-      const pos = player.position ?? "UNKNOWN";
-      seatCounts[pos] = (seatCounts[pos] ?? 0) + 1;
-      return { ...prev, [seat]: seatCounts };
-    });
-    setPickIndex((i) => i + 1);
-    setSearch("");
-  }
-
-  // Auto-advance: bot picks, AND the user's own locked (keeper) rounds,
-  // which need no input — just record the keeper and move on.
   useEffect(() => {
-    if (!setup || complete || isUserTurn || isAdvancingRef.current) return;
-    isAdvancingRef.current = true;
+    fetch(`/api/leagues/${leagueId}/draft-room`)
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? "Could not load your league.");
+        setSetup(data);
+        setMyTeam(data.userTeam ?? data.teams[0]?.id ?? "");
+      })
+      .catch((e) => setLoadError(e.message));
+  }, [leagueId]);
 
-    const timer = setTimeout(() => {
-      const seat = pickOrder[pickIndex];
-      const round = Math.floor(pickIndex / setup.leagueSize) + 1;
+  const teamName = (id: string) => setup?.teams.find((t) => t.id === id)?.name ?? `Team ${id}`;
+  const n = setup?.teams.length ?? 12;
+  const pick = picks?.[index];
+  const complete = picks !== null && index >= picks.length;
+  const myTurn = !!pick && pick.teamId === myTeam && !pick.keeper;
 
-      if (seat === setup.userDraftSlot) {
-        // Must be a locked (keeper) round — isUserTurn is false specifically
-        // because currentLockedInfo is set in that case.
-        if (currentLockedInfo) lockInKeeper(currentLockedInfo);
-      } else {
-        const profile = seatToProfile[seat];
-        if (available.length > 0) {
-          const chosen = pickForManager(available, profile, round, draftedCounts[seat] ?? {});
-          draftPlayer(chosen, false);
-        }
+  function start() {
+    if (!setup) return;
+    const rng = rngRef.current;
+    let order: string[];
+    if (setup.realOrder) order = setup.realOrder;
+    else {
+      order = sampleDraftOrder(setup.slotOdds, rng).map((i) => setup.teams[i].id);
+      if (orderMode === "slot") {
+        const others = order.filter((t) => t !== myTeam);
+        others.splice(mySlot - 1, 0, myTeam);
+        order = others;
       }
-      isAdvancingRef.current = false;
-    }, BOT_PICK_DELAY_MS);
-
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickIndex, setup, isUserTurn, complete]);
-
-  const filteredAvailable = useMemo(() => {
-    if (!setup) return [];
-    const q = search.trim().toLowerCase();
-    const pool = q ? available.filter((p) => p.name.toLowerCase().includes(q)) : available;
-    return pool.slice(0, 20);
-  }, [available, search, setup]);
-
-  const currentPlanTarget = setup ? planRounds[currentRound] : undefined;
-
-  if (!draftTypeSupported) {
-    return (
-      <p className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-4 text-sm text-yellow-200">
-        This league's draft type ("{draftType}") isn't supported yet — only
-        snake and linear drafts are.
-      </p>
-    );
+    }
+    const board: BoardPick[] = snakePicks(order, setup.rounds, (round, original) => setup.pickOwners[`${round}-${original}`] ?? original);
+    // Each keeper uses his team's pick in his keeper round (its own original pick when it still has it).
+    const startRosters: Record<string, RoomPlayer[]> = Object.fromEntries(setup.teams.map((t) => [t.id, []]));
+    for (const k of setup.keepers) {
+      const slot =
+        board.find((p) => p.round === k.round && p.teamId === k.teamId && p.original === k.teamId && !p.keeper) ??
+        board.find((p) => p.round === k.round && p.teamId === k.teamId && !p.keeper) ??
+        board.find((p) => p.round > k.round && p.teamId === k.teamId && !p.keeper);
+      if (!slot) continue;
+      slot.keeper = k.player;
+      startRosters[k.teamId].push(k.player);
+    }
+    setBySlot(order);
+    setPicks(board);
+    setMade(new Map());
+    setAvailable(setup.players);
+    setRosters(startRosters);
+    setIndex(0);
+    setRec(null);
   }
 
-  if (!setup) {
+  function record(p: BoardPick, player: RoomPlayer, keeper: boolean) {
+    setMade((m) => new Map(m).set(p.overall, { player, teamId: p.teamId, keeper }));
+    if (!keeper) {
+      setAvailable((a) => a.filter((x) => x.id !== player.id));
+      setRosters((r) => ({ ...r, [p.teamId]: [...(r[p.teamId] ?? []), player] }));
+    }
+    setIndex((i) => i + 1);
+    setRec(null);
+  }
+
+  // Keepers fill in instantly, opponents pick on a short timer, and the board stops on your picks.
+  useEffect(() => {
+    if (!setup || !pick || myTurn) return;
+    if (pick.keeper) {
+      record(pick, pick.keeper, true);
+      return;
+    }
+    const t = setTimeout(
+      () => {
+        const chosen = opponentPick(available, rosters[pick.teamId] ?? [], setup.profiles[pick.teamId] ?? null, pick.round, setup.rounds, rngRef.current);
+        if (chosen) record(pick, chosen, false);
+      },
+      fast ? 0 : BOT_DELAY_MS
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, picks, myTurn, fast]);
+
+  // On your pick: run the recommender (it plays the rest of the draft out many times).
+  useEffect(() => {
+    if (!setup || !picks || !myTurn) return;
+    setFast(false);
+    setThinking(true);
+    const t = setTimeout(() => {
+      const remaining = picks.slice(index).filter((p) => !p.keeper);
+      const result = recommendPick({
+        available,
+        rosters,
+        picks: remaining,
+        userTeam: myTeam,
+        profiles: setup.profiles,
+        slots: setup.slots,
+        rounds: setup.rounds,
+        replacement: setup.replacement,
+        rollouts: 30,
+        seed: `${index}`,
+      });
+      setRec(result);
+      setThinking(false);
+    }, 30);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, picks, myTurn]);
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return available
+      .filter((p) => tab === "ALL" || (tab === "FLEX" ? ["RB", "WR", "TE"].includes(p.position ?? "") : p.position === tab))
+      .filter((p) => !q || p.name.toLowerCase().includes(q))
+      .slice(0, 40);
+  }, [available, tab, search]);
+
+  const pickLabel = (p: { round: number; overall: number }) => `${p.round}.${String(p.overall - (p.round - 1) * n).padStart(2, "0")}`;
+
+  if (loadError) return <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">{loadError}</p>;
+  if (!setup) return <p className="text-sm text-white/50">Loading your league from Sleeper and simulating the draft order...</p>;
+
+  if (!picks) {
+    const myIndex = setup.teams.findIndex((t) => t.id === myTeam);
+    const myOdds = setup.slotOdds[myIndex] ?? [];
+    const expected = myOdds.reduce((s, p, i) => s + p * (i + 1), 0);
+    const saved = setup.keepers.filter((k) => k.source === "saved").length;
     return (
-      <div>
-        <div className="mb-6 grid gap-4 rounded-lg border border-white/10 bg-white/5 p-4 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-sm text-white/60">Rankings to use</label>
-            <select
-              value={rankingSourceId}
-              onChange={(e) => setRankingSourceId(e.target.value)}
-              className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none"
-            >
-              {rankingSources.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
+      <div className="space-y-4">
+        <div className="grid gap-4 rounded-lg border border-white/10 bg-white/5 p-4 sm:grid-cols-3">
+          <label className="text-sm">
+            <span className="mb-1 block text-white/60">Your team</span>
+            <select value={myTeam} onChange={(e) => setMyTeam(e.target.value)} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
+              {setup.teams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm text-white/60">Guide with a draft plan (optional)</label>
-            <select
-              value={draftPlanId}
-              onChange={(e) => setDraftPlanId(e.target.value)}
-              className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none"
-            >
-              <option value="">None — just show rankings</option>
-              {draftPlans.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm text-white/60">Your draft slot</label>
-            <select
-              value={draftSlot}
-              onChange={(e) => setDraftSlot(Number(e.target.value))}
-              className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none"
-            >
-              {Array.from({ length: leagueSize }, (_, i) => i + 1).map((slot) => (
-                <option key={slot} value={slot}>Pick {slot}</option>
-              ))}
-            </select>
-          </div>
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block text-white/60">Draft order</span>
+            {setup.realOrder ? (
+              <span className="block py-2 text-white/80">Sleeper&apos;s {setup.draftSeason} draft order</span>
+            ) : (
+              <select value={orderMode} onChange={(e) => setOrderMode(e.target.value as "rumble" | "slot")} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
+                <option value="rumble">Simulate the Royal Rumble</option>
+                <option value="slot">Pick my slot</option>
+              </select>
+            )}
+          </label>
+          {!setup.realOrder && orderMode === "slot" ? (
+            <label className="text-sm">
+              <span className="mb-1 block text-white/60">Your slot</span>
+              <select value={mySlot} onChange={(e) => setMySlot(Number(e.target.value))} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
+                {Array.from({ length: n }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    Pick {i + 1} ({pct(myOdds[i] ?? 0)} likely)
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="text-sm">
+              <span className="mb-1 block text-white/60">Your expected slot</span>
+              <span className="block py-2 text-white/80">
+                {setup.realOrder ? `Pick ${setup.realOrder.indexOf(myTeam) + 1}` : `About pick ${fmt(expected)}`}
+              </span>
+            </div>
+          )}
         </div>
 
-        {setupError && <p className="mb-4 text-sm text-red-400">{setupError}</p>}
+        <ul className="space-y-1 rounded-lg border border-white/10 bg-white/5 p-4 text-sm text-white/70">
+          <li>
+            {setup.rounds} rounds, snake, {n} teams{setup.keepers.length ? `, ${setup.keepers.length} keepers in their keeper rounds` : ""}
+            {saved ? ` (${saved} from your Keepers page, the rest each team's best projected keeper)` : setup.keepers.length ? " (each team's best projected keeper)" : ""}.
+          </li>
+          <li>
+            Traded {setup.draftSeason} picks are in the right hands ({Object.keys(setup.pickOwners).length} moved).
+          </li>
+          <li>
+            {setup.realOrder
+              ? "Draft order from Sleeper."
+              : "Draft order: each team's odds come from simulating the rest of the season and loser bracket, then your Royal Rumble. Every mock draws a new order."}
+          </li>
+          <li>
+            Opponents draft with their own habits from {setup.historySeasons} past draft{setup.historySeasons === 1 ? "" : "s"} in this league.
+          </li>
+        </ul>
 
-        <button
-          onClick={handleStart}
-          disabled={starting}
-          className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400 disabled:opacity-50"
-        >
-          {starting ? "Setting up..." : "Start Mock Draft"}
+        <button onClick={start} className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400">
+          Start mock draft
         </button>
       </div>
     );
   }
+
+  const myRoster = rosters[myTeam] ?? [];
+  const top = rec?.results[0];
+  const alt = rec?.results[1];
+  const nextPick = rec?.nextPick;
+  const picksAway = nextPick && pick ? picks.filter((p) => p.overall > pick.overall && p.overall < nextPick.overall && !p.keeper).length : 0;
 
   return (
-    <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm">
         <span className="text-white/60">
-          {setup.usedRealDraftOrder ? "Using your league's real draft order. " : "Opponents randomly seated. "}
-          {complete ? "Draft complete." : `Round ${currentRound} of ${setup.rounds}`}
+          {complete
+            ? "Draft complete."
+            : `Pick ${pickLabel(pick!)} · ${pick!.teamId === myTeam && !pick!.keeper ? "You're on the clock" : `${teamName(pick!.teamId)} picking`}`}
+          {" · "}You draft {ordinal(bySlot.indexOf(myTeam) + 1)}
         </span>
-        <button
-          onClick={() => setSetup(null)}
-          className="text-xs text-white/40 hover:text-white/70 hover:underline"
-        >
-          Start over
-        </button>
+        <span className="flex gap-3">
+          {!complete && !myTurn && (
+            <button onClick={() => setFast(true)} className="text-xs text-emerald-300 hover:underline">
+              Skip to my pick
+            </button>
+          )}
+          <button onClick={() => setPicks(null)} className="text-xs text-white/40 hover:text-white/70 hover:underline">
+            Start over
+          </button>
+        </span>
       </div>
 
-      {!complete && !isUserTurn && (
-        <p className="mb-4 text-sm text-white/50">
-          {seatToProfile[currentSeat]?.name ?? `Seat ${currentSeat}`} is picking...
-        </p>
+      {myTurn && (
+        <section className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+          <p className="text-xs uppercase tracking-wide text-emerald-300/80">Pick recommendation · {pickLabel(pick!)}</p>
+          {thinking || !top ? (
+            <p className="mt-2 text-sm text-white/60">Playing out the rest of the draft for each option...</p>
+          ) : (
+            <>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold">
+                  Take {top.player.name} <span className="text-sm font-normal text-white/50">{top.player.position} · {top.player.team ?? "FA"}</span>
+                </h2>
+                <button onClick={() => record(pick!, top.player, false)} className="rounded-md bg-emerald-500 px-3 py-1.5 text-sm font-medium text-black hover:bg-emerald-400">
+                  Draft {top.player.name.split(" ").slice(-1)[0]}
+                </button>
+              </div>
+              <ul className="mt-3 space-y-1.5 text-sm text-white/80">
+                <li>
+                  <b>Best finished roster.</b> Taking him now, your roster ends the draft at {fmt(top.finalScore)} pts/wk on average
+                  {alt ? `, ${fmt(top.finalScore - alt.finalScore)} more than taking ${alt.player.name}` : ""}.
+                </li>
+                <li>
+                  <b>Lineup impact.</b> He adds {fmt(top.impact)} pts/wk to your starting lineup right now.
+                </li>
+                {nextPick && top.survival !== null && (
+                  <li>
+                    <b>Why now.</b> {top.survival < 0.5 ? `Only ${pct(top.survival)} chance he's still there at your next pick.` : `He'd still be there at your next pick ${pct(top.survival)} of the time, but the rest of your roster comes out better taking him now.`}
+                  </li>
+                )}
+              </ul>
+              <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                <Info title="Next pick">
+                  {nextPick ? `${pickLabel(nextPick)}, ${picksAway} picks away. ` : "This is your last pick. "}
+                  {nextPick &&
+                    rec!.results
+                      .filter((r) => r !== top && r.survival !== null && r.survival >= 0.4)
+                      .slice(0, 2)
+                      .map((r) => `${r.player.name} (${pct(r.survival!)})`)
+                      .join(", ")
+                      .replace(/^(.+)$/, "Likely still there: $1.")}
+                </Info>
+                <Info title="Main risk">
+                  In your worst 10% of draft outcomes this roster ends at {fmt(top.downside)} pts/wk ({fmt(top.finalScore - top.downside)} below average).
+                </Info>
+                <Info title="If he's gone">{alt ? `Take ${alt.player.name} (${alt.player.position}).` : "Take the best player left on the list."}</Info>
+              </div>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-white/40">
+                    <tr>
+                      <th className="py-1 pr-2">Option</th>
+                      <th className="px-2 text-right">Roster at end</th>
+                      <th className="px-2 text-right">Adds now</th>
+                      <th className="px-2 text-right">There next pick</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rec!.results.map((r, i) => (
+                      <tr key={r.player.id} className="border-t border-white/10">
+                        <td className="py-1.5 pr-2">
+                          <b>{r.player.name}</b> <span className="text-white/40">{r.player.position}</span>
+                        </td>
+                        <td className="px-2 text-right">
+                          {fmt(r.finalScore)}
+                          {i > 0 && <span className="text-white/40"> ({fmt(r.finalScore - top.finalScore)})</span>}
+                        </td>
+                        <td className="px-2 text-right">+{fmt(r.impact)}</td>
+                        <td className="px-2 text-right">{r.survival === null ? "-" : pct(r.survival)}</td>
+                        <td className="pl-2 text-right">
+                          <button onClick={() => record(pick!, r.player, false)} className="rounded border border-white/10 px-2 py-0.5 hover:border-emerald-400/60">
+                            Draft
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-2 text-[11px] text-white/40">
+                  Each option was drafted and the rest of the draft played out {rec!.rollouts} times, with opponents picking by their habits. &quot;Roster at end&quot; is your best lineup&apos;s projected points per week plus a little credit for bench depth.
+                </p>
+              </div>
+            </>
+          )}
+        </section>
       )}
 
-      {!complete && isUserTurn && (
-        <div className="mb-6 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
-          <h2 className="mb-2 text-sm font-medium">Your pick — Round {currentRound}</h2>
-          {currentPlanTarget?.primary_target_name && (
-            <p className="mb-3 text-sm text-emerald-300">
-              Your plan says: {currentPlanTarget.primary_target_position} —{" "}
-              {currentPlanTarget.primary_target_name}
-            </p>
-          )}
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search available players..."
-            className="mb-3 w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none focus:border-white/30"
-          />
-          <div className="grid gap-2 sm:grid-cols-2">
-            {filteredAvailable.map((p) => (
-              <button
-                key={p.rank}
-                onClick={() => draftPlayer(p, true)}
-                className="rounded-md border border-white/10 bg-black/20 px-3 py-2 text-left text-sm hover:border-emerald-500/50"
-              >
-                <span className="font-medium">{p.name}</span>{" "}
-                <span className="text-white/40">({p.position}, rank {p.rank})</span>
+      {complete && <Results setup={setup} rosters={rosters} myTeam={myTeam} teamName={teamName} />}
+
+      <div className="grid gap-5 lg:grid-cols-[1fr_16rem]">
+        <section className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {TABS.map((t) => (
+              <button key={t} onClick={() => setTab(t)} className={`rounded-md px-2 py-1 text-xs ${tab === t ? "bg-emerald-500/20 text-emerald-200" : "bg-white/5 text-white/60 hover:text-white"}`}>
+                {t}
               </button>
             ))}
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search players" className="ml-auto w-40 rounded-md border border-white/10 bg-black/30 px-2 py-1 text-xs outline-none" />
           </div>
-        </div>
-      )}
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-white/40">
+              <tr>
+                <th className="w-10 py-1">Rk</th>
+                <th>Player</th>
+                <th className="text-right">Pts/G</th>
+                <th className="hidden text-right sm:table-cell">Value</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((p) => (
+                <tr key={p.id} className="border-t border-white/10">
+                  <td className="py-1.5 text-white/40">{p.rank}</td>
+                  <td>
+                    {p.name} <span className="text-xs text-white/40">{p.position} · {p.team ?? "FA"}</span>
+                  </td>
+                  <td className="text-right">{fmt(p.weekly)}</td>
+                  <td className="hidden text-right text-white/60 sm:table-cell">{p.value}</td>
+                  <td className="pl-2 text-right">
+                    {myTurn && (
+                      <button onClick={() => record(pick!, p, false)} className="rounded border border-white/10 px-2 py-0.5 text-xs hover:border-emerald-400/60">
+                        Draft
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
 
-      {complete && (
-        <div className="mb-6 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
-          <p className="font-medium text-emerald-300">Mock draft complete.</p>
-          <p className="text-emerald-200/80">
-            {picksMade.filter((p) => p.pivoted).length} of your picks pivoted
-            from your linked draft plan.
-          </p>
-        </div>
-      )}
+        <aside className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm">
+          <p className="text-xs uppercase tracking-wide text-white/40">Your roster</p>
+          <p className="mb-2 text-xs text-white/50">{fmt(rosterScore(myRoster, setup.slots, setup.replacement))} pts/wk projected</p>
+          {myRoster.length ? (
+            <ul className="space-y-1">
+              {myRoster.map((p) => (
+                <li key={p.id} className="flex justify-between gap-2">
+                  <span>
+                    {p.name} <span className="text-xs text-white/40">{p.position}</span>
+                  </span>
+                  <span className="text-white/50">{fmt(p.weekly)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-white/40">No players yet.</p>
+          )}
+        </aside>
+      </div>
 
       <div className="overflow-x-auto rounded-lg border border-white/10">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left text-xs">
           <thead className="bg-white/5">
             <tr>
-              <th className="sticky left-0 bg-white/5 px-3 py-2">Rd</th>
-              {Array.from({ length: setup.leagueSize }, (_, i) => i + 1).map((slot) => (
-                <th key={slot} className="px-3 py-2 whitespace-nowrap">
-                  {slot === setup.userDraftSlot ? "You" : seatToProfile[slot]?.name ?? `Slot ${slot}`}
+              <th className="sticky left-0 bg-black/60 px-2 py-2">Rd</th>
+              {bySlot.map((t) => (
+                <th key={t} className={`whitespace-nowrap px-2 py-2 ${t === myTeam ? "text-emerald-300" : ""}`}>
+                  {teamName(t)}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: setup.rounds }, (_, i) => i + 1).map((round) => (
-              <tr key={round} className="border-t border-white/10">
-                <td className="sticky left-0 bg-black/40 px-3 py-2 font-medium">{round}</td>
-                {Array.from({ length: setup.leagueSize }, (_, i) => i + 1).map((slot) => {
-                  const pick = picksMade.find((p) => p.round === round && p.seat === slot);
-                  return (
-                    <td key={slot} className="px-3 py-2 whitespace-nowrap text-white/70">
-                      {pick ? (
-                        <span>
-                          {pick.player.name}
-                          {pick.player.rank === -1 && <span className="ml-1 text-emerald-400">🔒</span>}
-                          {pick.pivoted && <span className="ml-1 text-yellow-400">*</span>}
-                        </span>
-                      ) : (
-                        <span className="text-white/20">—</span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+            {Array.from({ length: setup.rounds }, (_, r) => r + 1).map((round) => {
+              const row = picks.filter((p) => p.round === round);
+              const ordered = bySlot.map((t) => row.find((p) => p.original === t)!);
+              return (
+                <tr key={round} className="border-t border-white/10">
+                  <td className="sticky left-0 bg-black/60 px-2 py-1.5 font-medium">{round}</td>
+                  {ordered.map((p) => {
+                    const m = made.get(p.overall);
+                    const current = pick?.overall === p.overall;
+                    return (
+                      <td key={p.overall} className={`whitespace-nowrap px-2 py-1.5 ${current ? "bg-emerald-500/15" : ""} ${p.teamId === myTeam ? "text-emerald-200" : "text-white/70"}`}>
+                        {m ? (
+                          <>
+                            {m.player.name}
+                            {m.keeper && <span className="ml-1 text-amber-300">K</span>}
+                          </>
+                        ) : (
+                          <span className="text-white/25">{pickLabel(p)}</span>
+                        )}
+                        {p.teamId !== p.original && <span className="block text-[10px] text-white/40">to {teamName(p.teamId)}</span>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-white/40">
-        * = pivoted from your linked draft plan
+      <p className="text-xs text-white/40">
+        Player values use Sleeper&apos;s projections for this whole season in your scoring (points per game, and season points above a replacement starter at his position), the same numbers as Keeper Rankings and the trade calculator. Rookies join once they&apos;re in Sleeper&apos;s projections. K = keeper.
       </p>
     </div>
   );
+}
+
+function Info({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+      <p className="text-xs uppercase tracking-wide text-white/40">{title}</p>
+      <p className="mt-1 text-white/80">{children}</p>
+    </div>
+  );
+}
+
+function Results({
+  setup,
+  rosters,
+  myTeam,
+  teamName,
+}: {
+  setup: DraftRoomSetup;
+  rosters: Record<string, RoomPlayer[]>;
+  myTeam: string;
+  teamName: (id: string) => string;
+}) {
+  const table = setup.teams
+    .map((t) => ({ id: t.id, score: rosterScore(rosters[t.id] ?? [], setup.slots, setup.replacement) }))
+    .sort((a, b) => b.score - a.score);
+  const mine = table.findIndex((r) => r.id === myTeam) + 1;
+  return (
+    <section className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
+      <p className="font-medium text-emerald-200">
+        Draft complete. Your roster ranks {ordinal(mine)} of {table.length} by projected points per week.
+      </p>
+      <ol className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+        {table.map((r, i) => (
+          <li key={r.id} className={`flex justify-between ${r.id === myTeam ? "text-emerald-200" : "text-white/70"}`}>
+            <span>
+              {i + 1}. {teamName(r.id)}
+            </span>
+            <span>{fmt(r.score)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function ordinal(n: number) {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
