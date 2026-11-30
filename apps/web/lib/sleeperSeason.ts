@@ -95,3 +95,21 @@ export function projectedPoints(
 
 /** Statuses where a player won't play. Questionable and Doubtful still count, flagged. */
 export const WILL_NOT_PLAY = new Set(["Out", "IR", "Sus", "PUP", "NA", "DNR", "COV"]);
+
+export type SleeperTransaction = {
+  type: string;
+  status: string;
+  leg?: number;
+  adds: Record<string, number> | null;
+  settings?: { waiver_bid?: number } | null;
+};
+
+/** One week's transactions. Past seasons never change, so they're cached for a day. */
+export async function fetchTransactions(leagueId: string, week: number, past = false): Promise<SleeperTransaction[]> {
+  const res = await fetch(
+    `https://api.sleeper.app/v1/league/${leagueId}/transactions/${week}`,
+    past ? { next: { revalidate: 86400 } } : { cache: "no-store" }
+  );
+  if (!res.ok) return [];
+  return res.json();
+}

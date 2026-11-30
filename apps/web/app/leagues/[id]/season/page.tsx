@@ -12,11 +12,13 @@ const TOOLS: { title: string; body: string; path?: string }[] = [
   },
   {
     title: "Waiver recommender",
-    body: "Ranks free agents by how much each one raises your weekly win odds and playoff odds.",
+    body: "Ranks free agents by how much each one adds to your starting lineup over the rest of the season, with the drop to make.",
+    path: "waivers",
   },
   {
     title: "FAAB range",
     body: "A bid range for each target, based on how your league has actually bid in past seasons.",
+    path: "waivers",
   },
   {
     title: "Trade calculator",

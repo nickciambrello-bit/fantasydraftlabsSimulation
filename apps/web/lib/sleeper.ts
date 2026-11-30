@@ -116,7 +116,10 @@ export type SleeperRoster = {
   roster_id: number;
   owner_id: string | null;
   players: string[] | null; // current roster — player_ids on this team right now
+  reserve?: string[] | null; // IR slots
+  taxi?: string[] | null;
   settings: {
+    waiver_budget_used?: number;
     wins: number;
     losses: number;
     ties: number;

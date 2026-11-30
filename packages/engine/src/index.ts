@@ -7,3 +7,4 @@ export * from "./projections/scoring";
 export * from "./projections/outlook";
 export * from "./season/simulateSeason";
 export * from "./season/matchup";
+export * from "./season/waivers";
