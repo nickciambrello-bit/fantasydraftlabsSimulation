@@ -59,3 +59,26 @@ describe("draft pick values", () => {
     expect(pickValue(16)).toBeGreaterThan(0);
   });
 });
+
+describe("draft slot odds", () => {
+  it("loser-bracket order: everyone gets exactly one slot, and bad teams pick early", async () => {
+    const { simulateRestOfSeason, expectedPickValue } = await import("../src");
+    const proj = new Map<string, number>();
+    const teams = Array.from({ length: 8 }, (_, i) => {
+      proj.set(`q${i}`, 10 + i * 2);
+      return { id: `T${i}`, players: [{ id: `q${i}`, position: "QB" }], wins: i, losses: 7 - i, ties: 0, pointsFor: 100 * i };
+    });
+    const wk = (w: number) => ({ week: w, projections: proj, matchups: [] as [string, string][] });
+    const out = simulateRestOfSeason(teams, {
+      slots: ["QB"], playoffTeams: 4, regularWeeks: [], playoffWeeks: [wk(15), wk(16)], sims: 500, draftOrder: "loser-bracket",
+    });
+    for (const t of out) expect(t.slotOdds.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 8);
+    for (let s = 0; s < 8; s++) expect(out.reduce((a, t) => a + t.slotOdds[s], 0)).toBeCloseTo(1, 8);
+    // The last pick and the first pick always go to a non-playoff team (the last-place game).
+    expect(out.slice(0, 4).reduce((a, t) => a + t.slotOdds[7] + t.slotOdds[0], 0)).toBeCloseTo(2, 8);
+    // The champion picks 7th of 8 (second to last).
+    expect(out.slice(4).reduce((a, t) => a + t.slotOdds[6], 0)).toBeCloseTo(1, 8);
+    // The best team's first-rounder is worth less than a middling non-playoff team's.
+    expect(expectedPickValue(out[7].slotOdds, 1)).toBeLessThan(expectedPickValue(out[2].slotOdds, 1));
+  });
+});

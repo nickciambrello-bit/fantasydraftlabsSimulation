@@ -1,8 +1,18 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { DEFAULT_PICK_RATE, evaluateTrade, pickValue, type LeagueTeam, type SimWeek, type TeamOutlook } from "@fantasy-labs/engine";
+import {
+  applyTrade,
+  DEFAULT_PICK_RATE,
+  evaluateTrade,
+  expectedPickValue,
+  keeperSurplus,
+  simulateRestOfSeason,
+  type LeagueTeam,
+  type SimWeek,
+  type TeamOutlook,
+} from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
-import { buildManagerNameLookup, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
+import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
   fetchMatchups,
   fetchNflState,
@@ -17,6 +27,8 @@ export const dynamic = "force-dynamic";
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 const signed = (n: number) => `${n >= 0 ? "+" : ""}${fmt(n)}`;
+const REPLACEMENT_SEASON_POINTS = 100;
+const expectedSlot = (o: TeamOutlook | undefined) => (o ? o.slotOdds.reduce((s, p, i) => s + p * (i + 1), 0) : 0);
 const list = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? v.split(",") : []).filter(Boolean);
 
 export default async function TradePage({
@@ -117,10 +129,11 @@ export default async function TradePage({
   const playoffNumbers = Array.from({ length: rounds }, (_, i) => playoffStart + i).filter((w) => w >= week);
   const allNumbers = [...regularNumbers, ...playoffNumbers];
 
-  const [projectionMaps, matchupLists, tradedPicks] = await Promise.all([
+  const [projectionMaps, matchupLists, tradedPicks, draftPicks] = await Promise.all([
     Promise.all(allNumbers.map((w) => fetchWeekProjections(state.season, w))),
     Promise.all(regularNumbers.map((w) => fetchMatchups(league.sleeper_league_id, w))),
     fetchTradedPicks(league.sleeper_league_id),
+    fetchSleeperDraftPicks(league.sleeper_league_id).catch(() => []),
   ]);
 
   // Next season's draft picks: every team's own rounds, moved where they've been traded.
@@ -139,7 +152,6 @@ export default async function TradePage({
     const [round, from] = id.split("-").map(Number);
     return `${draftSeason} round ${round}${pickOwner.get(id) === from ? "" : ` (${teamName(from)}'s)`}`;
   };
-  const pickValueOf = (id: string) => pickValue(Number(id.split("-")[0]), keepers);
   const info = new Map<string, WeekProjection>();
   for (const map of projectionMaps) for (const [id, p] of map) if (!info.has(id)) info.set(id, p);
   const toWeek = (w: number, i: number, matchups: [string, string][]): SimWeek => ({
@@ -186,19 +198,68 @@ export default async function TradePage({
   const theirPicks = picksOf(partner.roster_id);
   const pgive = list(searchParams.pgive).filter((id) => myPicks.some((p) => p.id === id));
   const pget = list(searchParams.pget).filter((id) => theirPicks.some((p) => p.id === id));
-  const pickTotal = (ids: string[]) => ids.reduce((s, id) => s + pickValueOf(id), 0);
-  const myPickValue = pickTotal(myPicks.map((p) => p.id));
-  const theirPickValue = pickTotal(theirPicks.map((p) => p.id));
-  const pickDelta = pickTotal(pget) - pickTotal(pgive);
+  const simOptions = {
+    slots,
+    playoffTeams,
+    regularWeeks,
+    playoffWeeks,
+    sims: 3000,
+    seed: `${league.id}|${week}`,
+    draftOrder: "loser-bracket" as const,
+  };
+  const trade = { teamA: String(myRoster.roster_id), teamB: String(partner.roster_id), aGives: give, bGives: get };
+  const evaluation = give.length + get.length + pgive.length + pget.length > 0 ? evaluateTrade(teams, trade, simOptions) : null;
+  const before = new Map<string, TeamOutlook>(
+    evaluation ? evaluation.league.map((s) => [s.id, s.before]) : simulateRestOfSeason(teams, simOptions).map((o) => [o.id, o])
+  );
+  const after = new Map<string, TeamOutlook>(evaluation ? evaluation.league.map((s) => [s.id, s.after]) : before);
 
-  const evaluation =
-    give.length + get.length + pgive.length + pget.length > 0
-      ? evaluateTrade(
-          teams,
-          { teamA: String(myRoster.roster_id), teamB: String(partner.roster_id), aGives: give, bGives: get },
-          { slots, playoffTeams, regularWeeks, playoffWeeks, sims: 3000, seed: `${league.id}|${week}` }
-        )
-      : null;
+  // A pick is worth the expected value of its original team's draft slot.
+  const pickValueOf = (id: string, odds = before) => {
+    const [round, from] = id.split("-").map(Number);
+    const o = odds.get(String(from));
+    return o ? expectedPickValue(o.slotOdds, round, keepers) : 0;
+  };
+  const pickTotal = (ids: string[], odds = before) => ids.reduce((s, id) => s + pickValueOf(id, odds), 0);
+  const myPickIds = myPicks.map((p) => p.id);
+  const theirPickIds = theirPicks.map((p) => p.id);
+  const pickSummary = {
+    draftSeason,
+    myBefore: pickTotal(myPickIds),
+    myAfter: pickTotal([...myPickIds.filter((id) => !pgive.includes(id)), ...pget], after),
+    theirBefore: pickTotal(theirPickIds),
+    theirAfter: pickTotal([...theirPickIds.filter((id) => !pget.includes(id)), ...pgive], after),
+    mySlot: [expectedSlot(before.get(trade.teamA)), expectedSlot(after.get(trade.teamA))] as [number, number],
+    theirSlot: [expectedSlot(before.get(trade.teamB)), expectedSlot(after.get(trade.teamB))] as [number, number],
+  };
+
+  // Keepers: kept next year at the cost of the round he was drafted in this year
+  // (undrafted players: the last round). Players kept this year can't be kept again.
+  const keptThisYear = new Set(draftPicks.filter((p) => p.is_keeper).map((p) => p.player_id));
+  const draftedRound = new Map(draftPicks.map((p) => [p.player_id, p.round]));
+  const nextSeasonValue = (id: string) => {
+    const weekly = [...regularWeeks, ...playoffWeeks].map((w) => w.projections.get(id) ?? 0).filter((v) => v > 0);
+    if (!weekly.length) return 0;
+    return Math.max(0, (weekly.reduce((a, b) => a + b, 0) / weekly.length) * 17 - REPLACEMENT_SEASON_POINTS);
+  };
+  const bestKeeper = (team: LeagueTeam | undefined, odds: Map<string, TeamOutlook>) => {
+    let best = { value: 0, id: null as string | null, round: 0 };
+    const o = team && odds.get(team.id);
+    if (!team || !o) return best;
+    for (const p of team.players) {
+      if (keptThisYear.has(p.id)) continue;
+      const round = draftedRound.get(p.id) ?? draftRounds;
+      const value = keeperSurplus(nextSeasonValue(p.id), expectedPickValue(o.slotOdds, round, keepers));
+      if (value > best.value) best = { value, id: p.id, round };
+    }
+    return best;
+  };
+  const traded = applyTrade(teams, trade);
+  const keeperSummary = {
+    mine: [bestKeeper(teams.find((t) => t.id === trade.teamA), before), bestKeeper(traded.find((t) => t.id === trade.teamA), after)],
+    theirs: [bestKeeper(teams.find((t) => t.id === trade.teamB), before), bestKeeper(traded.find((t) => t.id === trade.teamB), after)],
+  };
+  const keeperLabel = (k: { id: string | null; round: number }) => (k.id ? `${label(k.id)} (round ${k.round})` : "nobody worth it");
 
   const pickBox = (name: string, picks: { id: string }[], chosen: string[]) => (
     <ul className="mt-3 space-y-1 border-t border-white/10 pt-3 text-sm">
@@ -254,7 +315,13 @@ export default async function TradePage({
           them={teamName(partner.roster_id)}
           give={[...give.map(label), ...pgive.map(pickLabel)]}
           get={[...get.map(label), ...pget.map(pickLabel)]}
-          picks={{ draftSeason, myBefore: myPickValue, theirBefore: theirPickValue, delta: pickDelta }}
+          picks={pickSummary}
+          keepers={{
+            mine: keeperSummary.mine.map((k) => k.value) as [number, number],
+            theirs: keeperSummary.theirs.map((k) => k.value) as [number, number],
+            myNames: keeperSummary.mine.map(keeperLabel) as [string, string],
+            theirNames: keeperSummary.theirs.map(keeperLabel) as [string, string],
+          }}
         />
       )}
 
@@ -275,7 +342,11 @@ export default async function TradePage({
         times with and without the trade. Every team starts its best projected lineup each week. If one side gets more players than it sends,
         it doesn&apos;t account for who they&apos;d have to drop. Pick values are what a player taken in that round has scored above a
         late-round replacement the next season (2018-2025 drafts, half PPR), shifted for your league&apos;s {keepers} keeper
-        {keepers === 1 ? "" : "s"} per team. Picks are listed for every round, numbers next to them are that value. &quot;Going rate&quot;
+        {keepers === 1 ? "" : "s"} per team, and averaged over where that team is likely to pick: the simulation plays out the loser
+        bracket too (loser of the last-place game picks last, its winner first, then worst finish to best, champion 11th), snake
+        order. Keeper value is a player&apos;s projected next-season points above replacement minus the pick he&apos;d cost (the round he was
+        drafted in this year; undrafted players cost the last round), for the best keeper on each team. Numbers next to picks are their
+        value. &quot;Going rate&quot;
         converts picks to this-season points at {DEFAULT_PICK_RATE} pick points per starter point, which is what deadline deals in your league
         (2025 and 2026, weeks 10 to 12) averaged.
       </p>
@@ -290,13 +361,23 @@ function Result({
   give,
   get,
   picks,
+  keepers,
 }: {
   evaluation: ReturnType<typeof evaluateTrade>;
   me: string;
   them: string;
   give: string[];
   get: string[];
-  picks: { draftSeason: number; myBefore: number; theirBefore: number; delta: number };
+  picks: {
+    draftSeason: number;
+    myBefore: number;
+    myAfter: number;
+    theirBefore: number;
+    theirAfter: number;
+    mySlot: [number, number];
+    theirSlot: [number, number];
+  };
+  keepers: { mine: [number, number]; theirs: [number, number]; myNames: [string, string]; theirNames: [string, string] };
 }) {
   const row = (label: string, pick: (o: TeamOutlook) => number, unit: string) =>
     [evaluation.a, evaluation.b].map((side) => {
@@ -309,13 +390,22 @@ function Result({
     row("Starter points, rest of season", (o) => o.starterPoints, ""),
     row("Starter points, playoff weeks", (o) => o.playoffStarterPoints, ""),
     [
-      { label: `${picks.draftSeason} draft pick value`, before: picks.myBefore, after: picks.myBefore + picks.delta, delta: picks.delta, unit: "" },
-      { label: "", before: picks.theirBefore, after: picks.theirBefore - picks.delta, delta: -picks.delta, unit: "" },
+      { label: `Expected ${picks.draftSeason} draft slot`, before: picks.mySlot[0], after: picks.mySlot[1], delta: picks.mySlot[1] - picks.mySlot[0], unit: "", lowerIsBetter: true },
+      { label: "", before: picks.theirSlot[0], after: picks.theirSlot[1], delta: picks.theirSlot[1] - picks.theirSlot[0], unit: "", lowerIsBetter: true },
+    ],
+    [
+      { label: `${picks.draftSeason} draft pick value`, before: picks.myBefore, after: picks.myAfter, delta: picks.myAfter - picks.myBefore, unit: "" },
+      { label: "", before: picks.theirBefore, after: picks.theirAfter, delta: picks.theirAfter - picks.theirBefore, unit: "" },
+    ],
+    [
+      { label: "Best keeper value", before: keepers.mine[0], after: keepers.mine[1], delta: keepers.mine[1] - keepers.mine[0], unit: "" },
+      { label: "", before: keepers.theirs[0], after: keepers.theirs[1], delta: keepers.theirs[1] - keepers.theirs[0], unit: "" },
     ],
   ];
-  // One number per side: this season's starter points plus next year's picks at the league's going rate.
+  // One number per side: this season's starter points plus next year's picks and keeper at the league's going rate.
   const nowGain = metrics[2][0].delta;
-  const overall = nowGain + picks.delta / DEFAULT_PICK_RATE;
+  const futureGain = metrics[5][0].delta + metrics[6][0].delta;
+  const overall = nowGain + futureGain / DEFAULT_PICK_RATE;
   const contender = evaluation.a.before.champPct >= 5;
   const myTitle = metrics[0][0];
   const verdict =
@@ -330,7 +420,7 @@ function Result({
       <h2 className="text-lg font-medium">This trade {verdict}.</h2>
       <p className="mt-1 text-sm text-white/70">
         At your league&apos;s going rate for picks, you {overall >= 0 ? "gain" : "give up"} about <b>{fmt(Math.abs(overall))}</b> points of
-        value overall ({signed(nowGain)} starter points this season, {signed(picks.delta)} in {picks.draftSeason} pick value).{" "}
+        value overall ({signed(nowGain)} starter points this season, {signed(futureGain)} in {picks.draftSeason} picks and keeper value).{" "}
         {contender
           ? "You're in the title hunt, so this season's odds should count most."
           : "Your title odds are slim, so next year's picks should count most."}
@@ -355,7 +445,15 @@ function Result({
                   {fmt(c.before)}
                   {c.unit} &rarr; {fmt(c.after)}
                   {c.unit}{" "}
-                  <span className={c.delta > 0.05 ? "text-emerald-300" : c.delta < -0.05 ? "text-rose-300" : "text-white/40"}>
+                  <span
+                    className={
+                      ("lowerIsBetter" in c ? -c.delta : c.delta) > 0.05
+                        ? "text-emerald-300"
+                        : ("lowerIsBetter" in c ? -c.delta : c.delta) < -0.05
+                          ? "text-rose-300"
+                          : "text-white/40"
+                    }
+                  >
                     ({signed(c.delta)})
                   </span>
                 </td>
@@ -364,6 +462,11 @@ function Result({
           ))}
         </tbody>
       </table>
+      <p className="mt-3 text-xs text-white/50">
+        Best keeper for {me}: {keepers.myNames[0]}
+        {keepers.myNames[1] !== keepers.myNames[0] && ` → ${keepers.myNames[1]}`}. For {them}: {keepers.theirNames[0]}
+        {keepers.theirNames[1] !== keepers.theirNames[0] && ` → ${keepers.theirNames[1]}`}. Lower draft slot numbers pick earlier.
+      </p>
     </section>
   );
 }

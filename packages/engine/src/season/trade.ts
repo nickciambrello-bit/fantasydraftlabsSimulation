@@ -37,6 +37,13 @@ export type RestOfSeasonOptions = {
   playoffWeeks: SimWeek[];
   sims?: number;
   seed?: number | string;
+  /**
+   * How next year's draft order is set. "reverse": worst finish picks first.
+   * "loser-bracket" (JandO): the bottom four play a loser bracket; the loser
+   * of the last-place game picks last, its winner picks first, then everyone
+   * else from worst finish to best, with the champion 11th of 12.
+   */
+  draftOrder?: "reverse" | "loser-bracket";
 };
 
 export type TeamOutlook = {
@@ -48,6 +55,8 @@ export type TeamOutlook = {
   starterPoints: number;
   /** Projected starting-lineup points in the playoff weeks only. */
   playoffStarterPoints: number;
+  /** Chance of each draft slot next year; index 0 = first pick. */
+  slotOdds: number[];
 };
 
 type Columns = Map<string, Float64Array>;
@@ -86,6 +95,11 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
   const wins = new Float64Array(n);
   const points = new Float64Array(n);
   const order = teams.map((_, i) => i);
+  const slotCounts = teams.map(() => new Float64Array(n));
+  const weekScore = (r: number, i: number, k: number) => {
+    const s = playoff[Math.min(r, playoff.length - 1)];
+    return s ? s[i].scores[k] : 0;
+  };
 
   for (let k = 0; k < sims; k++) {
     for (let i = 0; i < n; i++) {
@@ -110,6 +124,8 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
     for (const i of seeds) playoffs[i] += 1;
 
     // Bracket: top seeds get byes up to the next power of two; reseed each round.
+    // `out` collects playoff teams from first eliminated to champion.
+    const out: number[] = [];
     let alive = [...seeds];
     const rounds = Math.max(1, Math.ceil(Math.log2(Math.max(2, seeds.length))));
     for (let r = 0; r < rounds && alive.length > 1; r++) {
@@ -118,14 +134,44 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
       const byes = Math.max(0, size - alive.length);
       const next = alive.slice(0, byes);
       const playing = alive.slice(byes);
+      const losers: number[] = [];
       for (let m = 0; m < playing.length / 2; m++) {
         const hi = playing[m], lo = playing[playing.length - 1 - m];
         const sh = s ? s[hi].scores[k] : 0, sl = s ? s[lo].scores[k] : 0;
         next.push(sl > sh ? lo : hi);
+        losers.push(sl > sh ? hi : lo);
       }
+      // Within a round, worse seeds count as the worse finish.
+      out.push(...losers.sort((a, b) => seeds.indexOf(b) - seeds.indexOf(a)));
       alive = next.sort((a, b) => seeds.indexOf(a) - seeds.indexOf(b));
     }
     if (alive.length) titles[alive[0]] += 1;
+    out.push(...alive);
+
+    // Next year's draft order, first pick first.
+    const nonPlayoff = order.slice(seeds.length).reverse(); // worst first
+    let draft: number[];
+    if (options.draftOrder === "loser-bracket" && nonPlayoff.length >= 2) {
+      let lastGame: [number, number];
+      const rest = [...nonPlayoff];
+      if (nonPlayoff.length >= 4) {
+        // Round 1: worst vs 4th-worst, 2nd-worst vs 3rd-worst; the two losers play for last place.
+        const [w1, w2, w3, w4] = nonPlayoff;
+        const l1 = weekScore(0, w1, k) > weekScore(0, w4, k) ? w4 : w1;
+        const l2 = weekScore(0, w2, k) > weekScore(0, w3, k) ? w3 : w2;
+        lastGame = [l1, l2];
+      } else {
+        lastGame = [nonPlayoff[0], nonPlayoff[1]];
+      }
+      const round = nonPlayoff.length >= 4 ? 1 : 0;
+      const [a, b] = lastGame;
+      const loser = weekScore(round, a, k) > weekScore(round, b, k) ? b : a;
+      const winner = loser === a ? b : a;
+      draft = [winner, ...rest.filter((i) => i !== a && i !== b), ...out, loser];
+    } else {
+      draft = [...nonPlayoff, ...out];
+    }
+    draft.forEach((team, slot) => (slotCounts[team][slot] += 1));
   }
 
   return teams.map((t, i) => {
@@ -138,6 +184,7 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
       meanWins: winsTotal[i] / sims,
       starterPoints: regularPts + playoffPts,
       playoffStarterPoints: playoffPts,
+      slotOdds: Array.from(slotCounts[i], (c) => c / sims),
     };
   });
 }
@@ -195,6 +242,28 @@ export function evaluateTrade(teams: LeagueTeam[], trade: Trade, options: RestOf
  */
 export function pickValue(round: number, keepersPerTeam = 0): number {
   return 120 * Math.exp(-0.17 * (round - 1 + keepersPerTeam));
+}
+
+/** Value of the pick at `slot` (1 = first) in `round` of a snake draft with `teams` teams. */
+export function slotPickValue(round: number, slot: number, teams: number, keepersPerTeam = 0): number {
+  const inRound = round % 2 === 1 ? slot : teams + 1 - slot;
+  // Same curve as pickValue, continuous across the round (the middle of a round = its round value).
+  return 120 * Math.exp(-0.17 * (round - 1 + (inRound - (teams + 1) / 2) / teams + keepersPerTeam));
+}
+
+/** Expected value of a team's pick in `round`, given that team's draft slot odds. */
+export function expectedPickValue(slotOdds: number[], round: number, keepersPerTeam = 0): number {
+  return slotOdds.reduce((sum, p, i) => sum + p * slotPickValue(round, i + 1, slotOdds.length, keepersPerTeam), 0);
+}
+
+/**
+ * Keeper value for next season: a kept player costs the pick in the round he
+ * was drafted this year, so his worth is what he'd score above replacement
+ * next season minus that pick's value. One keeper per team, so a team's
+ * keeper value is its best surplus (players already kept once can't be kept).
+ */
+export function keeperSurplus(nextSeasonValue: number, costRoundPickValue: number): number {
+  return Math.max(0, nextSeasonValue - costRoundPickValue);
 }
 
 /**
