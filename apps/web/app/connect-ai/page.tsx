@@ -14,21 +14,12 @@ export default async function ConnectAiPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: leagues } = await supabase
-    .from("leagues")
-    .select("id, name, season, sleeper_league_id, sleeper_username")
-    .eq("user_id", user.id)
-    .order("season", { ascending: false });
+  const { data: leagues } = await supabase.from("leagues").select("id").eq("user_id", user.id).limit(1);
 
   const h = headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const base = `${proto}://${host}/api/mcp`;
-  const linkFor = (l: { sleeper_league_id: string; sleeper_username: string | null }) => {
-    const q = new URLSearchParams({ league: l.sleeper_league_id });
-    if (l.sleeper_username) q.set("user", l.sleeper_username);
-    return `${base}?${q}`;
-  };
+  const link = `${proto}://${host}/api/mcp`;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
@@ -41,28 +32,16 @@ export default async function ConnectAiPage() {
       </p>
 
       <section className="mt-8 space-y-3">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-white/40">1. Copy your connector link</h2>
-        {!leagues?.length ? (
-          <p className="text-sm text-white/60">Connect a Sleeper league first, then come back here.</p>
-        ) : (
-          leagues.map((l) => (
-            <div key={l.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <div className="mb-2 text-sm font-medium">
-                {l.name} <span className="text-white/40">({l.season})</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <code className="min-w-0 flex-1 break-all rounded-md bg-black/40 px-3 py-2 text-xs text-emerald-200">{linkFor(l)}</code>
-                <CopyButton text={linkFor(l)} />
-              </div>
-              {!l.sleeper_username && (
-                <p className="mt-2 text-xs text-amber-300">
-                  No Sleeper username saved for this league, so the AI will ask which team is yours. You can add &amp;user=yourSleeperName to
-                  the end of the link.
-                </p>
-              )}
-            </div>
-          ))
-        )}
+        <h2 className="text-xs font-medium uppercase tracking-wide text-white/40">1. Copy the connector link</h2>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4">
+          <code className="min-w-0 flex-1 break-all rounded-md bg-black/40 px-3 py-2 text-xs text-emerald-200">{link}</code>
+          <CopyButton text={link} />
+        </div>
+        <p className="text-xs text-white/45">
+          It&apos;s the same link for everyone, so it&apos;s fine to share. Each person signs in with their own account and only sees the
+          leagues, rankings and keepers they saved here.
+        </p>
+        {!leagues?.length && <p className="text-sm text-amber-300">Connect a Sleeper league first, or the AI won&apos;t have anything to look at.</p>}
       </section>
 
       <section className="mt-8">
@@ -75,8 +54,10 @@ export default async function ConnectAiPage() {
             Click <b>Add custom connector</b>.
           </li>
           <li>
-            Name it <b>Fantasy Draft Labs</b>, paste your link into <b>Remote MCP server URL</b>, and click <b>Add</b>. There&apos;s no sign-in
-            step.
+            Name it <b>Fantasy Draft Labs</b>, paste the link into <b>Remote MCP server URL</b>, and click <b>Add</b>.
+          </li>
+          <li>
+            Click <b>Connect</b>. A Fantasy Draft Labs sign-in page opens: sign in with your email and password for this site.
           </li>
           <li>
             In a new chat, click the <b>+</b> (or the tools icon) and make sure <b>Fantasy Draft Labs</b> is switched on. Then just ask.
@@ -102,8 +83,8 @@ export default async function ConnectAiPage() {
           <li>It only reads. The AI can&apos;t set your lineup, put in claims or send trades in Sleeper; you still do that in the Sleeper app.</li>
           <li>Data is pulled from Sleeper live on every question, so it&apos;s as fresh as Sleeper&apos;s projections and injury tags.</li>
           <li>Simulation numbers move by a point or so between runs, same as on this site.</li>
-          <li>Your uploaded rankings, saved keepers and draft plans stay on this site; the AI uses market rankings and projected keepers.</li>
-          <li>Anyone with the link can read the same public Sleeper data your league already shows, nothing private.</li>
+          <li>The AI uses your uploaded rankings (newest one unless you name another) and the keepers you saved on the Keepers page.</li>
+          <li>Nobody can use the link without signing in, and each account only reaches its own connected leagues.</li>
         </ul>
       </section>
     </main>

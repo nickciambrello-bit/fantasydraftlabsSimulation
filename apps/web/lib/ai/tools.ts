@@ -5,6 +5,7 @@
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   adpRoundForValue,
   applyTrade,
@@ -53,8 +54,9 @@ import {
   type WeekProjection,
 } from "@/lib/sleeperSeason";
 
-/** Defaults baked into the connector link (?league=...&user=...), so the AI doesn't have to ask every time. */
-export type ConnectorDefaults = { leagueId?: string; sleeperUsername?: string };
+/** Who is asking: a Supabase client signed in as them (row-level security limits it to their own rows). */
+export type UserContext = { supabase: SupabaseClient; userId: string; origin: string };
+type ConnectorDefaults = { sleeperUsername?: string };
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -86,15 +88,66 @@ const run =
 
 class UserError extends Error {}
 
-function leagueIdOf(given: string | undefined, d: ConnectorDefaults): string {
-  const id = (given ?? d.leagueId ?? "").trim();
-  if (!id) {
-    throw new UserError(
-      "No league picked. Pass league_id (a Sleeper league id), or call find_my_leagues with the user's Sleeper username to list their leagues."
-    );
+type MyLeague = { id: string; name: string; season: string | number | null; sleeper_league_id: string; sleeper_username: string | null };
+
+async function myLeagues(ctx: UserContext): Promise<MyLeague[]> {
+  const { data, error } = await ctx.supabase
+    .from("leagues")
+    .select("id, name, season, sleeper_league_id, sleeper_username")
+    .eq("user_id", ctx.userId)
+    .order("season", { ascending: false });
+  if (error) throw new Error(`Could not load your leagues: ${error.message}`);
+  return (data ?? []) as MyLeague[];
+}
+
+/** One of the signed-in person's connected leagues, by name or Sleeper id; empty = their only (or newest) league. */
+async function resolveLeague(ctx: UserContext, given: string | undefined) {
+  const all = await myLeagues(ctx);
+  if (!all.length) throw new UserError(`This account has no connected leagues yet. Connect a Sleeper league at ${ctx.origin}/connect-sleeper, then ask again.`);
+  const q = (given ?? "").trim().toLowerCase();
+  const list = () => all.map((l) => `${l.name} (${l.season}, id ${l.sleeper_league_id})`).join("; ");
+  let league: MyLeague | undefined;
+  if (!q) {
+    const newest = all.filter((l) => String(l.season) === String(all[0].season));
+    if (newest.length > 1) throw new UserError(`Which league? Pass its name. Your leagues: ${list()}`);
+    league = newest[0];
+  } else {
+    league =
+      all.find((l) => l.sleeper_league_id === q) ??
+      all.find((l) => l.name.toLowerCase() === q) ??
+      (all.filter((l) => l.name.toLowerCase().includes(q)).length >= 1 ? all.filter((l) => l.name.toLowerCase().includes(q))[0] : undefined);
+    if (!league) throw new UserError(`"${given}" isn't one of your connected leagues. Your leagues: ${list()}`);
   }
-  if (!/^\d{6,25}$/.test(id)) throw new UserError(`"${id}" doesn't look like a Sleeper league id (it should be a long number).`);
-  return id;
+  return { league, id: league.sleeper_league_id, d: { sleeperUsername: league.sleeper_username ?? undefined } as ConnectorDefaults };
+}
+
+/** Keepers saved on the app's Keepers page for this league. */
+async function savedKeepers(ctx: UserContext, leagueRowId: string) {
+  const { data } = await ctx.supabase.from("keepers").select("sleeper_user_id, manager_name, player_name, round").eq("league_id", leagueRowId);
+  return (data ?? []) as { sleeper_user_id: string | null; manager_name: string; player_name: string; round: number }[];
+}
+
+/** One of the person's uploaded rankings: by name, else the newest. "none" = no rankings. */
+async function pickRankings(ctx: UserContext, wanted: string | undefined) {
+  if (wanted?.trim().toLowerCase() === "none") return null;
+  const { data: sources } = await ctx.supabase
+    .from("ranking_sources")
+    .select("id, name, created_at")
+    .eq("user_id", ctx.userId)
+    .order("created_at", { ascending: false });
+  if (!sources?.length) {
+    if (wanted) throw new UserError("You haven't uploaded any rankings yet (Rankings page in the app).");
+    return null;
+  }
+  const q = wanted?.trim().toLowerCase();
+  const source = q ? sources.find((s) => s.name.toLowerCase() === q) ?? sources.find((s) => s.name.toLowerCase().includes(q)) : sources[0];
+  if (!source) throw new UserError(`No uploaded ranking called "${wanted}". Yours: ${sources.map((s) => s.name).join(", ")}`);
+  const { data: entries } = await ctx.supabase
+    .from("ranking_entries")
+    .select("rank, adp, player_name_clean, position, team, sleeper_player_id")
+    .eq("ranking_source_id", source.id)
+    .limit(1000);
+  return { id: source.id as string, name: source.name as string, entries: entries ?? [], all: sources.map((s) => s.name as string) };
 }
 
 const teamLabel = (names: Record<number, { name: string }>, users: SleeperUser[], r: SleeperRoster) => {
@@ -177,15 +230,15 @@ const expectedSlot = (o: TeamOutlook | undefined) => (o ? o.slotOdds.reduce((s, 
 const leagueId = z
   .string()
   .optional()
-  .describe("Sleeper league id. Leave empty to use the league in the connector link.");
+  .describe("Which of your connected leagues: its name or Sleeper league id. Leave empty for your league (the newest one if you have several).");
 const team = z
   .string()
   .optional()
-  .describe("Team name, Sleeper username or roster id. Leave empty for the user's own team (from the connector link).");
+  .describe("Team name, Sleeper username or roster id. Leave empty for the user's own team (from the Sleeper username saved with the league).");
 
 const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper fantasy football league, using the same simulation engine as the Fantasy Draft Labs web app.
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
-Start with league_overview if you don't know the league yet. If no league is set, ask for the user's Sleeper username and call find_my_leagues.
+The person signed in with their Fantasy Draft Labs account; tools only reach leagues they connected in the app (call my_leagues to see them). If they have none, send them to the app to connect a Sleeper league.
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
 Data is pulled live from Sleeper on every call (projections are Sleeper's, rescored with the league's scoring). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning).
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
@@ -193,31 +246,24 @@ League rules the engine already models for keeper leagues like JandO: 1 keeper p
 
 // ------------------------------------------------------------------ tools
 
-export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
+export function registerAppTools(server: McpServer, ctx: UserContext) {
   server.registerTool(
-    "find_my_leagues",
+    "my_leagues",
     {
-      title: "Find my Sleeper leagues",
-      description: "Lists a Sleeper user's NFL leagues for a season, with each league's id. Use when no league is set or the user asks about a different league.",
-      inputSchema: {
-        sleeper_username: z.string().optional().describe("Sleeper username. Leave empty to use the one in the connector link."),
-        season: z.number().int().optional().describe("Season year. Defaults to the current NFL season."),
-      },
-      annotations: { readOnlyHint: true, openWorldHint: true },
+      title: "My connected leagues",
+      description: "Lists the leagues this person has connected in Fantasy Draft Labs (name, season, Sleeper league id, their Sleeper username) and their uploaded rankings. Only these leagues can be used.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    run(async (a: { sleeper_username?: string; season?: number }) => {
-      const name = (a.sleeper_username ?? d.sleeperUsername ?? "").trim();
-      if (!name) throw new UserError("Pass the user's Sleeper username.");
-      const userRes = await fetch(`https://api.sleeper.app/v1/user/${encodeURIComponent(name)}`, { cache: "no-store" });
-      const user = userRes.ok ? await userRes.json() : null;
-      if (!user?.user_id) throw new UserError(`Sleeper has no user named "${name}".`);
-      const season = a.season ?? Number((await fetchNflState()).season);
-      const res = await fetch(`https://api.sleeper.app/v1/user/${user.user_id}/leagues/nfl/${season}`, { cache: "no-store" });
-      const leagues: { league_id: string; name: string; season: string; status: string; total_rosters: number }[] = res.ok ? await res.json() : [];
+    run(async () => {
+      const [leagues, { data: sources }] = await Promise.all([
+        myLeagues(ctx),
+        ctx.supabase.from("ranking_sources").select("name, created_at").eq("user_id", ctx.userId).order("created_at", { ascending: false }),
+      ]);
       return {
-        sleeperUser: user.display_name,
-        season,
-        leagues: leagues.map((l) => ({ leagueId: l.league_id, name: l.name, status: l.status, teams: l.total_rosters })),
+        leagues: leagues.map((l) => ({ name: l.name, season: l.season, sleeperLeagueId: l.sleeper_league_id, sleeperUsername: l.sleeper_username })),
+        uploadedRankings: (sources ?? []).map((s) => ({ name: s.name, uploaded: s.created_at })),
+        connectMoreAt: `${ctx.origin}/connect-sleeper`,
       };
     })
   );
@@ -232,7 +278,7 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     run(async (a: { league_id?: string }) => {
-      const id = leagueIdOf(a.league_id, d);
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const s = league.settings ?? {};
       const me = d.sleeperUsername ? users.find((u) => u.display_name?.toLowerCase() === d.sleeperUsername!.toLowerCase()) : undefined;
@@ -275,7 +321,7 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     run(async (a: { league_id?: string; team?: string }) => {
-      const id = leagueIdOf(a.league_id, d);
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const roster = findRoster(rosters, users, names, a.team, d);
       const week = Math.max(1, state.display_week || state.week || 1);
@@ -319,7 +365,7 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     run(async (a: { league_id?: string; team?: string; week?: number }) => {
-      const id = leagueIdOf(a.league_id, d);
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const me = findRoster(rosters, users, names, a.team, d);
       const week = a.week ?? (state.display_week || state.week);
@@ -389,7 +435,7 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     run(async (a: { league_id?: string; team?: string; position?: string }) => {
-      const id = leagueIdOf(a.league_id, d);
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const myRoster = findRoster(rosters, users, names, a.team, d);
       const settings = league.settings ?? {};
@@ -484,7 +530,7 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     run(async (a: { league_id?: string }) => {
-      const id = leagueIdOf(a.league_id, d);
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
       const model = await loadSeasonModel(id, `${id}|outlook`);
       if (!model.inSeason) return { message: "The fantasy season is over or hasn't started, so there's nothing left to simulate.", week: model.week };
       const outlooks = simulateRestOfSeason(model.teams, model.simOptions);
@@ -546,7 +592,7 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
         give_picks: { round: number; original_team?: string }[];
         get_picks: { round: number; original_team?: string }[];
       }) => {
-        const id = leagueIdOf(a.league_id, d);
+        const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
         const [model, tradedPicks] = await Promise.all([loadSeasonModel(id, `${id}|trade`), fetchTradedPicks(id)]);
         const { rosters, users, names, info, teams, simOptions, keepers, draftRounds, keptThisYear, draftedRound } = model;
         const me = findRoster(rosters, users, names, a.team, d);
@@ -659,7 +705,7 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     run(async (a: { league_id?: string; team?: string }) => {
-      const id = leagueIdOf(a.league_id, d);
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
       const [model, tradedPicks] = await Promise.all([loadSeasonModel(id, `${id}|picks`), fetchTradedPicks(id)]);
       const { rosters, users, names, draftRounds, keepers, draftSeason } = model;
       const n = rosters.length;
@@ -699,7 +745,7 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
     {
       title: "Keeper rankings",
       description:
-        "Ranks keeper options by surplus: projected next-season value above a replacement starter minus the value of the pick he'd cost (round drafted this year; undrafted = ADP round + 2), using each team's draft-slot odds and traded picks. Same engine as the app's Keeper Rankings page.",
+        "Ranks keeper options by surplus: projected next-season value above a replacement starter minus the value of the pick he'd cost (round drafted this year; undrafted = ADP round + 2), using each team's draft-slot odds and traded picks. Same engine as the app's Keeper Rankings page. Also lists the keepers saved on the app's Keepers page (savedAsKeeper marks them).",
       inputSchema: {
         league_id: leagueId,
         team: z.string().optional().describe("Only this team's options. Leave empty for the whole league's best keepers."),
@@ -708,8 +754,9 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     run(async (a: { league_id?: string; team?: string; limit?: number }) => {
-      const id = leagueIdOf(a.league_id, d);
-      const [model, tradedPicks] = await Promise.all([loadSeasonModel(id, `${id}|keepers`), fetchTradedPicks(id)]);
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
+      const [model, tradedPicks, saved] = await Promise.all([loadSeasonModel(id, `${id}|keepers`), fetchTradedPicks(id), savedKeepers(ctx, L.id)]);
+      const savedFor = new Set(saved.map((k) => `${k.sleeper_user_id ?? k.manager_name}|${normalizePlayerName(k.player_name)}`));
       const { rosters, users, names, draftSeason } = model;
       const n = rosters.length;
       const outlooks = model.inSeason ? simulateRestOfSeason(model.teams, model.simOptions) : null;
@@ -737,18 +784,55 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
         surplus: r1(i.surplus),
         band: i.band,
         reason: i.reason,
+        savedAsKeeper: savedFor.has(`${model.rosters.find((r) => r.roster_id === i.rosterId)?.owner_id ?? names[i.rosterId]?.name}|${normalizePlayerName(i.name)}`),
       });
+      const savedKeeperList = saved.map((k) => ({ team: k.manager_name, player: k.player_name, round: k.round }));
       if (a.team) {
         const r = findRoster(rosters, users, names, a.team, d);
-        return { draftSeason, keepersPerTeam: model.keepers, team: names[r.roster_id]?.name, options: (rankings.get(r.roster_id) ?? []).slice(0, a.limit ?? 5).map(shape) };
+        return { draftSeason, keepersPerTeam: model.keepers, savedKeepers: savedKeeperList, team: names[r.roster_id]?.name, options: (rankings.get(r.roster_id) ?? []).slice(0, a.limit ?? 5).map(shape) };
       }
       const all = [...rankings.values()].flat().sort((x, y) => y.surplus - x.surplus);
       return {
         draftSeason,
         keepersPerTeam: model.keepers,
+        savedKeepers: savedKeeperList,
         bestKeeperPerTeam: [...rankings].map(([rid, items]) => ({ team: names[rid]?.name, best: items[0] && items[0].surplus > 0 ? shape(items[0]) : null })),
         topLeagueWide: all.slice(0, a.limit ?? 15).map(shape),
       };
+    })
+  );
+
+  server.registerTool(
+    "my_rankings",
+    {
+      title: "My uploaded rankings",
+      description: "Reads the person's uploaded draft rankings from the app: the top of the list, one position, or where specific players are ranked.",
+      inputSchema: {
+        rankings: z.string().optional().describe("Name of the uploaded ranking. Leave empty for the newest."),
+        position: z.enum(["QB", "RB", "WR", "TE", "K", "DEF"]).optional(),
+        players: z.array(z.string()).optional().describe("Look up these players' ranks."),
+        limit: z.number().int().min(1).max(300).optional().describe("How many rows (default 50)."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    run(async (a: { rankings?: string; position?: string; players?: string[]; limit?: number }) => {
+      const r = await pickRankings(ctx, a.rankings);
+      if (!r) return { message: "No uploaded rankings yet. Upload one on the Rankings page in the app." };
+      const rows = [...r.entries]
+        .sort((x, y) => (x.rank ?? x.adp ?? 1e9) - (y.rank ?? y.adp ?? 1e9))
+        .map((e) => ({ rank: e.rank, adp: e.adp, player: e.player_name_clean, position: (e.position ?? "").replace(/\d+$/, ""), team: e.team }));
+      if (a.players?.length) {
+        return {
+          rankings: r.name,
+          players: a.players.map((name) => {
+            const q = normalizePlayerName(name);
+            const hit = rows.find((x) => normalizePlayerName(x.player) === q) ?? rows.find((x) => normalizePlayerName(x.player).includes(q));
+            return hit ?? { player: name, rank: null, note: "Not in this ranking" };
+          }),
+        };
+      }
+      const filtered = a.position ? rows.filter((x) => x.position.toUpperCase().replace("DST", "DEF") === a.position) : rows;
+      return { rankings: r.name, otherUploads: r.all.filter((x) => x !== r.name), total: filtered.length, rows: filtered.slice(0, a.limit ?? 50) };
     })
   );
 
@@ -757,18 +841,27 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
     {
       title: "Draft plan",
       description:
-        "Builds a pick-by-pick plan for next year's draft: simulates many full drafts in the league's exact setup (keepers, traded picks, draft-slot odds, each manager's past drafting habits) for several opening strategies, picks the one that leaves the best roster and lists who is usually there at each pick. Takes 10-40 seconds. Uses market rankings (uploaded rankings from the app aren't used here).",
+        "Builds a pick-by-pick plan for next year's draft: simulates many full drafts in the league's exact setup (keepers, traded picks, draft-slot odds, each manager's past drafting habits) for several opening strategies, picks the one that leaves the best roster and lists who is usually there at each pick. Takes 10-40 seconds. Uses the person's uploaded rankings (newest by default) for the order players come off the board, and the keepers saved on the app's Keepers page (other teams get their best projected keeper).",
       inputSchema: {
         league_id: leagueId,
         team,
         draft_slot: z.number().int().min(1).optional().describe("Assume this draft slot (1 = first pick). Leave empty to use the league's real order if set, else the likeliest slot."),
         depth: z.enum(["quick", "standard"]).optional().describe("quick = 30 drafts per strategy (default), standard = 60."),
+        rankings: z.string().optional().describe('Name of an uploaded ranking to use. Leave empty for the newest upload; "none" for market order.'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    run(async (a: { league_id?: string; team?: string; draft_slot?: number; depth?: "quick" | "standard" }) => {
-      const id = leagueIdOf(a.league_id, d);
-      const setup = await buildDraftRoomSetup({ sleeperLeagueId: id, seed: `${id}|draft-room`, sleeperUsername: d.sleeperUsername });
+    run(async (a: { league_id?: string; team?: string; draft_slot?: number; depth?: "quick" | "standard"; rankings?: string }) => {
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
+      const [saved, ranking] = await Promise.all([savedKeepers(ctx, L.id), pickRankings(ctx, a.rankings)]);
+      const setup = await buildDraftRoomSetup({
+        sleeperLeagueId: id,
+        seed: `${L.id}|draft-room`,
+        leagueName: L.name,
+        sleeperUsername: d.sleeperUsername,
+        savedKeepers: saved,
+        rankings: ranking ? { name: ranking.name, entries: ranking.entries } : null,
+      });
       const [users, rosters] = await Promise.all([fetchSleeperUsers(id), fetchSleeperRosters(id)]);
       const names = buildManagerNameLookup(users, rosters);
       const myTeam = !a.team && setup.userTeam ? setup.userTeam : String(findRoster(rosters, users, names, a.team, d).roster_id);
@@ -801,6 +894,8 @@ export function registerAppTools(server: McpServer, d: ConnectorDefaults) {
         team: teamName(myTeam),
         draftSlot: slot,
         draftSlotSource: setup.realOrder ? "Sleeper's real draft order" : a.draft_slot ? "chosen" : "likeliest slot from the season sim + Royal Rumble",
+        rankingsUsed: setup.rankings ? `${setup.rankings.name} (${setup.rankings.matched} matched, ${setup.rankings.added} added)` : "market order (no uploaded rankings)",
+        otherUploadedRankings: ranking?.all.filter((x) => x !== ranking.name) ?? [],
         keepersAssumed: setup.keepers.map((k) => ({ team: teamName(k.teamId), player: k.player.name, round: k.round, source: k.source })),
         managerHistorySeasons: setup.historySeasons,
         strategies: plan.strategies.map((s) => ({ strategy: s.label, avgPointsPerWeek: r1(s.mean), worst10pct: r1(s.downside), avgFinishRank: r1(s.finish), top3Pct: Math.round(s.top3 * 100) })),
