@@ -1,7 +1,8 @@
 -- Fantasy Labs: full database setup for the web app (apps/web).
 -- Paste this whole file into Supabase > SQL Editor > New query, then click Run.
--- Safe to run more than once: tables and columns are only added if missing,
--- and each security policy is replaced rather than duplicated.
+-- Only ADDS things: tables, columns and security policies are created only if
+-- they don't exist yet. Nothing is dropped, changed or deleted, so it is safe
+-- on a project that already has some of these tables and data.
 -- Generated from supabase/legacy/*.sql (in the order they were first applied)
 -- plus the historical ADP tables the mock draft and simulate pages read.
 
@@ -22,25 +23,37 @@ create table if not exists public.leagues (
 -- Row Level Security: each user can only see/edit their own leagues.
 alter table public.leagues enable row level security;
 
-drop policy if exists "Users can view their own leagues" on public.leagues;
-create policy "Users can view their own leagues"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'leagues' and policyname = 'Users can view their own leagues') then
+    execute $policy$create policy "Users can view their own leagues"
   on public.leagues for select
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own leagues" on public.leagues;
-create policy "Users can insert their own leagues"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'leagues' and policyname = 'Users can insert their own leagues') then
+    execute $policy$create policy "Users can insert their own leagues"
   on public.leagues for insert
-  with check (auth.uid() = user_id);
+  with check (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can update their own leagues" on public.leagues;
-create policy "Users can update their own leagues"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'leagues' and policyname = 'Users can update their own leagues') then
+    execute $policy$create policy "Users can update their own leagues"
   on public.leagues for update
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can delete their own leagues" on public.leagues;
-create policy "Users can delete their own leagues"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'leagues' and policyname = 'Users can delete their own leagues') then
+    execute $policy$create policy "Users can delete their own leagues"
   on public.leagues for delete
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
 -- ===== supabase-schema-league-username.sql =====
 -- Fantasy Draft Labs — store the Sleeper username on the league
@@ -76,8 +89,9 @@ alter table public.league_settings enable row level security;
 
 -- These policies check ownership through the parent leagues row,
 -- since league_settings itself has no user_id column.
-drop policy if exists "Users can view settings for their own leagues" on public.league_settings;
-create policy "Users can view settings for their own leagues"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'league_settings' and policyname = 'Users can view settings for their own leagues') then
+    execute $policy$create policy "Users can view settings for their own leagues"
   on public.league_settings for select
   using (
     exists (
@@ -85,10 +99,13 @@ create policy "Users can view settings for their own leagues"
       where leagues.id = league_settings.league_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert settings for their own leagues" on public.league_settings;
-create policy "Users can insert settings for their own leagues"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'league_settings' and policyname = 'Users can insert settings for their own leagues') then
+    execute $policy$create policy "Users can insert settings for their own leagues"
   on public.league_settings for insert
   with check (
     exists (
@@ -96,10 +113,13 @@ create policy "Users can insert settings for their own leagues"
       where leagues.id = league_settings.league_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can update settings for their own leagues" on public.league_settings;
-create policy "Users can update settings for their own leagues"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'league_settings' and policyname = 'Users can update settings for their own leagues') then
+    execute $policy$create policy "Users can update settings for their own leagues"
   on public.league_settings for update
   using (
     exists (
@@ -107,7 +127,9 @@ create policy "Users can update settings for their own leagues"
       where leagues.id = league_settings.league_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
 -- ===== supabase-schema-phase3.sql =====
 -- Fantasy Draft Labs — Phase 3 schema addition
@@ -156,8 +178,9 @@ alter table public.league_history_seasons enable row level security;
 alter table public.draft_picks enable row level security;
 alter table public.season_standings enable row level security;
 
-drop policy if exists "Users can view their own league history" on public.league_history_seasons;
-create policy "Users can view their own league history"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'league_history_seasons' and policyname = 'Users can view their own league history') then
+    execute $policy$create policy "Users can view their own league history"
   on public.league_history_seasons for select
   using (
     exists (
@@ -165,10 +188,13 @@ create policy "Users can view their own league history"
       where leagues.id = league_history_seasons.league_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own league history" on public.league_history_seasons;
-create policy "Users can insert their own league history"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'league_history_seasons' and policyname = 'Users can insert their own league history') then
+    execute $policy$create policy "Users can insert their own league history"
   on public.league_history_seasons for insert
   with check (
     exists (
@@ -176,10 +202,13 @@ create policy "Users can insert their own league history"
       where leagues.id = league_history_seasons.league_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can view their own draft picks" on public.draft_picks;
-create policy "Users can view their own draft picks"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_picks' and policyname = 'Users can view their own draft picks') then
+    execute $policy$create policy "Users can view their own draft picks"
   on public.draft_picks for select
   using (
     exists (
@@ -188,10 +217,13 @@ create policy "Users can view their own draft picks"
       where league_history_seasons.id = draft_picks.history_season_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own draft picks" on public.draft_picks;
-create policy "Users can insert their own draft picks"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_picks' and policyname = 'Users can insert their own draft picks') then
+    execute $policy$create policy "Users can insert their own draft picks"
   on public.draft_picks for insert
   with check (
     exists (
@@ -200,10 +232,13 @@ create policy "Users can insert their own draft picks"
       where league_history_seasons.id = draft_picks.history_season_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can view their own standings" on public.season_standings;
-create policy "Users can view their own standings"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'season_standings' and policyname = 'Users can view their own standings') then
+    execute $policy$create policy "Users can view their own standings"
   on public.season_standings for select
   using (
     exists (
@@ -212,10 +247,13 @@ create policy "Users can view their own standings"
       where league_history_seasons.id = season_standings.history_season_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own standings" on public.season_standings;
-create policy "Users can insert their own standings"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'season_standings' and policyname = 'Users can insert their own standings') then
+    execute $policy$create policy "Users can insert their own standings"
   on public.season_standings for insert
   with check (
     exists (
@@ -224,7 +262,9 @@ create policy "Users can insert their own standings"
       where league_history_seasons.id = season_standings.history_season_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
 -- ===== supabase-schema-phase4.sql =====
 -- Fantasy Draft Labs — Phase 4 schema addition
@@ -257,24 +297,34 @@ alter table public.ranking_entries enable row level security;
 -- ranking_sources: full CRUD for the owning user, including DELETE
 -- (learned this the hard way in Phase 3 — without an explicit DELETE
 -- policy, delete calls silently affect zero rows instead of erroring).
-drop policy if exists "Users can view their own ranking sources" on public.ranking_sources;
-create policy "Users can view their own ranking sources"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ranking_sources' and policyname = 'Users can view their own ranking sources') then
+    execute $policy$create policy "Users can view their own ranking sources"
   on public.ranking_sources for select
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own ranking sources" on public.ranking_sources;
-create policy "Users can insert their own ranking sources"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ranking_sources' and policyname = 'Users can insert their own ranking sources') then
+    execute $policy$create policy "Users can insert their own ranking sources"
   on public.ranking_sources for insert
-  with check (auth.uid() = user_id);
+  with check (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can delete their own ranking sources" on public.ranking_sources;
-create policy "Users can delete their own ranking sources"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ranking_sources' and policyname = 'Users can delete their own ranking sources') then
+    execute $policy$create policy "Users can delete their own ranking sources"
   on public.ranking_sources for delete
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
 -- ranking_entries: ownership checked through the parent ranking_sources row.
-drop policy if exists "Users can view their own ranking entries" on public.ranking_entries;
-create policy "Users can view their own ranking entries"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ranking_entries' and policyname = 'Users can view their own ranking entries') then
+    execute $policy$create policy "Users can view their own ranking entries"
   on public.ranking_entries for select
   using (
     exists (
@@ -282,10 +332,13 @@ create policy "Users can view their own ranking entries"
       where ranking_sources.id = ranking_entries.ranking_source_id
       and ranking_sources.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own ranking entries" on public.ranking_entries;
-create policy "Users can insert their own ranking entries"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ranking_entries' and policyname = 'Users can insert their own ranking entries') then
+    execute $policy$create policy "Users can insert their own ranking entries"
   on public.ranking_entries for insert
   with check (
     exists (
@@ -293,10 +346,13 @@ create policy "Users can insert their own ranking entries"
       where ranking_sources.id = ranking_entries.ranking_source_id
       and ranking_sources.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can delete their own ranking entries" on public.ranking_entries;
-create policy "Users can delete their own ranking entries"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ranking_entries' and policyname = 'Users can delete their own ranking entries') then
+    execute $policy$create policy "Users can delete their own ranking entries"
   on public.ranking_entries for delete
   using (
     exists (
@@ -304,7 +360,9 @@ create policy "Users can delete their own ranking entries"
       where ranking_sources.id = ranking_entries.ranking_source_id
       and ranking_sources.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
 -- ===== supabase-schema-keepers.sql =====
 -- Fantasy Draft Labs — Keepers schema addition
@@ -323,8 +381,9 @@ create table if not exists public.keepers (
 
 alter table public.keepers enable row level security;
 
-drop policy if exists "Users can view their own keepers" on public.keepers;
-create policy "Users can view their own keepers"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'keepers' and policyname = 'Users can view their own keepers') then
+    execute $policy$create policy "Users can view their own keepers"
   on public.keepers for select
   using (
     exists (
@@ -332,10 +391,13 @@ create policy "Users can view their own keepers"
       where leagues.id = keepers.league_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own keepers" on public.keepers;
-create policy "Users can insert their own keepers"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'keepers' and policyname = 'Users can insert their own keepers') then
+    execute $policy$create policy "Users can insert their own keepers"
   on public.keepers for insert
   with check (
     exists (
@@ -343,10 +405,13 @@ create policy "Users can insert their own keepers"
       where leagues.id = keepers.league_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can update their own keepers" on public.keepers;
-create policy "Users can update their own keepers"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'keepers' and policyname = 'Users can update their own keepers') then
+    execute $policy$create policy "Users can update their own keepers"
   on public.keepers for update
   using (
     exists (
@@ -354,10 +419,13 @@ create policy "Users can update their own keepers"
       where leagues.id = keepers.league_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can delete their own keepers" on public.keepers;
-create policy "Users can delete their own keepers"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'keepers' and policyname = 'Users can delete their own keepers') then
+    execute $policy$create policy "Users can delete their own keepers"
   on public.keepers for delete
   using (
     exists (
@@ -365,7 +433,9 @@ create policy "Users can delete their own keepers"
       where leagues.id = keepers.league_id
       and leagues.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
 -- ===== supabase-schema-phase6.sql =====
 -- Fantasy Draft Labs — Phase 6 schema addition
@@ -399,29 +469,42 @@ alter table public.draft_plan_rounds enable row level security;
 -- Full CRUD for the owning user on draft_plans, including UPDATE and DELETE
 -- from the start this time — a missing policy silently no-ops instead of
 -- erroring, which cost real debugging time back in Phase 3.
-drop policy if exists "Users can view their own draft plans" on public.draft_plans;
-create policy "Users can view their own draft plans"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_plans' and policyname = 'Users can view their own draft plans') then
+    execute $policy$create policy "Users can view their own draft plans"
   on public.draft_plans for select
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own draft plans" on public.draft_plans;
-create policy "Users can insert their own draft plans"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_plans' and policyname = 'Users can insert their own draft plans') then
+    execute $policy$create policy "Users can insert their own draft plans"
   on public.draft_plans for insert
-  with check (auth.uid() = user_id);
+  with check (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can update their own draft plans" on public.draft_plans;
-create policy "Users can update their own draft plans"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_plans' and policyname = 'Users can update their own draft plans') then
+    execute $policy$create policy "Users can update their own draft plans"
   on public.draft_plans for update
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can delete their own draft plans" on public.draft_plans;
-create policy "Users can delete their own draft plans"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_plans' and policyname = 'Users can delete their own draft plans') then
+    execute $policy$create policy "Users can delete their own draft plans"
   on public.draft_plans for delete
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
 -- draft_plan_rounds: ownership checked through the parent draft_plans row.
-drop policy if exists "Users can view their own draft plan rounds" on public.draft_plan_rounds;
-create policy "Users can view their own draft plan rounds"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_plan_rounds' and policyname = 'Users can view their own draft plan rounds') then
+    execute $policy$create policy "Users can view their own draft plan rounds"
   on public.draft_plan_rounds for select
   using (
     exists (
@@ -429,10 +512,13 @@ create policy "Users can view their own draft plan rounds"
       where draft_plans.id = draft_plan_rounds.draft_plan_id
       and draft_plans.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own draft plan rounds" on public.draft_plan_rounds;
-create policy "Users can insert their own draft plan rounds"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_plan_rounds' and policyname = 'Users can insert their own draft plan rounds') then
+    execute $policy$create policy "Users can insert their own draft plan rounds"
   on public.draft_plan_rounds for insert
   with check (
     exists (
@@ -440,10 +526,13 @@ create policy "Users can insert their own draft plan rounds"
       where draft_plans.id = draft_plan_rounds.draft_plan_id
       and draft_plans.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can update their own draft plan rounds" on public.draft_plan_rounds;
-create policy "Users can update their own draft plan rounds"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_plan_rounds' and policyname = 'Users can update their own draft plan rounds') then
+    execute $policy$create policy "Users can update their own draft plan rounds"
   on public.draft_plan_rounds for update
   using (
     exists (
@@ -451,10 +540,13 @@ create policy "Users can update their own draft plan rounds"
       where draft_plans.id = draft_plan_rounds.draft_plan_id
       and draft_plans.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can delete their own draft plan rounds" on public.draft_plan_rounds;
-create policy "Users can delete their own draft plan rounds"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_plan_rounds' and policyname = 'Users can delete their own draft plan rounds') then
+    execute $policy$create policy "Users can delete their own draft plan rounds"
   on public.draft_plan_rounds for delete
   using (
     exists (
@@ -462,7 +554,9 @@ create policy "Users can delete their own draft plan rounds"
       where draft_plans.id = draft_plan_rounds.draft_plan_id
       and draft_plans.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
 -- ===== supabase-schema-live-draft.sql =====
 -- Fantasy Draft Labs — Live Draft Room
@@ -499,28 +593,41 @@ alter table public.draft_sessions enable row level security;
 alter table public.draft_session_picks enable row level security;
 
 -- All 4 policy types from the start on both tables.
-drop policy if exists "Users can view their own draft sessions" on public.draft_sessions;
-create policy "Users can view their own draft sessions"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_sessions' and policyname = 'Users can view their own draft sessions') then
+    execute $policy$create policy "Users can view their own draft sessions"
   on public.draft_sessions for select
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own draft sessions" on public.draft_sessions;
-create policy "Users can insert their own draft sessions"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_sessions' and policyname = 'Users can insert their own draft sessions') then
+    execute $policy$create policy "Users can insert their own draft sessions"
   on public.draft_sessions for insert
-  with check (auth.uid() = user_id);
+  with check (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can update their own draft sessions" on public.draft_sessions;
-create policy "Users can update their own draft sessions"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_sessions' and policyname = 'Users can update their own draft sessions') then
+    execute $policy$create policy "Users can update their own draft sessions"
   on public.draft_sessions for update
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can delete their own draft sessions" on public.draft_sessions;
-create policy "Users can delete their own draft sessions"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_sessions' and policyname = 'Users can delete their own draft sessions') then
+    execute $policy$create policy "Users can delete their own draft sessions"
   on public.draft_sessions for delete
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can view their own draft session picks" on public.draft_session_picks;
-create policy "Users can view their own draft session picks"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_session_picks' and policyname = 'Users can view their own draft session picks') then
+    execute $policy$create policy "Users can view their own draft session picks"
   on public.draft_session_picks for select
   using (
     exists (
@@ -528,10 +635,13 @@ create policy "Users can view their own draft session picks"
       where draft_sessions.id = draft_session_picks.session_id
       and draft_sessions.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can insert their own draft session picks" on public.draft_session_picks;
-create policy "Users can insert their own draft session picks"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_session_picks' and policyname = 'Users can insert their own draft session picks') then
+    execute $policy$create policy "Users can insert their own draft session picks"
   on public.draft_session_picks for insert
   with check (
     exists (
@@ -539,10 +649,13 @@ create policy "Users can insert their own draft session picks"
       where draft_sessions.id = draft_session_picks.session_id
       and draft_sessions.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can update their own draft session picks" on public.draft_session_picks;
-create policy "Users can update their own draft session picks"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_session_picks' and policyname = 'Users can update their own draft session picks') then
+    execute $policy$create policy "Users can update their own draft session picks"
   on public.draft_session_picks for update
   using (
     exists (
@@ -550,10 +663,13 @@ create policy "Users can update their own draft session picks"
       where draft_sessions.id = draft_session_picks.session_id
       and draft_sessions.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users can delete their own draft session picks" on public.draft_session_picks;
-create policy "Users can delete their own draft session picks"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'draft_session_picks' and policyname = 'Users can delete their own draft session picks') then
+    execute $policy$create policy "Users can delete their own draft session picks"
   on public.draft_session_picks for delete
   using (
     exists (
@@ -561,7 +677,9 @@ create policy "Users can delete their own draft session picks"
       where draft_sessions.id = draft_session_picks.session_id
       and draft_sessions.user_id = auth.uid()
     )
-  );
+  )$policy$;
+  end if;
+end $guard$;
 
 -- ===== supabase-schema-live-draft-trades.sql =====
 -- Fantasy Draft Labs — mid-draft trade recording for Live Draft Room
@@ -590,14 +708,20 @@ create table if not exists public.historical_adp_players (
 alter table public.historical_adp_seasons enable row level security;
 alter table public.historical_adp_players enable row level security;
 
-drop policy if exists "Users manage their own ADP seasons" on public.historical_adp_seasons;
-create policy "Users manage their own ADP seasons"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'historical_adp_seasons' and policyname = 'Users manage their own ADP seasons') then
+    execute $policy$create policy "Users manage their own ADP seasons"
   on public.historical_adp_seasons for all
   using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  with check (auth.uid() = user_id)$policy$;
+  end if;
+end $guard$;
 
-drop policy if exists "Users manage their own ADP players" on public.historical_adp_players;
-create policy "Users manage their own ADP players"
+do $guard$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'historical_adp_players' and policyname = 'Users manage their own ADP players') then
+    execute $policy$create policy "Users manage their own ADP players"
   on public.historical_adp_players for all
   using (exists (select 1 from public.historical_adp_seasons s where s.id = adp_season_id and s.user_id = auth.uid()))
-  with check (exists (select 1 from public.historical_adp_seasons s where s.id = adp_season_id and s.user_id = auth.uid()));
+  with check (exists (select 1 from public.historical_adp_seasons s where s.id = adp_season_id and s.user_id = auth.uid()))$policy$;
+  end if;
+end $guard$;

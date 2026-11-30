@@ -26,7 +26,7 @@ pnpm --filter @fantasy-labs/web dev
 
 ## Database setup (Supabase)
 
-In your Supabase project, open **SQL Editor > New query**, paste all of [`supabase/setup.sql`](supabase/setup.sql) and click **Run**. It creates every table the web app uses and is safe to run again. Then under **Authentication > URL Configuration**, set **Site URL** to your Vercel URL so sign-up confirmation links work.
+In your Supabase project, open **SQL Editor > New query**, paste all of [`supabase/setup.sql`](supabase/setup.sql) and click **Run**. It only adds missing tables, columns and policies (nothing is dropped or changed), so it is safe on an existing project and safe to run again. Then under **Authentication > URL Configuration**, set **Site URL** to your Vercel URL so sign-up confirmation links work.
 
 ## Deploying the web app on Vercel
 
