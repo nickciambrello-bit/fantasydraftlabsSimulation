@@ -17,7 +17,8 @@ const TOOLS: { title: string; body: string; path?: string }[] = [
   },
   {
     title: "Trade calculator",
-    body: "Compares both sides of a player trade by the change in each team's rest-of-season and playoff odds.",
+    body: "Pick players from both sides and see how the trade changes each team's title odds, playoff odds and starter points for the rest of the season.",
+    path: "trade",
   },
 ];
 

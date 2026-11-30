@@ -1,0 +1,183 @@
+// Trade calculator: what a player trade does to each team's rest of season.
+//
+// Simulates the remaining regular-season weeks on the league's real schedule
+// and then the playoff bracket, week by week, with every player's game drawn
+// the same way start/sit draws it (projection x a real game-to-expectation
+// ratio). Each team starts its best projected lineup every week. The trade is
+// judged by comparing the same simulated seasons with and without it (common
+// random numbers): a player's k-th draw for a week is identical in both, so
+// the difference is the trade, not noise.
+
+import { playerWeekScores, type WeeklyPlayer } from "./matchup";
+import { bestProjectedLineup } from "./matchup";
+import type { PlayerRef } from "./waivers";
+
+export type LeagueTeam = {
+  id: string;
+  players: PlayerRef[];
+  wins: number;
+  losses: number;
+  ties: number;
+  pointsFor: number;
+};
+
+export type SimWeek = {
+  week: number;
+  /** Every player's projection that week (absent = 0). */
+  projections: Map<string, number>;
+  /** Regular-season pairings by team id; leave empty for playoff weeks. */
+  matchups: [string, string][];
+};
+
+export type RestOfSeasonOptions = {
+  slots: readonly string[];
+  playoffTeams: number;
+  /** Regular-season weeks (with matchups) still to play, then playoff weeks in order. */
+  regularWeeks: SimWeek[];
+  playoffWeeks: SimWeek[];
+  sims?: number;
+  seed?: number | string;
+};
+
+export type TeamOutlook = {
+  id: string;
+  playoffPct: number;
+  champPct: number;
+  meanWins: number;
+  /** Projected starting-lineup points over every remaining week (regular + playoffs). */
+  starterPoints: number;
+  /** Projected starting-lineup points in the playoff weeks only. */
+  playoffStarterPoints: number;
+};
+
+type Columns = Map<string, Float64Array>;
+
+function teamWeekScores(team: PlayerRef[], week: SimWeek, slots: readonly string[], sims: number, seed: number | string, cols: Columns) {
+  const players: WeeklyPlayer[] = team.map((p) => ({ id: p.id, position: p.position, projection: week.projections.get(p.id) ?? 0 }));
+  const lineup = bestProjectedLineup(players, slots);
+  const out = new Float64Array(sims);
+  let projected = 0;
+  for (const s of lineup) {
+    if (!s.player || s.player.projection <= 0) continue;
+    projected += s.player.projection;
+    const key = `${week.week}|${s.player.id}`;
+    let c = cols.get(key);
+    if (!c) cols.set(key, (c = playerWeekScores(s.player, sims, `${seed}|w${week.week}`)));
+    for (let k = 0; k < sims; k++) out[k] += c[k];
+  }
+  return { scores: out, projected };
+}
+
+/** Simulates the rest of the season for every team. Pass `columns` to share draws across scenarios. */
+export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonOptions, columns: Columns = new Map()): TeamOutlook[] {
+  const sims = options.sims ?? 2000;
+  const seed = options.seed ?? 1;
+  const n = teams.length;
+  const index = new Map(teams.map((t, i) => [t.id, i]));
+
+  const score = (week: SimWeek) =>
+    teams.map((t) => teamWeekScores(t.players, week, options.slots, sims, seed, columns));
+  const regular = options.regularWeeks.map(score);
+  const playoff = options.playoffWeeks.map(score);
+
+  const playoffs = new Float64Array(n);
+  const titles = new Float64Array(n);
+  const winsTotal = new Float64Array(n);
+  const wins = new Float64Array(n);
+  const points = new Float64Array(n);
+  const order = teams.map((_, i) => i);
+
+  for (let k = 0; k < sims; k++) {
+    for (let i = 0; i < n; i++) {
+      wins[i] = teams[i].wins + teams[i].ties / 2;
+      points[i] = teams[i].pointsFor;
+    }
+    options.regularWeeks.forEach((week, w) => {
+      const s = regular[w];
+      for (let i = 0; i < n; i++) points[i] += s[i].scores[k];
+      for (const [a, b] of week.matchups) {
+        const ia = index.get(a), ib = index.get(b);
+        if (ia === undefined || ib === undefined) continue;
+        const sa = s[ia].scores[k], sb = s[ib].scores[k];
+        if (sa > sb) wins[ia] += 1;
+        else if (sb > sa) wins[ib] += 1;
+        else { wins[ia] += 0.5; wins[ib] += 0.5; }
+      }
+    });
+    for (let i = 0; i < n; i++) winsTotal[i] += wins[i];
+    order.sort((a, b) => wins[b] - wins[a] || points[b] - points[a]);
+    const seeds = order.slice(0, Math.min(options.playoffTeams, n));
+    for (const i of seeds) playoffs[i] += 1;
+
+    // Bracket: top seeds get byes up to the next power of two; reseed each round.
+    let alive = [...seeds];
+    const rounds = Math.max(1, Math.ceil(Math.log2(Math.max(2, seeds.length))));
+    for (let r = 0; r < rounds && alive.length > 1; r++) {
+      const s = playoff[Math.min(r, playoff.length - 1)];
+      const size = 2 ** (rounds - r);
+      const byes = Math.max(0, size - alive.length);
+      const next = alive.slice(0, byes);
+      const playing = alive.slice(byes);
+      for (let m = 0; m < playing.length / 2; m++) {
+        const hi = playing[m], lo = playing[playing.length - 1 - m];
+        const sh = s ? s[hi].scores[k] : 0, sl = s ? s[lo].scores[k] : 0;
+        next.push(sl > sh ? lo : hi);
+      }
+      alive = next.sort((a, b) => seeds.indexOf(a) - seeds.indexOf(b));
+    }
+    if (alive.length) titles[alive[0]] += 1;
+  }
+
+  return teams.map((t, i) => {
+    const regularPts = regular.reduce((s, w) => s + w[i].projected, 0);
+    const playoffPts = playoff.reduce((s, w) => s + w[i].projected, 0);
+    return {
+      id: t.id,
+      playoffPct: (playoffs[i] / sims) * 100,
+      champPct: (titles[i] / sims) * 100,
+      meanWins: winsTotal[i] / sims,
+      starterPoints: regularPts + playoffPts,
+      playoffStarterPoints: playoffPts,
+    };
+  });
+}
+
+export type Trade = { teamA: string; teamB: string; aGives: string[]; bGives: string[] };
+
+export type TradeSide = { id: string; before: TeamOutlook; after: TeamOutlook };
+
+export type TradeEvaluation = {
+  a: TradeSide;
+  b: TradeSide;
+  /** Every team, before and after (trades move other teams' odds too). */
+  league: TradeSide[];
+};
+
+/** Moves the players and returns the new teams. */
+export function applyTrade(teams: LeagueTeam[], trade: Trade): LeagueTeam[] {
+  const a = teams.find((t) => t.id === trade.teamA);
+  const b = teams.find((t) => t.id === trade.teamB);
+  if (!a || !b) throw new Error("Both teams must be in the league.");
+  const fromA = a.players.filter((p) => trade.aGives.includes(p.id));
+  const fromB = b.players.filter((p) => trade.bGives.includes(p.id));
+  return teams.map((t) =>
+    t.id === a.id
+      ? { ...t, players: [...t.players.filter((p) => !trade.aGives.includes(p.id)), ...fromB] }
+      : t.id === b.id
+        ? { ...t, players: [...t.players.filter((p) => !trade.bGives.includes(p.id)), ...fromA] }
+        : t
+  );
+}
+
+/** Rest-of-season outlook for every team with and without the trade, on the same simulated seasons. */
+export function evaluateTrade(teams: LeagueTeam[], trade: Trade, options: RestOfSeasonOptions): TradeEvaluation {
+  const columns: Columns = new Map();
+  const before = simulateRestOfSeason(teams, options, columns);
+  const after = simulateRestOfSeason(applyTrade(teams, trade), options, columns);
+  const league = teams.map((t, i) => ({ id: t.id, before: before[i], after: after[i] }));
+  return {
+    a: league.find((s) => s.id === trade.teamA)!,
+    b: league.find((s) => s.id === trade.teamB)!,
+    league,
+  };
+}
