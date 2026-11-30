@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JandO 8th Seed Race</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a scoreboard header, two tabs. Tab 1 = race board + week grid; Tab 2 = pick-em slate beside sim results. */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --panel-2:#eaeef2; --line:#d5dce3;
+  --fg:#16202a; --muted:#5b6876; --accent:#c76a00; --accent-soft:#fbe9d2;
+  --good:#1d7a4a; --good-soft:#d8f0e2; --bad:#b4342b; --bad-soft:#f7dcd9; --cut:#2a5fa8; --cut-soft:#dce7f7;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --panel:#161e26; --panel-2:#1d2731; --line:#2a3642;
+  --fg:#e6ecf1; --muted:#8e9cab; --accent:#ffa53a; --accent-soft:#3a2a14;
+  --good:#5fd394; --good-soft:#163527; --bad:#ff7b70; --bad-soft:#3d1c1a; --cut:#7fb0ff; --cut-soft:#1a2a44; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --panel:#161e26; --panel-2:#1d2731; --line:#2a3642;
+  --fg:#e6ecf1; --muted:#8e9cab; --accent:#ffa53a; --accent-soft:#3a2a14;
+  --good:#5fd394; --good-soft:#163527; --bad:#ff7b70; --bad-soft:#3d1c1a; --cut:#7fb0ff; --cut-soft:#1a2a44; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.45;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0}
+h1{font-size:2.4rem;line-height:1}
+h2{font-size:1.5rem}
+h3{font-size:1.15rem}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums;font-family:var(--mono)}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-bottom:16px;border-bottom:2px solid var(--fg)}
+.status{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:.75rem;font-family:var(--mono);background:var(--panel-2);color:var(--muted);white-space:nowrap}
+.chip.live{background:var(--good-soft);color:var(--good)}
+.chip.stale{background:var(--accent-soft);color:var(--accent)}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+button,select,input{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn:hover{border-color:var(--fg)}
+.btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav.tabs{display:flex;gap:4px;margin:18px 0 18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav.tabs button{white-space:nowrap}
+@media (max-width:520px){nav.tabs button{font-size:1rem;padding:8px 9px}}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;font-family:var(--display);font-size:1.2rem;font-weight:600;color:var(--muted);cursor:pointer;margin-bottom:-1px}
+nav.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.rules{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:.85rem;color:var(--muted);margin-bottom:18px}
+.rules label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.grid2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px}
+@media (max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.panel>h2,.panel>h3{margin-bottom:4px}
+.sub{color:var(--muted);font-size:.85rem;margin:0 0 12px}
+.leader{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px;border-radius:8px;background:var(--accent-soft);margin-bottom:20px}
+.leader .seed{font-family:var(--display);font-size:3.2rem;font-weight:700;line-height:.9;color:var(--accent)}
+.leader .who{min-width:0}
+.leader .who b{font-family:var(--display);font-size:1.6rem;display:block;line-height:1.05;overflow-wrap:anywhere}
+.leader .margin{text-align:right}
+.leader .margin b{font-family:var(--mono);font-size:1.4rem;display:block}
+@media (max-width:520px){.leader{grid-template-columns:auto minmax(0,1fr)}.leader .margin{grid-column:1/-1;text-align:left}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.r,th.r{text-align:right}
+td.c,th.c{text-align:center}
+tr.cutline td{border-bottom:2px dashed var(--cut)}
+tr.me td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.team{display:flex;align-items:center;gap:8px;min-width:0}
+.av{width:26px;height:26px;border-radius:50%;flex:none;background:var(--panel-2);display:grid;place-items:center;font-size:.65rem;font-weight:600;color:var(--muted);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.tn{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.tn b{font-weight:600;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.tn small{color:var(--muted);font-size:.72rem}
+.pill{display:inline-block;padding:2px 7px;border-radius:4px;font-family:var(--mono);font-size:.72rem;font-weight:500}
+.pill.in{background:var(--good-soft);color:var(--good)}
+.pill.eight{background:var(--accent-soft);color:var(--accent)}
+.pill.out{background:var(--panel-2);color:var(--muted)}
+.mv.up{color:var(--good)}.mv.dn{color:var(--bad)}.mv{font-family:var(--mono);font-size:.75rem;color:var(--muted)}
+.pct{position:relative;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--accent);vertical-align:middle;margin-left:6px;opacity:.85}
+.bar.g{background:var(--good)}.bar.c{background:var(--cut)}
+.weekgrid td.cell{text-align:center;font-family:var(--mono);font-size:.78rem;padding:5px 4px;min-width:34px}
+.cell.k8{background:var(--accent);color:var(--bg);font-weight:600}
+.cell.kin{background:var(--good-soft);color:var(--good)}
+.cell.kr{background:var(--panel-2)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:12px;height:12px;border-radius:2px;display:inline-block}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-family:var(--mono);font-size:10px}
+.week{margin-bottom:14px}
+.week h3{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:stretch;margin-bottom:6px}
+.side{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:var(--panel);cursor:pointer;min-width:0;text-align:left}
+.side.b{flex-direction:row-reverse;text-align:right}
+.side .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem}
+.side.win{border-color:var(--good);background:var(--good-soft)}
+.side.lose{opacity:.55}
+.side.race .nm{font-weight:600}
+.side input{width:58px;padding:3px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-family:var(--mono);font-size:.78rem}
+.vs{display:grid;place-items:center;font-family:var(--mono);font-size:.7rem;color:var(--muted);padding:0 2px}
+.vs button{border:1px solid var(--line);background:var(--panel-2);border-radius:4px;font-size:.68rem;padding:3px 6px;cursor:pointer;font-family:var(--mono)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:14px;font-size:.85rem}
+.toolbar label{display:inline-flex;gap:6px;align-items:center;color:var(--muted)}
+.toolbar select,.toolbar input[type=number]{padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.seeddist{display:inline-flex;gap:1px;vertical-align:middle}
+.seeddist i{display:block;width:9px;height:16px;border-radius:1px;background:var(--fg)}
+.swing td{font-size:.82rem}
+.delta.up{color:var(--good)}.delta.dn{color:var(--bad)}
+.note{font-size:.8rem;color:var(--muted);margin-top:10px;max-width:70ch}
+.banner{padding:10px 12px;border-radius:6px;background:var(--accent-soft);color:var(--fg);font-size:.85rem;margin-top:14px}
+.err{background:var(--bad-soft)}
+.stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+footer{margin-top:28px;font-size:.78rem;color:var(--muted)}
+.paths{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.path{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.path.hold{border-color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.path.dim{opacity:.72}
+.path .ph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.path .odds{text-align:right;flex:none}
+.path .odds b{font-family:var(--display);font-size:1.8rem;line-height:1;display:block;color:var(--accent)}
+.path .odds small{font-family:var(--mono);font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.path .lead{font-weight:600;margin:0}
+.path ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.path li{line-height:1.4}
+.path li b{font-weight:600}
+.path .fine{font-size:.78rem;color:var(--muted);margin:0}
+.board td,.board th{vertical-align:top}
+.board td.wk{min-width:118px;font-size:.78rem;line-height:1.3;padding:6px 8px}
+.board td.wk b{display:block;font-size:.72rem;font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.board td.wk span{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.h-win{background:var(--good-soft)} .h-win b{color:var(--good)}
+.h-loss{background:var(--accent-soft)} .h-loss b{color:var(--accent)}
+.h-either{background:var(--panel-2)} .h-either b{color:var(--muted)}
+.recgrid td.rc{text-align:center;min-width:92px;padding:6px 6px;line-height:1.25}
+.recgrid td.rc big{display:block;font-family:var(--display);font-size:1.25rem;font-weight:700}
+.recgrid td.rc small{display:block;font-family:var(--mono);font-size:.66rem;color:var(--muted)}
+.recgrid td.rc em{font-style:normal;font-family:var(--mono);font-size:.72rem}
+.wkl{width:100%;border-collapse:collapse;font-size:.8rem}
+.wkl td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:normal;vertical-align:top}
+.wkl td:first-child{font-family:var(--mono);color:var(--muted);white-space:nowrap}
+.chip2{display:inline-block;padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:.7rem;font-weight:500;white-space:nowrap}
+.swapcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.swapcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.swapcard .recs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.swapcard .rec{display:flex;flex-direction:column}
+.swapcard .rec small{font-family:var(--mono);font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.swapcard .rec b{font-family:var(--display);font-size:2rem;line-height:1}
+.swapcard .arrow{font-size:1.4rem;color:var(--muted)}
+.swapcard .line{font-size:.85rem;color:var(--muted)}
+.swapweeks td{font-size:.8rem}
+.res{display:inline-block;min-width:18px;text-align:center;font-family:var(--mono);font-weight:600;font-size:.72rem;padding:1px 4px;border-radius:3px}
+.res.W{background:var(--good-soft);color:var(--good)}.res.L{background:var(--bad-soft);color:var(--bad)}.res.T,.res.U{background:var(--panel-2);color:var(--muted)}
+td.flip{box-shadow:inset 0 0 0 2px var(--accent)}
+.d.up{color:var(--good)}.d.dn{color:var(--bad)}.d{font-family:var(--mono);font-size:.75rem;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.seg button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.85rem}
+.seg button[aria-checked="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.how{display:inline-block;padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:.7rem;white-space:nowrap}
+.how.rec{background:var(--good-soft);color:var(--good)}.how.pf{background:var(--accent-soft);color:var(--accent)}.how.med{background:var(--cut-soft);color:var(--cut)}.how.out{background:var(--panel-2);color:var(--muted)}
+.fmtcmp td.fc{text-align:center;line-height:1.2;min-width:88px}
+.fmtcmp td.fc small{display:block;font-family:var(--mono);font-size:.68rem;color:var(--muted);margin-top:2px}
+.fmtcmp th{white-space:normal;max-width:110px;vertical-align:bottom}
+.fmtcmp th.sel{color:var(--fg)}
+.pill.med{background:var(--cut-soft);color:var(--cut)}
+.fmtcmp td.fc.sel{background:var(--panel-2)}
+.live{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:14px 16px;margin-bottom:20px}
+.live .lh{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.live .lh label{display:inline-flex;gap:6px;align-items:center;font-size:.85rem;color:var(--muted);cursor:pointer}
+.livegames{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
+.lg{display:grid;grid-template-columns:minmax(0,1fr) auto auto minmax(0,1fr);gap:4px 8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:.8rem}
+.lg .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg .nm.b{text-align:right}
+.lg .sc{font-family:var(--mono);text-align:center;line-height:1.15}
+.lg .sc b{display:block;font-size:.9rem}
+.lg .sc small{display:block;color:var(--muted);font-size:.66rem}
+.lg .win{font-weight:600;color:var(--good)}
+.lg .left{grid-column:1/-1;color:var(--muted);font-size:.68rem;font-family:var(--mono);display:flex;justify-content:space-between}
+.status .chip{align-self:center}
+.chip.proj{background:var(--cut-soft);color:var(--cut)}
+@keyframes flash{from{background:var(--accent-soft)}to{background:transparent}}
+#simTable.flash tbody{animation:flash .8s ease-out}
+.btn:disabled{opacity:.6;cursor:progress}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow" id="lgName">Sleeper league</div>
+      <h1>8th Seed Race</h1>
+    </div>
+    <div class="status">
+      <span class="chip" id="srcChip"><span class="dot"></span><span id="srcText">Loading</span></span>
+      <span class="chip" id="weekChip">Week –</span>
+      <button class="btn" id="refreshBtn" type="button">Refresh from Sleeper</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-race" aria-selected="true" type="button">The Race</button>
+    <button role="tab" id="tab-sim" aria-selected="false" type="button">Simulator</button>
+    <button role="tab" id="tab-path" aria-selected="false" type="button">Paths to 8th</button>
+    <button role="tab" id="tab-swap" aria-selected="false" type="button">Schedule Swap</button>
+    <button role="tab" id="tab-fmt" aria-selected="false" type="button">Playoff Formats</button>
+  </nav>
+
+  <div class="rules">
+    <span>Seeds 1–7 by record, points-for breaks ties. Seed 8 goes to the most points-for among everyone else.</span>
+    <label><input type="checkbox" id="divToggle"> Division winners are guaranteed a top-7 seed</label>
+  </div>
+  <div id="swapBanner"></div>
+
+  <section id="view-race">
+    <div id="livePanel"></div>
+    <div class="leader" id="leader"></div>
+    <div class="panel" style="margin-bottom:20px">
+          <h2>Race for seed 8</h2>
+          <p class="sub">Teams currently outside the top 7, ranked by total points-for. Odds come from 10,000 simulations of the remaining weeks.</p>
+          <div class="scroll"><table id="raceTable"></table></div>
+    </div>
+    <div class="grid2">
+      <div class="stack">
+        <div class="panel">
+          <h2>Week by week</h2>
+          <p class="sub">Where each team stood after every week. The orange cell is who held seed 8 at that point.</p>
+          <div class="scroll"><table class="weekgrid" id="weekGrid"></table></div>
+          <div class="legend">
+            <span><i class="sw" style="background:var(--good-soft)"></i>In top 7 (number = seed)</span>
+            <span><i class="sw" style="background:var(--accent)"></i>Held seed 8</span>
+            <span><i class="sw" style="background:var(--panel-2)"></i>Race rank by points-for</span>
+          </div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="panel chart">
+          <h2>Points-for gap</h2>
+          <p class="sub">Each current race team's season points-for minus whoever held seed 8 that week. Above zero means more points than the holder, usually because that team was in the top 7 then.</p>
+          <div id="gapChart"></div>
+        </div>
+        <div class="panel">
+          <h2>Standings</h2>
+          <p class="sub">The dashed line is the top-7 cutoff.</p>
+          <div class="scroll"><table id="standTable"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-sim" hidden>
+    <div class="toolbar">
+      <label>Simulations <select id="nSims"><option>2000</option><option selected>10000</option><option>25000</option></select></label>
+      <label>Recent-form weight <select id="formW"><option value="0">None</option><option value="0.35" selected>Some (last 4 wks)</option><option value="0.7">Heavy</option></select></label>
+      <label>Focus team <select id="focusTeam"></select></label>
+      <button class="btn" id="clearPicks" type="button">Clear all picks</button>
+      <button class="btn primary" id="runSim" type="button">Run simulation</button>
+    </div>
+    <div class="grid2">
+      <div class="stack">
+        <div class="panel">
+          <h2>Projected finish</h2>
+          <div id="simErr"></div><p class="sub" id="simSub">Your picks are locked in; every other game is simulated.</p>
+          <div class="scroll"><table id="simTable"></table></div>
+          <p class="note">Each team's weekly score is drawn from a normal distribution centred on its season scoring average (pulled toward the league average, plus your recent-form setting), with spread from the league's week-to-week variation. Picked winners are forced; typed scores are used exactly.</p>
+        </div>
+        <div class="panel">
+          <h2>Games that matter for <span id="focusName">you</span></h2>
+          <p class="sub">Chance the focus team makes the playoffs depending on who wins each remaining game, from the same simulations.</p>
+          <div class="scroll"><table class="swing" id="swingTable"></table></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Pick the rest of the season</h2>
+        <p class="sub">Tap a team to make them win. Tap again to go back to simulated. Add a score to lock in that team's points too, which is what decides seed 8.</p>
+        <div id="slate"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-fmt" hidden>
+    <div class="seg" id="fmtSeg" role="radiogroup" aria-label="Playoff format"></div>
+    <p class="sub" id="fmtDesc" style="max-width:80ch"></p>
+    <div class="stack">
+      <div class="panel">
+        <h2 id="fmtTitle">Seeding</h2>
+        <p class="sub" id="fmtSub"></p>
+        <div class="scroll"><table id="fmtTable"></table></div>
+      </div>
+      <div class="panel">
+        <h2>Every format side by side</h2>
+        <p class="sub" id="fmtCmpSub">Each team's seed right now under every format, with its chance of making the playoffs underneath.</p>
+        <div class="scroll"><table class="fmtcmp" id="fmtCmp"></table></div>
+        <p class="note">Median record: each week every team also plays the league median. Score above it and you get an extra win, below it an extra loss, so a 14-week season becomes a 28-game record. Points-for breaks ties in every format. Odds include any picks you made in the Simulator and any schedule swap you've applied to all tabs.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-swap" hidden>
+    <div class="toolbar">
+      <label>Team <select id="swapA"></select></label>
+      <span class="mv">trades schedules with</span>
+      <label><select id="swapB"></select></label>
+      <label><input type="checkbox" id="swapAll"> Use this swap on the other tabs too</label>
+    </div>
+    <p class="sub" style="max-width:80ch">The two teams trade places in the schedule for the whole season. Every team keeps the points it actually scored each week; only the opponents change. That also changes the record of everyone who played them, so the standings and playoff odds below cover the whole league.</p>
+    <div class="swapcards" id="swapCards"></div>
+    <div class="stack" style="margin-top:20px">
+        <div class="panel">
+          <h2>Standings and playoff odds</h2>
+          <p class="sub" id="swapOddsSub">Real schedule vs swapped schedule.</p>
+          <div class="scroll"><table id="swapStand"></table></div>
+        </div>
+        <div class="panel">
+          <h2>Week by week</h2>
+          <p class="sub">Each team's real schedule next to the one they'd have after the swap. Upcoming weeks show the new opponent.</p>
+          <div class="scroll"><table class="swapweeks" id="swapWeeks"></table></div>
+        </div>
+        <div class="panel">
+          <h2 id="luckTitle">Every schedule</h2>
+          <p class="sub">The record this team would have right now with each other team's schedule. It shows how much schedule luck is in their record.</p>
+          <div class="scroll" style="max-width:560px"><table id="luckTable"></table></div>
+        </div>
+    </div>
+  </section>
+
+  <section id="view-path" hidden>
+    <p class="sub" id="pathSub" style="max-width:80ch">What has to happen for each team to end up with seed 8.</p>
+    <div class="panel" style="margin-bottom:20px">
+      <h2>Scenario board</h2>
+      <p class="sub">One row per team still chasing seed 8. Each week shows the opponent, the result that shows up most in that team's seed-8 seasons, and the score they typically post that week. "Loss helps" is about seed 8 only: a loss keeps a team out of the top 7, which is good for its seed 8 odds but not for its overall playoff odds. Check the record grid below for the full picture.</p>
+      <div class="scroll"><table class="board" id="board"></table></div>
+      <div class="legend"><span><i class="sw" style="background:var(--good-soft)"></i>Win helps</span><span><i class="sw" style="background:var(--accent-soft)"></i>A loss helps (keeps them out of the top 7)</span><span><i class="sw" style="background:var(--panel-2)"></i>Either result works</span></div>
+    </div>
+    <div class="panel" style="margin-bottom:20px">
+      <h2>What each final record gets you</h2>
+      <p class="sub">For teams whose playoff spot is still in doubt: the chance of making the playoffs for each possible final record, split into top-7 seed and seed 8. With four teams at 5-5, this is where the points-for tiebreaker and the seed 8 rule show up.</p>
+      <div class="scroll"><table class="recgrid" id="recGrid"></table></div>
+    </div>
+    <div class="paths" id="paths"></div>
+  </section>
+
+  <div id="msg"></div>
+  <footer id="foot">Data from the public Sleeper API. Nothing here is affiliated with Sleeper.</footer>
+</div>
+
+<script src="snapshot.js"></script>
+<script>
+(() => {
+"use strict";
+window.addEventListener("error", e => { const m = document.querySelector("#msg"); if (m) m.innerHTML = `<div class="banner err">Something broke on this page: ${String(e.message).replace(/[<>&]/g,"")}</div>`; });
+// ---- Config: change LEAGUE_ID, or open the page with ?league=<id> ----
+const DEFAULT_LEAGUE_ID = "1366915864577708032";
+const SEEDS_BY_RECORD = 7;
+const API = "https://api.sleeper.app/v1";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (n, d=1) => Number(n).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = p => p >= 0.995 && p < 1 ? ">99%" : (p > 0 && p < 0.005 ? "<1%" : Math.round(p*100) + "%");
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let leagueId = DEFAULT_LEAGUE_ID;
+try { const q = new URLSearchParams(location.search).get("league"); if (q && /^\d+$/.test(q)) leagueId = q; } catch(e){}
+
+let D = null;        // normalized league data
+let picks = {};      // key "week:mid" -> {winner: rid|null, scores:{rid:number}}
+let raceOdds = null; // baseline sim
+let divMode = store.get("divMode") === "1";
+$("#divToggle").checked = divMode;
+
+// ---------- Data loading ----------
+async function getJSON(path){ const r = await fetch(API + path, {cache:"no-store"}); if(!r.ok) throw new Error(path + " " + r.status); return r.json(); }
+
+async function loadLive(){
+  const [state, league, users, rosters] = await Promise.all([getJSON("/state/nfl"), getJSON("/league/"+leagueId), getJSON("/league/"+leagueId+"/users"), getJSON("/league/"+leagueId+"/rosters")]);
+  const lastReg = (league.settings.playoff_week_start || 15) - 1;
+  const weeks = []; for(let w=(league.settings.start_week||1); w<=lastReg; w++) weeks.push(w);
+  const ms = await Promise.all(weeks.map(w => getJSON("/league/"+leagueId+"/matchups/"+w).catch(()=>[])));
+  const matchups = {}; weeks.forEach((w,i)=>matchups[w]=ms[i]||[]);
+  // current week in progress: pull player projections and the NFL schedule (both optional)
+  let projections = null, schedule = null;
+  const ls = league.settings.last_scored_leg, lw = ls == null ? null : ls + 1;
+  if (lw && lw <= lastReg && state && state.season_type === "regular" && state.week >= lw){
+    const pos = ["QB","RB","WR","TE","K","DEF"].map(p => "position[]=" + p).join("&");
+    [projections, schedule] = await Promise.all([
+      fetch(`https://api.sleeper.app/projections/nfl/${league.season}/${lw}?season_type=regular&${pos}`, {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch(`https://api.sleeper.com/schedule/nfl/regular/${league.season}`, {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+  }
+  return {state, league, users, rosters, matchups, projections, schedule, capturedAt:new Date().toISOString()};
+}
+
+let useLive = (() => { try { return localStorage.getItem("useLive") !== "0"; } catch(e){ return true; } })();
+let RAW = null;
+function etDate(d){ try { return new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York", year:"numeric", month:"2-digit", day:"numeric"}).format(d).replace(/\//g,"-"); } catch(e){ return d.toISOString().slice(0,10); } }
+// Projected final score for each roster in the in-progress week.
+function projectLiveWeek(raw, week, models){
+  const arr = (raw.matchups && raw.matchups[week]) || [];
+  const proj = {}, dateByTeam = {}, today = etDate(new Date(raw.capturedAt || Date.now()));
+  const sc = raw.league.scoring_settings || {}, rec = sc.rec == null ? 1 : sc.rec;
+  const key = rec >= 0.75 ? "pts_ppr" : rec >= 0.25 ? "pts_half_ppr" : "pts_std";
+  (raw.projections || []).forEach(p => { if (!p || !p.player_id || !p.stats) return; const v = p.stats[key] ?? p.stats.pts_ppr; if (v == null) return;
+    proj[p.player_id] = {pts:+v, date:p.date || null, team:p.team || null}; if (p.team && p.date) dateByTeam[p.team] = p.date; });
+  const status = {};
+  (raw.schedule || []).forEach(g => { if (g.week !== week) return; [g.home, g.away].forEach(t => { status[t] = g.status; if (g.date) dateByTeam[t] = dateByTeam[t] || g.date; }); });
+  const hasProj = Object.keys(proj).length > 0;
+  const out = {};
+  arr.forEach(m => {
+    const starters = (m.starters || []).filter(p => p && p !== "0");
+    let live = +m.points || 0, total = 0, done = 0, playing = 0, toGo = 0;
+    if (!starters.length || !hasProj){
+      // no player data: live points plus the team's usual share for starters who haven't scored yet
+      const zeros = (m.starters_points || []).filter(x => !x).length, n = (m.starters_points || []).length || 1;
+      const mu = models && models[m.roster_id] ? models[m.roster_id].mu : 115;
+      total = live + (live > 0 ? mu * zeros / n : mu); toGo = live > 0 ? zeros : n;
+    } else {
+      starters.forEach((pid, i) => {
+        const actual = +((m.players_points && m.players_points[pid]) ?? (m.starters_points && m.starters_points[i]) ?? 0);
+        const pj = proj[pid]; const team = pj && pj.team ? pj.team : (/^[A-Z]{2,3}$/.test(pid) ? pid : null);
+        const date = (pj && pj.date) || (team && dateByTeam[team]) || null;
+        const p = pj ? pj.pts : (/^[A-Z]{2,3}$/.test(pid) ? 6 : 0);
+        const final = (team && status[team] === "complete") || (date && date < today);
+        if (final){ total += actual; done++; }
+        else if (date && date > today){ total += p; toGo++; }
+        else if (actual !== 0){ total += actual + Math.max(0, p - actual) * 0.5; playing++; }
+        else if (!date && !pj){ total += actual; done++; }
+        else { total += p; toGo++; }
+      });
+    }
+    out[m.roster_id] = {live, proj: Math.round(total*100)/100, done, playing, toGo, method: (starters.length && hasProj) ? "players" : "team"};
+  });
+  return {week, teams: out, hasProj, anyPoints: arr.some(m => (+m.points||0) > 0)};
+}
+
+function normalize(raw, live){
+  const {league, users, rosters, matchups, state} = raw;
+  const s = league.settings || {};
+  const startWeek = s.start_week || 1, lastReg = (s.playoff_week_start || 15) - 1;
+  const userById = {}; users.forEach(u => userById[u.user_id] = u);
+  let lastScored = s.last_scored_leg;
+  if (lastScored == null) lastScored = state && state.season_type === "regular" ? state.week - 1 : lastReg;
+  lastScored = Math.min(lastScored, lastReg);
+  const teams = rosters.map(r => {
+    const u = userById[r.owner_id] || {};
+    const dn = r.settings.division;
+    return { rid:r.roster_id, owner:u.display_name || ("Team " + r.roster_id), name:(u.metadata && u.metadata.team_name) || u.display_name || ("Team " + r.roster_id),
+      avatar:u.avatar || null, userId:r.owner_id, div:dn || 0, divName:(league.metadata && league.metadata["division_"+dn]) || (dn ? "Division "+dn : ""), scores:{} };
+  });
+  const byRid = {}; teams.forEach(t => byRid[t.rid] = t);
+  const games = []; // {week, mid, a, b, pa, pb, done}
+  for (let w = startWeek; w <= lastReg; w++){
+    const arr = matchups[w] || []; const g = {};
+    arr.forEach(m => { if (m.matchup_id == null || !byRid[m.roster_id]) return; (g[m.matchup_id] = g[m.matchup_id] || []).push(m); });
+    Object.keys(g).sort((x,y)=>x-y).forEach(mid => {
+      const [m1, m2] = g[mid]; if (!m2) return;
+      const done = w <= lastScored;
+      if (done){ byRid[m1.roster_id].scores[w] = +m1.points || 0; byRid[m2.roster_id].scores[w] = +m2.points || 0; }
+      games.push({week:w, mid:+mid, a:m1.roster_id, b:m2.roster_id, pa:+m1.points||0, pb:+m2.points||0, done});
+    });
+  }
+  const me = teams.find(t => (t.owner||"").toLowerCase() === "nickc71493");
+  const out = { league, teams, byRid, games, startWeek, lastReg, lastScored, live, capturedAt:raw.capturedAt, meRid: me ? me.rid : teams[0].rid,
+           divisions: [...new Set(teams.map(t=>t.div).filter(Boolean))], lastFinal:lastScored, liveWeek:null, liveOn:false };
+  // in-progress week: project final scores, and if switched on, count them as if they hold
+  const lw = lastScored + 1;
+  const started = (matchups[lw] || []).some(m => (+m.points||0) > 0) || (raw.projections && raw.projections.length);
+  if (lw <= lastReg && state && state.season_type === "regular" && state.week >= lw && started){
+    const saveD = D; D = out; let models = null; try { models = teamModels(0).models; } catch(e){} D = saveD;
+    out.liveWeek = lw; out.liveProj = projectLiveWeek(raw, lw, models);
+    if (useLive){
+      out.liveOn = true; out.lastScored = lw;
+      games.forEach(g => { if (g.week !== lw) return; const pa = out.liveProj.teams[g.a], pb = out.liveProj.teams[g.b];
+        g.done = true; g.live = true; g.pa = pa ? pa.proj : 0; g.pb = pb ? pb.proj : 0; byRid[g.a].scores[lw] = g.pa; byRid[g.b].scores[lw] = g.pb; });
+    }
+  }
+  return out;
+}
+
+// ---------- Standings + seeding ----------
+// rec: {rid: {w, l, t, pf}} -> returns {seedOf:{rid:seed}, order:[rid by seed], eighth:rid}
+function seedTeams(rec, teams){
+  const better = (x,y) => { const a=rec[x], b=rec[y]; const wa=a.w+a.t/2, wb=b.w+b.t/2; return wb-wa || b.pf-a.pf; };
+  const all = teams.map(t=>t.rid);
+  let top = [];
+  if (divMode && D.divisions.length){
+    const winners = D.divisions.map(d => all.filter(r => D.byRid[r].div === d).sort(better)[0]).filter(Boolean).sort(better);
+    top = winners.slice(0, SEEDS_BY_RECORD);
+    const rest = all.filter(r => !top.includes(r)).sort(better);
+    top = top.concat(rest.slice(0, SEEDS_BY_RECORD - top.length));
+  } else top = all.slice().sort(better).slice(0, SEEDS_BY_RECORD);
+  const race = all.filter(r => !top.includes(r)).sort((x,y) => rec[y].pf - rec[x].pf || better(x,y));
+  const order = top.concat(race); const seedOf = {}; order.forEach((r,i)=>seedOf[r]=i+1);
+  return {seedOf, order, top, race, eighth:race[0]};
+}
+
+function recordThrough(week){
+  const rec = {}; D.teams.forEach(t => rec[t.rid] = {w:0,l:0,t:0,pf:0,pa:0});
+  D.games.forEach(g => { if (!g.done || g.week > week) return;
+    const A=rec[g.a], B=rec[g.b]; A.pf+=g.pa; B.pf+=g.pb; A.pa+=g.pb; B.pa+=g.pa;
+    if (g.pa>g.pb){A.w++;B.l++} else if (g.pb>g.pa){B.w++;A.l++} else {A.t++;B.t++} });
+  return rec;
+}
+
+// ---------- Playoff formats ----------
+const PLAYOFF_TEAMS = SEEDS_BY_RECORD + 1;
+const FORMATS = [
+  {id:"pf8",    k:7, rule:"pf",  name:"8th by points",            desc:"Seeds 1-7 by record. Seed 8 goes to the most points-for among everyone else. This is the league's current rule."},
+  {id:"pf78",   k:6, rule:"pf",  name:"7th & 8th by points",      desc:"Seeds 1-6 by record. Seeds 7 and 8 go to the two highest points-for totals among everyone else."},
+  {id:"pfAll",  k:0, rule:"pf",  name:"All 8 by points",          desc:"Record doesn't matter. The 8 highest points-for totals make the playoffs, seeded by points."},
+  {id:"med8",   k:7, rule:"med", name:"8th by median record",     desc:"Seeds 1-7 by head-to-head record. Seed 8 goes to the best median record (head-to-head plus a weekly game against the league median) among everyone else."},
+  {id:"med78",  k:6, rule:"med", name:"7th & 8th by median record", desc:"Seeds 1-6 by head-to-head record. Seeds 7 and 8 go to the two best median records among everyone else."},
+  {id:"medAll", k:0, rule:"med", name:"All 8 by median record",   desc:"Every team plays the league median each week as well as its opponent. Seeds 1-8 go by that combined record."}
+];
+let fmtId = (()=>{ try { return localStorage.getItem("fmt") || "pf8"; } catch(e){ return "pf8"; } })();
+// adds median wins/losses (mw, ml) to a record object built from completed games
+function addMedian(rec, week){
+  const byWeek = {};
+  D.games.forEach(g => { if (!g.done || g.week > week) return; (byWeek[g.week] = byWeek[g.week] || []).push([g.a, g.pa], [g.b, g.pb]); });
+  Object.values(rec).forEach(r => { r.mw = 0; r.ml = 0; });
+  Object.values(byWeek).forEach(arr => { const s = arr.map(x=>x[1]).sort((p,q)=>p-q), m = s.length%2 ? s[s.length>>1] : (s[s.length/2-1]+s[s.length/2])/2;
+    arr.forEach(([r, p]) => { if (p > m) rec[r].mw++; else rec[r].ml++; }); });
+  return rec;
+}
+function seedFormat(rec, f){
+  const all = D.teams.map(t=>t.rid);
+  const byRec = (x,y) => { const a=rec[x], b=rec[y]; return (b.w+b.t/2)-(a.w+a.t/2) || b.pf-a.pf; };
+  const byMed = (x,y) => { const a=rec[x], b=rec[y]; return (b.w+b.t/2+b.mw)-(a.w+a.t/2+a.mw) || b.pf-a.pf; };
+  const byPF  = (x,y) => rec[y].pf - rec[x].pf;
+  let top = [];
+  if (f.k > 0){
+    if (divMode && D.divisions.length){
+      const winners = D.divisions.map(d => all.filter(r => D.byRid[r].div === d).sort(byRec)[0]).filter(Boolean).sort(byRec);
+      top = winners.slice(0, f.k); top = top.concat(all.filter(r => !top.includes(r)).sort(byRec).slice(0, f.k - top.length));
+    } else top = all.slice().sort(byRec).slice(0, f.k);
+  }
+  const rule = f.rule === "pf" ? byPF : byMed;
+  const rest = all.filter(r => !top.includes(r)).sort(rule);
+  const order = top.concat(rest); const seedOf = {}, how = {};
+  order.forEach((r,i) => { seedOf[r] = i+1; how[r] = i < f.k ? "rec" : (i < PLAYOFF_TEAMS ? f.rule : "out"); });
+  return {seedOf, order, how};
+}
+function simulateFormats(nSims, formW, seed){
+  const {models} = teamModels(formW);
+  const base = addMedian(recordThrough(D.lastReg), D.lastReg);
+  const future = D.games.filter(g => !g.done);
+  const rids = D.teams.map(t=>t.rid);
+  const res = {}; FORMATS.forEach(f => { res[f.id] = {}; rids.forEach(r => res[f.id][r] = {make:0, seedSum:0}); });
+  const rnd = mulberry32(seed);
+  const gauss = () => { let u=0,v=0; while(u===0)u=rnd(); v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+  const rec = {}; rids.forEach(r => rec[r] = {w:0,l:0,t:0,pf:0,mw:0,ml:0});
+  for (let s=0; s<nSims; s++){
+    rids.forEach(r => { const b=base[r], x=rec[r]; x.w=b.w; x.l=b.l; x.t=b.t; x.pf=b.pf; x.mw=b.mw; x.ml=b.ml; });
+    let wk = null, scores = [];
+    const closeWeek = () => { if (!scores.length) return; const v = scores.map(x=>x[1]).sort((p,q)=>p-q), m = v.length%2 ? v[v.length>>1] : (v[v.length/2-1]+v[v.length/2])/2;
+      scores.forEach(([r,p]) => { if (p > m) rec[r].mw++; else rec[r].ml++; }); scores = []; };
+    for (let i=0;i<future.length;i++){
+      const g = future[i]; if (g.week !== wk){ closeWeek(); wk = g.week; }
+      const k = g.week+":"+g.mid, p = picks[k];
+      const ma = models[g.a], mb = models[g.b];
+      let sa = p && p.scores && isFinite(p.scores[g.a]) ? p.scores[g.a] : Math.max(30, ma.mu + ma.sd*gauss());
+      let sb = p && p.scores && isFinite(p.scores[g.b]) ? p.scores[g.b] : Math.max(30, mb.mu + mb.sd*gauss());
+      if (p && p.winner){
+        const lockedA = p.scores && isFinite(p.scores[g.a]), lockedB = p.scores && isFinite(p.scores[g.b]);
+        if (p.winner === g.a && sa <= sb){ if (!lockedA) sa = sb + 0.01 + rnd()*12; else if (!lockedB) sb = Math.max(30, sa - 0.01 - rnd()*12); }
+        if (p.winner === g.b && sb <= sa){ if (!lockedB) sb = sa + 0.01 + rnd()*12; else if (!lockedA) sa = Math.max(30, sb - 0.01 - rnd()*12); }
+      }
+      const A=rec[g.a], B=rec[g.b]; A.pf+=sa; B.pf+=sb; scores.push([g.a, sa], [g.b, sb]);
+      if (sa>sb){A.w++;B.l++} else if (sb>sa){B.w++;A.l++} else {A.t++;B.t++}
+    }
+    closeWeek();
+    FORMATS.forEach(f => { const sd = seedFormat(rec, f), o = res[f.id]; rids.forEach(r => { const x = o[r], sv = sd.seedOf[r]; if (sv <= PLAYOFF_TEAMS) x.make++; x.seedSum += sv; }); });
+  }
+  FORMATS.forEach(f => rids.forEach(r => { const x = res[f.id][r]; x.make /= nSims; x.avgSeed = x.seedSum / nSims; }));
+  return res;
+}
+function renderFormats(){
+  if (!D) return;
+  const f = FORMATS.find(x => x.id === fmtId) || FORMATS[0];
+  $("#fmtSeg").innerHTML = FORMATS.map(x => `<button type="button" role="radio" aria-checked="${x.id===f.id}" data-fmt="${x.id}">${esc(x.name)}${x.id==="pf8"?" (current)":""}</button>`).join("");
+  $("#fmtDesc").textContent = f.desc;
+  const wk = D.lastScored, rec = addMedian(recordThrough(wk), wk);
+  const cur = seedFormat(rec, FORMATS[0]), sd = seedFormat(rec, f);
+  const odds = simulateFormats(5000, 0.35, 99);
+  const howTxt = {rec:"Record", pf:"Points", med:"Median record", out:"Out"};
+  $("#fmtTitle").textContent = `Seeding after week ${wk}: ${f.name}`;
+  $("#fmtSub").textContent = f.id === "pf8" ? "This is how the league seeds today." : "Arrows show the change from the league's current format (8th by points).";
+  let h = `<thead><tr><th>Seed</th><th>Team</th><th class="c">Record</th><th class="c">Median rec</th><th class="r">PF</th><th>Got in by</th><th class="r">Playoff odds</th><th class="r">Current format</th></tr></thead><tbody>`;
+  sd.order.forEach((r,i) => { const t = D.byRid[r], x = rec[r], d = cur.seedOf[r] - sd.seedOf[r];
+    const inNow = cur.seedOf[r] <= PLAYOFF_TEAMS, inF = i < PLAYOFF_TEAMS;
+    const pill = inF ? `<span class="pill ${sd.how[r]==="rec"?"in":sd.how[r]==="med"?"med":"eight"}">${i+1}</span>` : `<span class="pill out">${i+1}</span>`;
+    const flip = inNow !== inF ? ` <span class="mv ${inF?"up":"dn"}">${inF?"in":"out"}</span>` : "";
+    const o = odds[f.id][r].make, o0 = odds.pf8[r].make, dm = o - o0;
+    h += `<tr class="${i===PLAYOFF_TEAMS-1?"cutline":""} ${r===D.meRid?"me":""}"><td>${pill} ${d?`<span class="mv ${d>0?"up":"dn"}">${d>0?"▲":"▼"}${Math.abs(d)}</span>`:""}${flip}</td><td>${teamCell(t)}</td>
+      <td class="c num">${recStr(x)}</td><td class="c num">${x.w+x.mw}-${x.l+x.ml}${x.t?"-"+x.t:""}</td><td class="r num">${fmt(x.pf,2)}</td>
+      <td><span class="how ${sd.how[r]}">${howTxt[sd.how[r]]}</span></td>
+      <td class="r pct"><b>${pct(o)}</b> ${f.id!=="pf8" && Math.abs(dm)>=0.01?`<span class="d ${dm>0?"up":"dn"}">${dm>0?"+":""}${Math.round(dm*100)}</span>`:""}</td><td class="r pct">${pct(o0)}</td></tr>`; });
+  $("#fmtTable").innerHTML = h + "</tbody>";
+  // matrix
+  const fmts = FORMATS;
+  let m = `<thead><tr><th>Team</th>${fmts.map(x=>`<th class="c ${x.id===f.id?"sel":""}">${esc(x.name)}</th>`).join("")}</tr></thead><tbody>`;
+  cur.order.forEach(r => { m += `<tr class="${r===D.meRid?"me":""}"><td>${teamCell(D.byRid[r])}</td>` + fmts.map(x => { const s = seedFormat(rec, x), sv = s.seedOf[r], o = odds[x.id][r].make;
+      const pill = sv <= PLAYOFF_TEAMS ? `<span class="pill ${s.how[r]==="rec"?"in":s.how[r]==="med"?"med":"eight"}">${sv}</span>` : `<span class="pill out">${sv}</span>`;
+      return `<td class="fc ${x.id===f.id?"sel":""}">${pill}<small>${pct(o)} in</small></td>`; }).join("") + "</tr>"; });
+  $("#fmtCmp").innerHTML = m + `</tbody>`;
+  $("#fmtCmpSub").textContent = `Each team's seed after week ${wk} under every format (green = got in on record, orange = got in on points, blue = got in on median record, grey = out), with its chance of making the playoffs from 5,000 simulations of the rest of the season. Rows follow the current format's seeding.`;
+}
+
+// ---------- Simulation ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function realScores(t){ return Object.keys(t.scores).filter(w => !(D.liveOn && +w === D.liveWeek)).reduce((o,w) => (o[w] = t.scores[w], o), {}); }
+function teamModels(formW){
+  const all = []; D.teams.forEach(t => Object.values(realScores(t)).forEach(s => all.push(s)));
+  const lgMean = all.length ? all.reduce((a,b)=>a+b,0)/all.length : 115;
+  // league within-team spread
+  let ss=0, n=0; D.teams.forEach(t => { const v=Object.values(realScores(t)); if(v.length<2) return; const m=v.reduce((a,b)=>a+b,0)/v.length; v.forEach(x=>{ss+=(x-m)**2;n++}); });
+  const lgSd = n > 12 ? Math.sqrt(ss/(n-D.teams.length)) : 22;
+  const K = 3, models = {};
+  D.teams.forEach(t => {
+    const rs = realScores(t); const wks = Object.keys(rs).map(Number).sort((a,b)=>a-b); const v = wks.map(w=>rs[w]);
+    const avg = v.length ? v.reduce((a,b)=>a+b,0)/v.length : lgMean;
+    const recent = v.slice(-4); const rAvg = recent.length ? recent.reduce((a,b)=>a+b,0)/recent.length : avg;
+    const blend = avg*(1-formW) + rAvg*formW;
+    const mu = (v.length*blend + K*lgMean)/(v.length+K);
+    let sd = lgSd; if (v.length >= 4){ const m=avg; const tsd=Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/(v.length-1)); sd = (v.length*tsd + 6*lgSd)/(v.length+6); }
+    models[t.rid] = {mu, sd, avg};
+  });
+  return {models, lgMean, lgSd};
+}
+
+function simulate(nSims, formW, usePicks, seed){
+  const {models} = teamModels(formW);
+  const base = recordThrough(D.lastReg);
+  const future = D.games.filter(g => !g.done);
+  const N = D.teams.length, rids = D.teams.map(t=>t.rid);
+  const out = {}; rids.forEach(r => out[r] = {seed:new Array(N+1).fill(0), top:0, eighth:0, pf:0, w:0});
+  // per-game conditional tallies for focus swing: [aWins, aWinsAndFocusIn, bWins, bWinsAndFocusIn]
+  const cond = {}; future.forEach(g => cond[g.week+":"+g.mid] = {aw:0, ai:{}, bw:0, bi:{}});
+  const rnd = mulberry32(seed == null ? 20261117 : seed);
+  const gauss = () => { let u=0,v=0; while(u===0)u=rnd(); v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+  const rec = {}; rids.forEach(r => rec[r] = {w:0,l:0,t:0,pf:0});
+  const winners = new Array(future.length);
+  const G = future.length, idx = {}; rids.forEach((r,i)=>idx[r]=i);
+  const simSeed = new Uint8Array(nSims*N), simPF = new Float32Array(nSims*N), simWin = new Uint8Array(nSims*Math.max(1,G)), simSA = new Float32Array(nSims*Math.max(1,G)), simSB = new Float32Array(nSims*Math.max(1,G));
+  for (let s=0; s<nSims; s++){
+    rids.forEach(r => { const b=base[r], x=rec[r]; x.w=b.w; x.l=b.l; x.t=b.t; x.pf=b.pf; });
+    for (let i=0;i<future.length;i++){
+      const g = future[i], k = g.week+":"+g.mid, p = usePicks ? picks[k] : null;
+      const ma = models[g.a], mb = models[g.b];
+      let sa = p && p.scores && isFinite(p.scores[g.a]) ? p.scores[g.a] : Math.max(30, ma.mu + ma.sd*gauss());
+      let sb = p && p.scores && isFinite(p.scores[g.b]) ? p.scores[g.b] : Math.max(30, mb.mu + mb.sd*gauss());
+      if (p && p.winner){
+        const lockedA = p.scores && isFinite(p.scores[g.a]), lockedB = p.scores && isFinite(p.scores[g.b]);
+        if (p.winner === g.a && sa <= sb){ if (!lockedA) sa = sb + 0.01 + rnd()*12; else if (!lockedB) sb = Math.max(30, sa - 0.01 - rnd()*12); }
+        if (p.winner === g.b && sb <= sa){ if (!lockedB) sb = sa + 0.01 + rnd()*12; else if (!lockedA) sa = Math.max(30, sb - 0.01 - rnd()*12); }
+      }
+      const A=rec[g.a], B=rec[g.b]; A.pf+=sa; B.pf+=sb; simSA[s*G+i]=sa; simSB[s*G+i]=sb;
+      if (sa>sb){A.w++;B.l++;winners[i]=1} else if (sb>sa){B.w++;A.l++;winners[i]=2} else {A.t++;B.t++;winners[i]=0}
+    }
+    const sd = seedTeams(rec, D.teams);
+    for (let j=0;j<N;j++){ simSeed[s*N+j] = sd.seedOf[rids[j]]; simPF[s*N+j] = rec[rids[j]].pf; }
+    for (let i=0;i<G;i++) simWin[s*G+i] = winners[i];
+    rids.forEach(r => { const o=out[r], seed=sd.seedOf[r]; o.seed[seed]++; if(seed<=SEEDS_BY_RECORD)o.top++; if(seed===SEEDS_BY_RECORD+1)o.eighth++; o.pf+=rec[r].pf; o.w+=rec[r].w; });
+    for (let i=0;i<future.length;i++){
+      const c = cond[future[i].week+":"+future[i].mid];
+      if (winners[i]===1){ c.aw++; rids.forEach(r=>{ if(sd.seedOf[r]<=SEEDS_BY_RECORD+1) c.ai[r]=(c.ai[r]||0)+1; }); }
+      else if (winners[i]===2){ c.bw++; rids.forEach(r=>{ if(sd.seedOf[r]<=SEEDS_BY_RECORD+1) c.bi[r]=(c.bi[r]||0)+1; }); }
+    }
+  }
+  rids.forEach(r => { const o=out[r]; o.seed=o.seed.map(x=>x/nSims); o.top/=nSims; o.eighth/=nSims; o.pf/=nSims; o.w/=nSims; o.make=o.top+o.eighth; });
+  return {out, cond, future, n:nSims, N, G, rids, idx, simSeed, simPF, simWin, simSA, simSB};
+}
+
+// ---------- Rendering helpers ----------
+function avatar(t){
+  const ini = esc((t.name||"?").replace(/[^A-Za-z0-9 ]/g,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase() || "?");
+  if (!t.avatar) return `<span class="av">${ini}</span>`;
+  return `<span class="av" data-ini="${ini}"><img alt="" loading="lazy" src="https://sleepercdn.com/avatars/thumbs/${esc(t.avatar)}" onerror="this.parentNode.textContent=this.parentNode.dataset.ini"></span>`;
+}
+const teamCell = t => `<div class="team">${avatar(t)}<span class="tn"><b title="${esc(t.name)}">${esc(t.name)}</b><small>${esc(t.owner)}${t.divName?" · "+esc(t.divName):""}</small></span></div>`;
+const recStr = r => r.w + "-" + r.l + (r.t ? "-" + r.t : "");
+
+// ---------- Tab 1 ----------
+function renderLive(){
+  const el = $("#livePanel"); if (!D.liveWeek){ el.innerHTML = ""; return; }
+  const L = D.liveProj, w = D.liveWeek;
+  const games = D.baseGames.filter(g => g.week === w);
+  const pairs = games.map(g => { const A = L.teams[g.a] || {live:0,proj:0}, B = L.teams[g.b] || {live:0,proj:0};
+    const shortN = r => esc(D.byRid[r].name);
+    const left = x => x.method === "players" ? (x.playing + x.toGo ? `${x.playing} playing · ${x.toGo} to go` : "all done") : "";
+    return `<div class="lg"><span class="nm ${A.proj>B.proj?"win":""}" title="${shortN(g.a)}">${shortN(g.a)}</span>
+      <span class="sc"><b>${fmt(A.live,2)}</b><small>proj ${fmt(A.proj,1)}</small></span>
+      <span class="sc"><b>${fmt(B.live,2)}</b><small>proj ${fmt(B.proj,1)}</small></span>
+      <span class="nm b ${B.proj>A.proj?"win":""}" title="${shortN(g.b)}">${shortN(g.b)}</span>
+      <span class="left"><span>${left(A)}</span><span>${left(B)}</span></span></div>`; }).join("");
+  const how = L.hasProj ? "Projected finals use Sleeper's live points plus player projections for starters who haven't played. Players in games happening today count their points so far plus half of what's left of their projection." : "Player projections weren't available, so projected finals use live points plus each team's season average for starters who haven't scored.";
+  el.innerHTML = `<div class="live"><div class="lh"><h2>Week ${w} live</h2>
+    <label><input type="checkbox" id="liveToggle" ${D.liveOn?"checked":""}> Count week ${w} projections in standings and odds</label></div>
+    <p class="sub">${D.liveOn ? `Everything on this page treats these projected finals as if they hold.` : `Standings and odds use final results through week ${D.lastFinal} only, and the Simulator plays week ${w} out from scratch.`} ${how} Refresh to pull the latest scores.</p>
+    <div class="livegames">${pairs}</div></div>`;
+  $("#liveToggle").onchange = e => { useLive = e.target.checked; try { localStorage.setItem("useLive", useLive ? "1" : "0"); } catch(err){} rebuild(); };
+}
+function setWeekChip(){
+  const c = $("#weekChip");
+  if (D.liveOn){ c.className = "chip proj"; c.textContent = `Week ${D.liveWeek} projected · final through ${D.lastFinal}`; }
+  else { c.className = "chip"; c.textContent = D.lastScored >= D.lastReg ? "Regular season final" : `Through week ${D.lastScored} of ${D.lastReg}`; }
+}
+function rebuild(){
+  D = normalize(RAW, D.live); D.baseGames = D.games;
+  Object.keys(picks).forEach(k => { const g = D.games.find(x=>x.week+":"+x.mid===k); if (!g || (g.done && !g.live)) delete picks[k]; });
+  setWeekChip(); applyGlobalSwap(); refreshAll();
+}
+function renderRace(){
+  renderLive();
+  const wk = D.lastScored;
+  const rec = recordThrough(wk), sd = seedTeams(rec, D.teams);
+  const prev = wk > D.startWeek ? seedTeams(recordThrough(wk-1), D.teams) : null;
+  const {models} = teamModels(0);
+  const leadPF = rec[sd.eighth].pf;
+  const runner = sd.race[1];
+  const L = D.byRid[sd.eighth];
+  const weeksLeft = D.lastReg - wk;
+  $("#leader").innerHTML = `<div class="seed">8</div>
+    <div class="who"><span class="eyebrow">Holds seed 8 after week ${wk}${D.liveOn?" (projected)":""}</span><b>${esc(L.name)}</b><span class="sub" style="margin:0">${esc(L.owner)} · ${recStr(rec[L.rid])} · ${fmt(leadPF,2)} PF</span></div>
+    <div class="margin"><span class="eyebrow">Lead over ${esc(D.byRid[runner].name)}</span><b>+${fmt(leadPF-rec[runner].pf,2)}</b><span class="sub" style="margin:0">${weeksLeft} week${weeksLeft===1?"":"s"} left</span></div>`;
+
+  const odds = raceOdds ? raceOdds.out : null;
+  let h = `<thead><tr><th>#</th><th>Team</th><th class="r">PF</th><th class="r">Gap</th><th class="r">PPG</th><th class="r">Last 3</th><th class="c">Rec</th><th class="r">Seed 8 odds</th><th class="r">Top-7 odds</th></tr></thead><tbody>`;
+  sd.race.forEach((r,i) => {
+    const t = D.byRid[r], x = rec[r];
+    const wks = Object.keys(t.scores).map(Number).filter(w=>w<=wk).sort((a,b)=>a-b);
+    const l3 = wks.slice(-3).map(w=>t.scores[w]); const l3a = l3.length ? l3.reduce((a,b)=>a+b,0)/l3.length : 0;
+    const ppg = wks.length ? x.pf/wks.length : 0;
+    let mv = "";
+    if (prev){ const pi = prev.race.indexOf(r); if (pi === -1) mv = `<span class="mv dn" title="Was in the top 7 last week">new</span>`; else if (pi !== i) mv = `<span class="mv ${pi>i?"up":"dn"}">${pi>i?"▲":"▼"}${Math.abs(pi-i)}</span>`; }
+    const e8 = odds ? odds[r].eighth : null, tp = odds ? odds[r].top : null;
+    h += `<tr class="${r===D.meRid?"me":""}"><td><span class="pill ${i===0?"eight":"out"}">${i===0?"8":(SEEDS_BY_RECORD+1+i)}</span> ${mv}</td><td>${teamCell(t)}</td>
+      <td class="r num">${fmt(x.pf,2)}</td><td class="r num">${i===0?"—":"−"+fmt(leadPF-x.pf,2)}</td><td class="r num">${fmt(ppg)}</td><td class="r num">${fmt(l3a)}</td><td class="c num">${recStr(x)}</td>
+      <td class="r pct">${odds?pct(e8)+`<span class="bar" style="width:${Math.round(e8*48)}px"></span>`:"…"}</td>
+      <td class="r pct">${odds?pct(tp)+`<span class="bar g" style="width:${Math.round(tp*48)}px"></span>`:"…"}</td></tr>`;
+  });
+  $("#raceTable").innerHTML = h + "</tbody>";
+
+  // standings
+  let s = `<thead><tr><th>Seed</th><th>Team</th><th class="c">Rec</th><th class="r">PF</th></tr></thead><tbody>`;
+  sd.order.forEach((r,i) => { const t=D.byRid[r], x=rec[r];
+    const pill = i<SEEDS_BY_RECORD ? `<span class="pill in">${i+1}</span>` : i===SEEDS_BY_RECORD ? `<span class="pill eight">8</span>` : `<span class="pill out">${i+1}</span>`;
+    s += `<tr class="${i===SEEDS_BY_RECORD-1?"cutline":""} ${r===D.meRid?"me":""}"><td>${pill}</td><td>${teamCell(t)}</td><td class="c num">${recStr(x)}</td><td class="r num">${fmt(x.pf,2)}</td></tr>`; });
+  $("#standTable").innerHTML = s + "</tbody>";
+
+  // week grid: rows = all teams ordered by current seed
+  const hist = []; for (let w=D.startWeek; w<=wk; w++){ const r = recordThrough(w); hist.push({w, rec:r, sd:seedTeams(r, D.teams)}); }
+  let g = `<thead><tr><th>Team</th>${hist.map(x=>`<th class="c">W${x.w}</th>`).join("")}</tr></thead><tbody>`;
+  sd.order.forEach(r => { const t=D.byRid[r];
+    g += `<tr class="${r===D.meRid?"me":""}"><td>${teamCell(t)}</td>` + hist.map(x => { const seed=x.sd.seedOf[r];
+      if (seed<=SEEDS_BY_RECORD) return `<td class="cell kin">${seed}</td>`;
+      if (seed===SEEDS_BY_RECORD+1) return `<td class="cell k8">8</td>`;
+      return `<td class="cell kr">${seed}</td>`; }).join("") + "</tr>"; });
+  $("#weekGrid").innerHTML = g + "</tbody>";
+
+  renderGapChart(hist, sd.race);
+}
+
+function renderGapChart(hist, raceRids){
+  const W=520, H=260, P={l:44,r:110,t:12,b:26};
+  const series = raceRids.map(r => ({r, pts: hist.map(x => ({w:x.w, v:x.rec[r].pf - x.rec[x.sd.eighth].pf}))}));
+  let min = 0, max = 0; series.forEach(s=>s.pts.forEach(p=>{ if(p.v<min)min=p.v; if(p.v>max)max=p.v; }));
+  const step = (max-min) > 150 ? 50 : 25; min = Math.floor(min/step)*step; max = Math.ceil(max/step)*step; if (min === max) min = -step;
+  const x0 = hist[0].w, x1 = hist[hist.length-1].w;
+  const X = w => P.l + (x1===x0 ? 0 : (w-x0)/(x1-x0))*(W-P.l-P.r), Y = v => P.t + ((max-v)/(max-min))*(H-P.t-P.b);
+  const colors = ["var(--accent)","var(--cut)","var(--good)","var(--bad)","var(--muted)"];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Points-for gap to the seed 8 holder by week">`;
+  for (let v=max; v>=min; v-=step){ svg += `<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${v===0?2:1}"/><text x="${P.l-6}" y="${Y(v)+3}" text-anchor="end">${v}</text>`; }
+  hist.forEach(x => svg += `<text x="${X(x.w)}" y="${H-8}" text-anchor="middle">${x.w}</text>`);
+  // label placement: avoid overlap
+  const labels = series.map((s,i) => ({i, y:Y(s.pts[s.pts.length-1].v)})).sort((a,b)=>a.y-b.y);
+  for (let k=1;k<labels.length;k++) if (labels[k].y - labels[k-1].y < 13) labels[k].y = labels[k-1].y + 13;
+  series.forEach((s,i) => {
+    const c = colors[i % colors.length];
+    svg += `<polyline fill="none" stroke="${c}" stroke-width="${i===0?2.5:1.6}" stroke-linejoin="round" points="${s.pts.map(p=>X(p.w)+","+Y(p.v)).join(" ")}"/>`;
+    const last = s.pts[s.pts.length-1]; svg += `<circle cx="${X(last.w)}" cy="${Y(last.v)}" r="3.5" fill="${c}"/>`;
+    const ly = labels.find(l=>l.i===i).y; const nm = D.byRid[s.r].name;
+    svg += `<text x="${X(last.w)+8}" y="${ly+3}" style="fill:${c}">${esc(nm.length>15?nm.slice(0,14)+"…":nm)}</text>`;
+  });
+  $("#gapChart").innerHTML = svg + "</svg>";
+}
+
+// ---------- Tab 2 ----------
+function renderSlate(){
+  const future = D.games.filter(g=>!g.done);
+  if (!future.length){ $("#slate").innerHTML = `<p class="sub">The regular season is over. Nothing left to simulate.</p>`; return; }
+  const raceSet = new Set(seedTeams(recordThrough(D.lastScored), D.teams).race);
+  const byWeek = {}; future.forEach(g => (byWeek[g.week]=byWeek[g.week]||[]).push(g));
+  let h = "";
+  Object.keys(byWeek).sort((a,b)=>a-b).forEach(w => {
+    const n = byWeek[w].filter(g=>picks[g.week+":"+g.mid] && picks[g.week+":"+g.mid].winner).length;
+    h += `<div class="week"><h3><span>Week ${w}</span><span class="eyebrow">${n}/${byWeek[w].length} picked</span></h3>`;
+    byWeek[w].forEach(g => {
+      const k = g.week+":"+g.mid, p = picks[k] || {}, A = D.byRid[g.a], B = D.byRid[g.b];
+      const cls = r => (p.winner ? (p.winner===r?"win":"lose") : "") + (raceSet.has(r)?" race":"");
+      const sc = r => p.scores && isFinite(p.scores[r]) ? p.scores[r] : "";
+      h += `<div class="game">
+        <div class="side a ${cls(g.a)}" data-k="${k}" data-r="${g.a}" role="button" tabindex="0" aria-pressed="${p.winner===g.a}">${avatar(A)}<span class="nm" title="${esc(A.name)}">${esc(A.name)}</span><input type="number" inputmode="decimal" step="0.01" placeholder="pts" aria-label="Week ${w} score for ${esc(A.name)}" data-k="${k}" data-r="${g.a}" value="${sc(g.a)}"></div>
+        <div class="vs">${p.winner || (p.scores && Object.keys(p.scores).length) ? `<button type="button" data-clear="${k}" title="Reset this game to simulated">sim</button>` : "vs"}</div>
+        <div class="side b ${cls(g.b)}" data-k="${k}" data-r="${g.b}" role="button" tabindex="0" aria-pressed="${p.winner===g.b}">${avatar(B)}<span class="nm" title="${esc(B.name)}">${esc(B.name)}</span><input type="number" inputmode="decimal" step="0.01" placeholder="pts" aria-label="Week ${w} score for ${esc(B.name)}" data-k="${k}" data-r="${g.b}" value="${sc(g.b)}"></div>
+      </div>`;
+    });
+    h += `</div>`;
+  });
+  $("#slate").innerHTML = h;
+}
+
+function renderSimResults(res){
+  const rec = recordThrough(D.lastScored);
+  const rows = D.teams.map(t=>t.rid).sort((a,b) => res.out[b].make - res.out[a].make || res.out[b].top - res.out[a].top || res.out[b].pf - res.out[a].pf);
+  const N = D.teams.length;
+  let h = `<thead><tr><th>Team</th><th class="c">Now</th><th class="r">Proj W</th><th class="r">Proj PF</th><th class="r">Top 7</th><th class="r">Seed 8</th><th class="r">Playoffs</th><th>Seed 1→${N}</th></tr></thead><tbody>`;
+  rows.forEach(r => { const o=res.out[r], t=D.byRid[r];
+    const dist = o.seed.slice(1).map((p,i)=>`<i title="Seed ${i+1}: ${pct(p)}" style="opacity:${p<0.005?0.06:(0.15+0.85*Math.min(1,p*2.2)).toFixed(2)};${i===SEEDS_BY_RECORD?"background:var(--accent)":(i<SEEDS_BY_RECORD?"background:var(--good)":"")}"></i>`).join("");
+    h += `<tr class="${r===D.meRid?"me":""}"><td>${teamCell(t)}</td><td class="c num">${recStr(rec[r])}</td><td class="r num">${fmt(o.w)}</td><td class="r num">${fmt(o.pf,0)}</td>
+      <td class="r pct">${pct(o.top)}</td><td class="r pct">${pct(o.eighth)}<span class="bar" style="width:${Math.round(o.eighth*40)}px"></span></td>
+      <td class="r pct"><b>${pct(o.make)}</b></td><td><span class="seeddist">${dist}</span></td></tr>`; });
+  $("#simTable").innerHTML = h + "</tbody>";
+  const nPicked = Object.values(picks).filter(p=>p.winner || (p.scores && Object.keys(p.scores).length)).length;
+  $("#simSub").textContent = `${res.n.toLocaleString()} simulations of weeks ${D.lastScored+1}–${D.lastReg}. ` + (nPicked ? `${nPicked} game${nPicked===1?"":"s"} picked by you; the rest are simulated.` : "No picks yet; every game is simulated.");
+
+  // swing games for focus team
+  const f = +$("#focusTeam").value, ft = D.byRid[f]; $("#focusName").textContent = ft.name;
+  const base = res.out[f].make;
+  const sw = res.future.map(g => { const c = res.cond[g.week+":"+g.mid];
+    const pa = c.aw ? (c.ai[f]||0)/c.aw : null, pb = c.bw ? (c.bi[f]||0)/c.bw : null;
+    return {g, pa, pb, spread: (pa!=null && pb!=null) ? Math.abs(pa-pb) : 0}; }).sort((x,y)=>y.spread-x.spread).slice(0,10);
+  let s = `<thead><tr><th>Wk</th><th>If this team wins…</th><th class="r">${esc(ft.name.length>16?ft.name.slice(0,15)+"…":ft.name)} odds</th><th>…or this team wins</th><th class="r">odds</th></tr></thead><tbody>`;
+  const d = p => p==null ? `<span class="sub">locked</span>` : `${pct(p)} <span class="delta ${p>base+0.005?"up":(p<base-0.005?"dn":"")}">${p>base+0.005?"▲":(p<base-0.005?"▼":"")}</span>`;
+  sw.forEach(x => { s += `<tr><td class="num">${x.g.week}</td><td>${esc(D.byRid[x.g.a].name)}</td><td class="r pct">${d(x.pa)}</td><td>${esc(D.byRid[x.g.b].name)}</td><td class="r pct">${d(x.pb)}</td></tr>`; });
+  if (!sw.length) s += `<tr><td colspan="5" class="sub">No games left.</td></tr>`;
+  $("#swingTable").innerHTML = s + `</tbody><tfoot><tr><td colspan="5" class="sub" style="border:0">Overall right now: ${pct(base)} to make the playoffs. Rows sorted by how much the result moves it.</td></tr></tfoot>`;
+}
+
+// ---------- Paths to the 8th seed ----------
+function median(arr){ if(!arr.length) return NaN; const a = Float64Array.from(arr).sort(); const m = a.length>>1; return a.length%2 ? a[m] : (a[m-1]+a[m])/2; }
+function renderPaths(res){
+  const E = SEEDS_BY_RECORD + 1, {N, G, n, rids, idx, simSeed, simPF, simWin, simSA, simSB, future} = res;
+  const cur = recordThrough(D.lastScored), wl = D.lastReg - D.lastScored;
+  const nowSd = seedTeams(cur, D.teams);
+  const nm = r => esc(D.byRid[r].name);
+  const nPicked = Object.values(picks).filter(p=>p.winner || (p.scores && Object.keys(p.scores).length)).length;
+  $("#pathSub").textContent = `What has to happen for each team to end up with seed 8, worked out from ${n.toLocaleString()} simulations of weeks ${D.lastScored+1}–${D.lastReg}` + (nPicked ? `, with your ${nPicked} pick${nPicked===1?"":"s"} from the Simulator locked in.` : ".") + " The percentages say how often each thing happened in the seasons where that team took seed 8.";
+  // baseline game results
+  const baseA = new Float64Array(G); for (let s=0;s<n;s++) for (let i=0;i<G;i++) if (simWin[s*G+i]===1) baseA[i]++;
+  for (let i=0;i<G;i++) baseA[i]/=n;
+  function weekPlan(T, S8){
+    const out = [];
+    future.forEach((g,i) => {
+      if (g.a !== T && g.b !== T) return;
+      const isA = g.a === T, opp = isA ? g.b : g.a;
+      let win = 0; const sc = [];
+      S8.forEach(s => { const w = simWin[s*G+i]; if ((isA && w===1) || (!isA && w===2)) win++; sc.push(isA ? simSA[s*G+i] : simSB[s*G+i]); });
+      const rate = win/S8.length, base = isA ? baseA[i] : 1-baseA[i];
+      const locked = base <= 0.001 || base >= 0.999;
+      const help = locked ? "either" : (rate - base >= 0.05 ? "win" : (base - rate >= 0.05 ? "loss" : "either"));
+      // best other game that same week
+      let root = null, best = 0.06;
+      future.forEach((h,j) => { if (h.week !== g.week || j === i || baseA[j] <= 0.001 || baseA[j] >= 0.999) return;
+        let ca = 0; S8.forEach(s => { if (simWin[s*G+j]===1) ca++; }); const lift = ca/S8.length - baseA[j];
+        if (Math.abs(lift) > best){ best = Math.abs(lift); root = lift > 0 ? {W:h.a, L:h.b} : {W:h.b, L:h.a}; } });
+      out.push({week:g.week, opp, rate: locked ? null : rate, help, helpTxt: locked ? (rate>0.5?"Picked: win":"Picked: loss") : (help==="win"?"Win":help==="loss"?"Loss helps":"Either"), score:median(sc), root});
+    });
+    return out;
+  }
+  const cards = rids.map(T => {
+    const ti = idx[T], o = res.out[T], t = D.byRid[T];
+    const S8 = []; for (let s=0;s<n;s++) if (simSeed[s*N+ti]===E) S8.push(s);
+    const p8 = S8.length/n, holds = nowSd.eighth === T;
+    const card = {T, p8, holds, top:o.top, html:""};
+    let items = [], lead = "", fine = "";
+    if (wl <= 0){
+      lead = holds ? "Season's over. They have the 8th seed." : "Season's over. The 8th seed went elsewhere.";
+    } else if (!S8.length){
+      if (o.top >= 0.995){ lead = "On track for a top-7 seed by record, so the 8th seed race doesn't apply."; card.rank = 2; }
+      else { lead = `Seed 8 didn't happen for them in any of ${n.toLocaleString()} simulations.`; fine = o.top > 0.005 ? `Their way in is a top-7 seed by record (${pct(o.top)}).` : "They need a historic scoring run while every team ahead of them stalls."; card.rank = 3; }
+    } else if (p8 < 0.01 && o.top >= 0.9){
+      lead = `Almost certainly gets in as a top-7 seed (${pct(o.top)}). Seed 8 only comes into play if they collapse down the stretch.`; card.rank = 2;
+    } else {
+      lead = `${nm(T)}'s path to the 8th seed, week by week:`;
+      // week-by-week scenario for this team
+      const weekly = weekPlan(T, S8);
+      card.weekly = weekly;
+      const rows = weekly.map(w => `<tr><td>Wk ${w.week}</td><td><span class="chip2 h-${w.help}">${w.helpTxt}</span> vs ${nm(w.opp)}${w.rate!=null?` <span class="mv">(${w.help==="loss"?"loses":"wins"} in ${pct(w.help==="loss"?1-w.rate:w.rate)} of these paths)</span>`:""}<br><span class="mv">Typical score ~${fmt(w.score,0)}${w.root?` · root for ${nm(w.root.W)} over ${nm(w.root.L)}`:""}</span></td></tr>`).join("");
+      const finalPF = median(S8.map(s=>simPF[s*N+ti]));
+      const avg = Object.keys(t.scores).length ? cur[T].pf/Object.keys(t.scores).length : 0;
+      card.finalPF = finalPF;
+      items.push(`<table class="wkl"><tbody>${rows}<tr><td>Final</td><td>Finish near <b>${fmt(finalPF,0)} PF</b> (about ${fmt((finalPF-cur[T].pf)/wl)} a week; season average ${fmt(avg)})</td></tr></tbody></table>`);
+      // 3. results that help
+      const cA = new Float64Array(G); S8.forEach(s => { for (let i=0;i<G;i++) if (simWin[s*G+i]===1) cA[i]++; });
+      const swings = future.map((g,i) => ({g, c:cA[i]/S8.length, b:baseA[i]})).filter(x => Math.abs(x.c-x.b) >= 0.08 && x.b > 0.001 && x.b < 0.999)
+        .sort((x,y)=>Math.abs(y.c-y.b)-Math.abs(x.c-x.b)).slice(0,3);
+      if (swings.length){
+        const lines = swings.map(x => { const aWins = x.c > x.b; const W = aWins ? x.g.a : x.g.b, L = aWins ? x.g.b : x.g.a;
+          const pc = aWins ? x.c : 1-x.c, pb = aWins ? x.b : 1-x.b;
+          const who = W===T ? `<b>beat ${nm(L)}</b>` : (L===T ? `<b>a loss to ${nm(W)}</b> (it keeps them out of the top 7)` : `<b>${nm(W)} beats ${nm(L)}</b>`);
+          return `Week ${x.g.week}: ${who}, which happens in ${pct(pc)} of these paths vs ${pct(pb)} overall`; });
+        items.push(`Get help from these results:<ul>${lines.map(l=>`<li>${l}</li>`).join("")}</ul>`);
+      }
+      if (o.top >= 0.2) fine = `They're more likely to get in as a top-7 seed (${pct(o.top)}). This is their backup route.`;
+      else if (p8 < 0.02) fine = `This is a long shot. It happened in only ${S8.length.toLocaleString()} of ${n.toLocaleString()} simulations, so treat the details as rough.`;
+      card.rank = 1;
+    }
+    const status = holds ? `<span class="pill eight">Holds seed 8 now</span>` : (nowSd.seedOf[T] <= SEEDS_BY_RECORD ? `<span class="pill in">Seed ${nowSd.seedOf[T]} now</span>` : `<span class="pill out">${fmt(cur[nowSd.eighth].pf - cur[T].pf,2)} PF back</span>`);
+    card.html = `<article class="path ${holds?"hold":""} ${card.rank>=2?"dim":""}">
+      <div class="ph">${teamCell(t)}<div class="odds"><b>${S8.length || wl<=0 ? pct(p8) : "0%"}</b><small>Seed 8 odds</small></div></div>
+      <div>${status} <span class="mv">${recStr(cur[T])} · ${fmt(cur[T].pf,2)} PF</span></div>
+      <p class="lead">${lead}</p>${items.map(i=>i.startsWith("<table")?i:`<ul><li>${i}</li></ul>`).join("")}${fine?`<p class="fine">${fine}</p>`:""}</article>`;
+    return card;
+  });
+  cards.sort((a,b) => (a.rank||1)-(b.rank||1) || b.p8-a.p8 || (b.holds?1:0)-(a.holds?1:0));
+  $("#paths").innerHTML = cards.map(c=>c.html).join("");
+
+  // Scenario board
+  const weeks = [...new Set(future.map(g=>g.week))].sort((a,b)=>a-b);
+  const contenders = cards.filter(c => c.rank === 1 && c.weekly);
+  let bh = `<thead><tr><th>Team</th><th class="r">Seed 8</th><th class="r">Top 7</th>${weeks.map(w=>`<th>Week ${w}</th>`).join("")}<th class="r">Finish near</th></tr></thead><tbody>`;
+  contenders.forEach(c => { const t = D.byRid[c.T];
+    bh += `<tr class="${c.T===D.meRid?"me":""}"><td>${teamCell(t)}</td><td class="r pct">${pct(c.p8)}</td><td class="r pct">${pct(c.top)}</td>` +
+      weeks.map(w => { const x = c.weekly.find(y=>y.week===w); if (!x) return `<td class="wk h-either"><b>Bye</b></td>`;
+        return `<td class="wk h-${x.help}"><b>${x.helpTxt}</b><span title="${esc(D.byRid[x.opp].name)}">vs ${esc(D.byRid[x.opp].name)}</span><span>~${fmt(x.score,0)} pts${x.rate!=null?` · ${x.help==="loss"?"L":"W"} ${pct(x.help==="loss"?1-x.rate:x.rate)}`:""}</span></td>`; }).join("") +
+      `<td class="r num">${fmt(c.finalPF,0)}</td></tr>`; });
+  if (!contenders.length) bh += `<tr><td colspan="${weeks.length+4}" class="sub">No team has a live path to seed 8.</td></tr>`;
+  $("#board").innerHTML = bh + "</tbody>";
+
+  // Final record grid
+  const maxG = Math.max(0, ...rids.map(r => future.filter(g=>g.a===r||g.b===r).length));
+  const doubt = rids.filter(r => res.out[r].make > 0.005 && res.out[r].make < 0.995)
+    .sort((a,b) => (cur[b].w - cur[a].w) || (cur[b].pf - cur[a].pf));
+  let rg = `<thead><tr><th>Team</th><th class="c">Now</th>${Array.from({length:maxG+1},(_,k)=>`<th class="c">Win ${k} of ${maxG}</th>`).join("")}</tr></thead><tbody>`;
+  doubt.forEach(T => { const ti = idx[T]; const mine = future.map((g,i)=>({g,i})).filter(x=>x.g.a===T||x.g.b===T);
+    const cnt = new Array(maxG+1).fill(0), top = new Array(maxG+1).fill(0), e8 = new Array(maxG+1).fill(0);
+    for (let s=0;s<n;s++){ let k=0; mine.forEach(({g,i}) => { const w=simWin[s*G+i]; if ((g.a===T&&w===1)||(g.b===T&&w===2)) k++; });
+      cnt[k]++; const sd = simSeed[s*N+ti]; if (sd<=SEEDS_BY_RECORD) top[k]++; else if (sd===E) e8[k]++; }
+    rg += `<tr class="${T===D.meRid?"me":""}"><td>${teamCell(D.byRid[T])}</td><td class="c num">${recStr(cur[T])}</td>` + cnt.map((c,k) => {
+      if (k > mine.length) return `<td class="rc"><small>—</small></td>`;
+      const fr = `${cur[T].w+k}-${cur[T].l+mine.length-k}`;
+      if (c/n < 0.003) return `<td class="rc"><em>${fr}</em><small>rarely happens</small></td>`;
+      const pin = (top[k]+e8[k])/c;
+      const shade = `background:color-mix(in srgb, var(--good) ${Math.round(pin*38)}%, transparent)`;
+      return `<td class="rc" style="${shade}"><em>${fr}</em><big>${pct(pin)}</big><small>top-7 ${pct(top[k]/c)} · 8th ${pct(e8[k]/c)}</small><small>happens ${pct(c/n)}</small></td>`; }).join("") + "</tr>"; });
+  if (!doubt.length) rg += `<tr><td colspan="${maxG+3}" class="sub">Every playoff spot is settled.</td></tr>`;
+  $("#recGrid").innerHTML = rg + "</tbody>";
+}
+
+let simTimer = null;
+let runCount = 0;
+function runSim(){
+  if (!D) return;
+  const btn = $("#runSim"); btn.disabled = true; btn.textContent = "Running…";
+  // let the button repaint before the heavy loop
+  setTimeout(() => {
+    try {
+      runCount++;
+      const seed = (Date.now() ^ (runCount * 2654435761)) >>> 0;
+      const res = simulate(+$("#nSims").value, +$("#formW").value, true, seed);
+      renderSimResults(res);
+      renderPaths(res);
+      $("#simSub").textContent += ` Run #${runCount} at ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"})}.`;
+      const tb = $("#simTable"); tb.classList.remove("flash"); void tb.offsetWidth; tb.classList.add("flash");
+      $("#simErr").innerHTML = "";
+    } catch (e) {
+      console.error(e);
+      $("#simErr").innerHTML = `<div class="banner err">The simulation hit an error: ${esc(e && e.message || e)}. Press Refresh from Sleeper and try again.</div>`;
+    } finally { btn.disabled = false; btn.textContent = "Run simulation"; }
+  }, 30);
+}
+function queueSim(){ clearTimeout(simTimer); simTimer = setTimeout(runSim, 250); }
+
+function savePicks(){ store.set("picks:"+leagueId+":"+D.league.season, JSON.stringify(picks)); }
+
+// ---------- Schedule swap ----------
+let swapSel = null;      // {x, y} chosen in the Swap tab
+let swapGlobal = false;  // apply to the other tabs
+function swapGames(games, x, y){
+  if (!x || !y || x === y) return games;
+  const m = r => r === x ? y : (r === y ? x : r);
+  return games.map(g => { const a = m(g.a), b = m(g.b); if (a === g.a && b === g.b) return g;
+    return {...g, a, b, pa: g.done ? D.byRid[a].scores[g.week] : 0, pb: g.done ? D.byRid[b].scores[g.week] : 0, swapped:true}; });
+}
+function withGames(games, fn){ const saved = D.games; D.games = games; try { return fn(); } finally { D.games = saved; } }
+function applyGlobalSwap(){
+  D.games = (swapGlobal && swapSel) ? swapGames(D.baseGames, swapSel.x, swapSel.y) : D.baseGames;
+  $("#swapBanner").innerHTML = (swapGlobal && swapSel && swapSel.x !== swapSel.y)
+    ? `<div class="banner" style="margin:0 0 16px">Every tab is showing a what-if: <b>${esc(D.byRid[swapSel.x].name)}</b> and <b>${esc(D.byRid[swapSel.y].name)}</b> have traded schedules. <button class="btn" type="button" id="swapOff">Go back to the real schedule</button></div>` : "";
+  const off = $("#swapOff"); if (off) off.onclick = () => { swapGlobal = false; $("#swapAll").checked = false; applyGlobalSwap(); refreshAll(); };
+}
+function teamLog(T, games){
+  return games.filter(g => g.a === T || g.b === T).sort((p,q)=>p.week-q.week).map(g => { const me = g.a === T, opp = me ? g.b : g.a;
+    const ps = me ? g.pa : g.pb, os = me ? g.pb : g.pa;
+    return {week:g.week, opp, ps, os, done:g.done, res: !g.done ? "U" : ps > os ? "W" : ps < os ? "L" : "T"}; });
+}
+function renderSwap(){
+  if (!D) return;
+  const x = +$("#swapA").value, y = +$("#swapB").value;
+  swapSel = {x, y};
+  if (swapGlobal) { applyGlobalSwap(); }
+  const real = D.baseGames, sw = swapGames(real, x, y), wk = D.lastScored;
+  const R = withGames(real, () => recordThrough(wk)), S = withGames(sw, () => recordThrough(wk));
+  const sdR = seedTeams(R, D.teams), sdS = seedTeams(S, D.teams);
+  if (x === y){ $("#swapCards").innerHTML = `<div class="banner">Pick two different teams to trade schedules.</div>`; }
+  else $("#swapCards").innerHTML = [x, y].map(T => { const t = D.byRid[T], other = D.byRid[T===x?y:x];
+    const dw = S[T].w - R[T].w;
+    const seedTxt = s => s <= SEEDS_BY_RECORD ? `seed ${s}` : (s === SEEDS_BY_RECORD+1 ? "seed 8" : `${s}th, out`);
+    return `<div class="swapcard">${teamCell(t)}
+      <div class="recs"><div class="rec"><small>Real</small><b>${recStr(R[T])}</b></div><span class="arrow">→</span>
+      <div class="rec"><small>With ${esc(other.name.length>18?other.name.slice(0,17)+"…":other.name)}'s schedule</small><b>${recStr(S[T])}</b></div>
+      <span class="d ${dw>0?"up":dw<0?"dn":""}">${dw>0?"+":""}${dw} W</span></div>
+      <div class="line">Points against ${fmt(R[T].pa,2)} → <b>${fmt(S[T].pa,2)}</b>. Standing after week ${wk}: ${seedTxt(sdR.seedOf[T])} → <b>${seedTxt(sdS.seedOf[T])}</b>.</div></div>`; }).join("");
+
+  // week by week
+  const lr = {x:teamLog(x, real), y:teamLog(y, real)}, ls = {x:teamLog(x, sw), y:teamLog(y, sw)};
+  const weeks = [...new Set(real.map(g=>g.week))].sort((a,b)=>a-b);
+  const cell = (e, other) => { if (!e) return `<td>Bye</td>`;
+    const flip = other && other.done && e.done && other.res !== e.res;
+    return `<td class="${flip?"flip":""}"><span class="res ${e.res}">${e.res==="U"?"–":e.res}</span> ${esc(D.byRid[e.opp].name)}${e.done?` <span class="mv">${fmt(e.ps)}–${fmt(e.os)}</span>`:""}</td>`; };
+  const shortN = r => esc(D.byRid[r].name.length>16 ? D.byRid[r].name.slice(0,15)+"…" : D.byRid[r].name);
+  let h = `<thead><tr><th>Wk</th><th>${shortN(x)} real</th><th>${shortN(x)} swapped</th><th>${shortN(y)} real</th><th>${shortN(y)} swapped</th></tr></thead><tbody>`;
+  weeks.forEach(w => { const f = (arr) => arr.find(e=>e.week===w);
+    const a1=f(lr.x), a2=f(ls.x), b1=f(lr.y), b2=f(ls.y);
+    h += `<tr><td class="num">${w}</td>${cell(a1)}${cell(a2,a1)}${cell(b1)}${cell(b2,b1)}</tr>`; });
+  $("#swapWeeks").innerHTML = h + `</tbody><tfoot><tr><td colspan="5" class="sub" style="border:0">Outlined cells are weeks where the result flips.</td></tr></tfoot>`;
+
+  // schedule luck for team x
+  $("#luckTitle").textContent = `${D.byRid[x].name} with every schedule`;
+  const rows = D.teams.map(t => t.rid).map(o => { const g2 = o === x ? real : swapGames(real, x, o); const r = withGames(g2, () => recordThrough(wk))[x]; return {o, r}; })
+    .sort((p,q) => (q.r.w - p.r.w) || (p.r.pa - q.r.pa));
+  let lt = `<thead><tr><th>Schedule of</th><th class="c">Record</th><th class="r">vs real</th></tr></thead><tbody>`;
+  rows.forEach(({o, r}) => { const d = r.w - R[x].w;
+    lt += `<tr class="${o===x?"me":""}"><td>${o===x?"<b>Their own (real)</b>":esc(D.byRid[o].name)}</td><td class="c num">${recStr(r)}</td><td class="r"><span class="d ${d>0?"up":d<0?"dn":""}">${o===x?"—":(d>0?"+":"")+d}</span></td></tr>`; });
+  $("#luckTable").innerHTML = lt + "</tbody>";
+
+  // standings + odds, real vs swapped
+  const nS = 5000;
+  const oR = withGames(real, () => simulate(nS, 0.35, false, 7)).out, oS = withGames(sw, () => simulate(nS, 0.35, false, 7)).out;
+  const order = sdS.order;
+  let st = `<thead><tr><th>Seed</th><th>Team</th><th class="c">Real</th><th class="c">Swapped</th><th class="r">Playoffs real</th><th class="r">Swapped</th><th class="r">Seed 8 real</th><th class="r">Swapped</th></tr></thead><tbody>`;
+  order.forEach((r,i) => { const t = D.byRid[r], ds = sdR.seedOf[r] - sdS.seedOf[r], dm = oS[r].make - oR[r].make;
+    const pill = i<SEEDS_BY_RECORD ? `<span class="pill in">${i+1}</span>` : i===SEEDS_BY_RECORD ? `<span class="pill eight">8</span>` : `<span class="pill out">${i+1}</span>`;
+    const changed = R[r].w !== S[r].w;
+    st += `<tr class="${i===SEEDS_BY_RECORD-1?"cutline":""} ${r===x||r===y?"me":""}"><td>${pill} ${ds?`<span class="mv ${ds>0?"up":"dn"}">${ds>0?"▲":"▼"}${Math.abs(ds)}</span>`:""}</td><td>${teamCell(t)}</td>
+      <td class="c num">${recStr(R[r])}</td><td class="c num">${changed?`<b>${recStr(S[r])}</b>`:recStr(S[r])}</td>
+      <td class="r pct">${pct(oR[r].make)}</td><td class="r pct"><b>${pct(oS[r].make)}</b> ${Math.abs(dm)>=0.01?`<span class="d ${dm>0?"up":"dn"}">${dm>0?"+":""}${Math.round(dm*100)}</span>`:""}</td>
+      <td class="r pct">${pct(oR[r].eighth)}</td><td class="r pct">${pct(oS[r].eighth)}</td></tr>`; });
+  $("#swapStand").innerHTML = st + "</tbody>";
+  $("#swapOddsSub").textContent = `Sorted by the swapped standings after week ${wk}. Odds come from ${nS.toLocaleString()} simulations of the remaining weeks for each version, without your Simulator picks. Teams in bold had their record changed by the swap.`;
+}
+
+// ---------- Events ----------
+function setTab(which){
+  if (!["race","sim","path","swap","fmt"].includes(which)) which = "race";
+  ["race","sim","path","swap","fmt"].forEach(t => { $("#tab-"+t).setAttribute("aria-selected", t===which); $("#view-"+t).hidden = t!==which; });
+  store.set("tab", which);
+  if ((which === "sim" || which === "path") && D) runSim();
+  if (which === "swap" && D) renderSwap();
+  if (which === "fmt" && D) renderFormats();
+}
+$("#tab-race").onclick = () => setTab("race");
+$("#tab-sim").onclick = () => setTab("sim");
+$("#tab-path").onclick = () => setTab("path");
+$("#tab-swap").onclick = () => setTab("swap");
+$("#tab-fmt").onclick = () => setTab("fmt");
+$("#fmtSeg").addEventListener("click", e => { const btn = e.target.closest("[data-fmt]"); if (!btn) return; fmtId = btn.dataset.fmt; try { localStorage.setItem("fmt", fmtId); } catch(err){} renderFormats(); });
+["#swapA","#swapB"].forEach(s => $(s).onchange = () => { store.set(s, $(s).value); renderSwap(); if (swapGlobal) refreshAll(); });
+$("#swapAll").onchange = e => { swapGlobal = e.target.checked; applyGlobalSwap(); refreshAll(); };
+$("#divToggle").onchange = e => { divMode = e.target.checked; store.set("divMode", divMode?"1":"0"); refreshAll(); };
+$("#runSim").onclick = runSim;
+["#nSims","#formW","#focusTeam"].forEach(s => $(s).onchange = () => { if (s==="#focusTeam") store.set("focus", $(s).value); runSim(); });
+$("#clearPicks").onclick = () => { picks = {}; savePicks(); renderSlate(); runSim(); };
+$("#refreshBtn").onclick = () => boot(true);
+
+$("#slate").addEventListener("click", e => {
+  if (e.target.closest("input")) return;
+  const clr = e.target.closest("[data-clear]");
+  if (clr){ delete picks[clr.dataset.clear]; savePicks(); renderSlate(); queueSim(); return; }
+  const side = e.target.closest(".side"); if (!side) return;
+  const k = side.dataset.k, r = +side.dataset.r; const p = picks[k] = picks[k] || {scores:{}};
+  p.winner = p.winner === r ? null : r;
+  if (!p.winner && !Object.keys(p.scores||{}).length) delete picks[k];
+  savePicks(); renderSlate(); queueSim();
+});
+$("#slate").addEventListener("keydown", e => { if ((e.key==="Enter"||e.key===" ") && e.target.classList.contains("side")){ e.preventDefault(); e.target.click(); } });
+$("#slate").addEventListener("change", e => {
+  const inp = e.target.closest("input"); if (!inp) return;
+  const k = inp.dataset.k, r = +inp.dataset.r; const p = picks[k] = picks[k] || {scores:{}}; p.scores = p.scores || {};
+  const v = parseFloat(inp.value);
+  if (isFinite(v)) p.scores[r] = v; else delete p.scores[r];
+  // if both scores typed, the winner follows the scores
+  const g = D.games.find(x => x.week+":"+x.mid === k);
+  if (isFinite(p.scores[g.a]) && isFinite(p.scores[g.b])) p.winner = p.scores[g.a] > p.scores[g.b] ? g.a : (p.scores[g.b] > p.scores[g.a] ? g.b : null);
+  if (!p.winner && !Object.keys(p.scores).length) delete picks[k];
+  savePicks(); renderSlate(); queueSim();
+});
+
+function raceOddsFocusDefault(){ const sd = seedTeams(recordThrough(D.lastScored), D.teams); return sd.race.includes(D.meRid) || sd.order.indexOf(D.meRid) >= 4 ? D.meRid : sd.eighth; }
+function refreshAll(){
+  raceOdds = simulate(10000, 0.35, false);
+  renderRace(); renderSlate();
+  if (!$("#view-sim").hidden || !$("#view-path").hidden) runSim();
+  if (!$("#view-swap").hidden) renderSwap();
+  if (!$("#view-fmt").hidden) renderFormats();
+}
+
+async function boot(force){
+  $("#msg").innerHTML = ""; $("#srcText").textContent = "Loading from Sleeper…"; $("#srcChip").className = "chip";
+  let raw = null, live = false, errMsg = "";
+  try { raw = await loadLive(); live = true; }
+  catch(e){ errMsg = e && e.message || String(e); if (window.SNAPSHOT && window.SNAPSHOT.league && window.SNAPSHOT.league.league_id === leagueId) raw = window.SNAPSHOT; }
+  if (!raw){ $("#srcText").textContent = "Couldn't load"; $("#msg").innerHTML = `<div class="banner err">Sleeper didn't answer (${esc(errMsg)}). Check your connection and press Refresh.</div>`; return; }
+  RAW = raw; D = normalize(raw, live); D.baseGames = D.games;
+  try { picks = JSON.parse(store.get("picks:"+leagueId+":"+D.league.season) || "{}") || {}; } catch(e){ picks = {}; }
+  // drop picks for games that are now final
+  Object.keys(picks).forEach(k => { const g = D.games.find(x=>x.week+":"+x.mid===k); if (!g || (g.done && !g.live)) delete picks[k]; });
+  $("#lgName").textContent = `${D.league.name} · ${D.league.season}`;
+  setWeekChip();
+  if (live){ $("#srcChip").className = "chip live"; $("#srcText").textContent = "Live from Sleeper · " + new Date(D.capturedAt).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}); }
+  else { $("#srcChip").className = "chip stale"; $("#srcText").textContent = "Saved copy from " + new Date(D.capturedAt).toLocaleDateString([], {month:"short",day:"numeric"});
+    $("#msg").innerHTML = `<div class="banner">Showing a saved copy of the league because Sleeper couldn't be reached from here. Open the published site to get live numbers.</div>`; }
+  const sel = $("#focusTeam"); const saved = +store.get("focus");
+  sel.innerHTML = D.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${t.rid}">${esc(t.name)}</option>`).join("");
+  sel.value = D.byRid[saved] ? saved : (raceOddsFocusDefault());
+  const opts = sel.innerHTML; $("#swapA").innerHTML = opts; $("#swapB").innerHTML = opts;
+  const sa = +store.get("#swapA"), sb = +store.get("#swapB");
+  $("#swapA").value = D.byRid[sa] ? sa : D.meRid;
+  $("#swapB").value = D.byRid[sb] ? sb : seedTeams(recordThrough(D.lastScored), D.teams).eighth;
+  swapSel = {x:+$("#swapA").value, y:+$("#swapB").value}; applyGlobalSwap();
+  refreshAll();
+  if (!force && ["sim","path","swap","fmt"].includes(store.get("tab"))) setTab(store.get("tab"));
+}
+boot(false);
+})();
+</script>
+
+</body>
+</html>
