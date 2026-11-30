@@ -82,3 +82,14 @@ describe("draft slot odds", () => {
     expect(expectedPickValue(out[7].slotOdds, 1)).toBeLessThan(expectedPickValue(out[2].slotOdds, 1));
   });
 });
+
+describe("royal rumble lottery", () => {
+  it("is a valid lottery and entering later helps", async () => {
+    const { royalRumbleLottery } = await import("../src");
+    const odds = royalRumbleLottery(12, 3, { rumbles: 4000, seed: 1 });
+    for (const row of odds) expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 8);
+    for (let s = 0; s < 12; s++) expect(odds.reduce((a, r) => a + r[s], 0)).toBeCloseTo(1, 8);
+    // Best odds (enters last) wins the first pick more often than worst odds (enters first).
+    expect(odds[0][0]).toBeGreaterThan(odds[11][0] * 2);
+  });
+});

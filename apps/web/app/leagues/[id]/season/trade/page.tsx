@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import {
+  adpRoundForValue,
   applyTrade,
+  royalRumbleLottery,
   DEFAULT_PICK_RATE,
   evaluateTrade,
   expectedPickValue,
@@ -28,6 +30,11 @@ export const dynamic = "force-dynamic";
 const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 const signed = (n: number) => `${n >= 0 ? "+" : ""}${fmt(n)}`;
 const REPLACEMENT_SEASON_POINTS = 100;
+const lotteries = new Map<number, number[][]>();
+const rumbleLottery = (teams: number) => {
+  if (!lotteries.has(teams)) lotteries.set(teams, royalRumbleLottery(teams, 3, { rumbles: 20000, seed: "jando" }));
+  return lotteries.get(teams)!;
+};
 const expectedSlot = (o: TeamOutlook | undefined) => (o ? o.slotOdds.reduce((s, p, i) => s + p * (i + 1), 0) : 0);
 const list = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? v.split(",") : []).filter(Boolean);
 
@@ -206,6 +213,7 @@ export default async function TradePage({
     sims: 3000,
     seed: `${league.id}|${week}`,
     draftOrder: "loser-bracket" as const,
+    lottery: rumbleLottery(rosters.length),
   };
   const trade = { teamA: String(myRoster.roster_id), teamB: String(partner.roster_id), aGives: give, bGives: get };
   const evaluation = give.length + get.length + pgive.length + pget.length > 0 ? evaluateTrade(teams, trade, simOptions) : null;
@@ -248,7 +256,8 @@ export default async function TradePage({
     if (!team || !o) return best;
     for (const p of team.players) {
       if (keptThisYear.has(p.id)) continue;
-      const round = draftedRound.get(p.id) ?? draftRounds;
+      // Drafted: the round he went in. Undrafted: his ADP round next year + 2.
+      const round = draftedRound.get(p.id) ?? Math.min(draftRounds, adpRoundForValue(nextSeasonValue(p.id), draftRounds) + 2);
       const value = keeperSurplus(nextSeasonValue(p.id), expectedPickValue(o.slotOdds, round, keepers));
       if (value > best.value) best = { value, id: p.id, round };
     }
@@ -343,9 +352,12 @@ export default async function TradePage({
         it doesn&apos;t account for who they&apos;d have to drop. Pick values are what a player taken in that round has scored above a
         late-round replacement the next season (2018-2025 drafts, half PPR), shifted for your league&apos;s {keepers} keeper
         {keepers === 1 ? "" : "s"} per team, and averaged over where that team is likely to pick: the simulation plays out the loser
-        bracket too (loser of the last-place game picks last, its winner first, then worst finish to best, champion 11th), snake
+        bracket too (loser of the last-place game gets the worst odds, its winner the best, then worst finish to best, champion 11th), snake
         order. Keeper value is a player&apos;s projected next-season points above replacement minus the pick he&apos;d cost (the round he was
-        drafted in this year; undrafted players cost the last round), for the best keeper on each team. Numbers next to picks are their
+        drafted in this year; undrafted players cost their expected ADP round plus 2), for the best keeper on each team. Draft order
+        odds come from your Royal Rumble: worst odds enters first, best odds last, plus 3 random wrestlers at random spots. That&apos;s
+        modeled as equal wrestlers with random eliminations, winner picks first, so entering last gives about a 35% shot at the 1st
+        pick and entering first about 0.4%. Numbers next to picks are their
         value. &quot;Going rate&quot;
         converts picks to this-season points at {DEFAULT_PICK_RATE} pick points per starter point, which is what deadline deals in your league
         (2025 and 2026, weeks 10 to 12) averaged.

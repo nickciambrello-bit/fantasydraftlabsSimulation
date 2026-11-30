@@ -10,6 +10,7 @@
 
 import { playerWeekScores, type WeeklyPlayer } from "./matchup";
 import { bestProjectedLineup } from "./matchup";
+import { createRng } from "../rng";
 import type { PlayerRef } from "./waivers";
 
 export type LeagueTeam = {
@@ -44,6 +45,12 @@ export type RestOfSeasonOptions = {
    * else from worst finish to best, with the champion 11th of 12.
    */
   draftOrder?: "reverse" | "loser-bracket";
+  /**
+   * Optional lottery on top of the order: lottery[r][s] = chance the team
+   * with the r-th best odds (0 = best) ends up with draft slot s (0 = first).
+   * See royalRumbleLottery.
+   */
+  lottery?: number[][];
 };
 
 export type TeamOutlook = {
@@ -171,7 +178,14 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
     } else {
       draft = [...nonPlayoff, ...out];
     }
-    draft.forEach((team, slot) => (slotCounts[team][slot] += 1));
+    if (options.lottery) {
+      draft.forEach((team, rank) => {
+        const row = options.lottery![rank];
+        if (row) for (let slot = 0; slot < n; slot++) slotCounts[team][slot] += row[slot] ?? 0;
+      });
+    } else {
+      draft.forEach((team, slot) => (slotCounts[team][slot] += 1));
+    }
   }
 
   return teams.map((t, i) => {
@@ -274,3 +288,50 @@ export function keeperSurplus(nextSeasonValue: number, costRoundPickValue: numbe
  * pooled 1.23.
  */
 export const DEFAULT_PICK_RATE = 1.25;
+
+/**
+ * The JandO draft lottery: a simulated Royal Rumble with the league's teams
+ * plus `randoms` computer wrestlers. The team with the worst odds enters first
+ * and the best odds enters last; the random wrestlers take random entry spots.
+ * Model (an assumption, since the game's sim is a black box): all wrestlers
+ * are equally strong, one wrestler enters per interval, after each entry an
+ * elimination happens with probability `pace` (a uniformly random wrestler in
+ * the ring), and once everyone is in, eliminations continue until one is
+ * left. The winner picks first, the last one eliminated second, and so on,
+ * counting league teams only. Returns lottery[r][s] for rank r (0 = best odds).
+ */
+export function royalRumbleLottery(teams = 12, randoms = 3, options: { rumbles?: number; pace?: number; seed?: number | string } = {}): number[][] {
+  const rumbles = options.rumbles ?? 20000;
+  const pace = options.pace ?? 0.85;
+  const rng = createRng(options.seed ?? "rumble");
+  const total = teams + randoms;
+  const counts = Array.from({ length: teams }, () => new Float64Array(teams));
+  for (let k = 0; k < rumbles; k++) {
+    // Entry order: league teams from worst odds (rank teams-1) to best (rank 0); randoms slotted in at random.
+    const entrants: number[] = [];
+    for (let r = teams - 1; r >= 0; r--) entrants.push(r);
+    for (let x = 0; x < randoms; x++) entrants.splice(Math.floor(rng.next() * (entrants.length + 1)), 0, -1 - x);
+    const ring: number[] = [];
+    const eliminated: number[] = [];
+    const eliminate = () => {
+      const i = Math.floor(rng.next() * ring.length);
+      eliminated.push(ring[i]);
+      ring.splice(i, 1);
+    };
+    for (let e = 0; e < total; e++) {
+      ring.push(entrants[e]);
+      if (ring.length > 1 && rng.next() < pace) eliminate();
+    }
+    while (ring.length > 1) eliminate();
+    // Finish order, winner first; keep league teams only.
+    const finish = [...ring, ...eliminated.reverse()].filter((w) => w >= 0);
+    finish.forEach((rank, slot) => (counts[rank][slot] += 1));
+  }
+  return counts.map((row) => Array.from(row, (c) => c / rumbles));
+}
+
+/** Rough ADP round for a player worth `value` next season (inverse of pickValue, no keeper shift). */
+export function adpRoundForValue(value: number, rounds: number): number {
+  if (value <= 0) return rounds;
+  return Math.min(rounds, Math.max(1, Math.round(1 + Math.log(120 / value) / 0.17)));
+}
