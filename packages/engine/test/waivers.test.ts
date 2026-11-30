@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFaabModel, pickupValue, rankPickups, type WeekRoster } from "../src";
+import { faabBidAdvice, type FaabClaim, pickupValue, rankPickups, type WeekRoster } from "../src";
 
 const SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "BN", "BN"];
 const roster = [
@@ -38,17 +38,41 @@ describe("pickup value", () => {
   });
 });
 
-describe("FAAB model", () => {
-  it("ranges come from the league's own winning bids by tier", () => {
-    const claims = [];
-    for (let week = 5; week <= 10; week++) {
-      for (const [bid] of [[30], [12], [8], [2], [0]]) claims.push({ season: 2025, week, bid, budget: 100 });
-    }
-    const model = buildFaabModel(claims);
-    const top = model.range(7, 1)!;
-    expect(top.typical).toBeCloseTo(0.3, 5);
-    const rest = model.range(7, 6)!;
-    expect(rest.high).toBeLessThanOrEqual(0.02);
-    expect(model.range(12, 1)!.basis).toContain("all weeks");
+describe("FAAB bid advice", () => {
+  const claim = (over: Partial<FaabClaim>): FaabClaim => ({
+    season: 2026, week: 10, playerId: "x", position: "RB", posRank: 30, bid: 10, budget: 100, won: true, ...over,
+  });
+
+  it("bids rise with the chance of winning and match comparable winners", () => {
+    const claims = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map((bid, i) => claim({ bid, playerId: `p${i}` }));
+    const advice = faabBidAdvice(claims, { season: 2026, week: 11, position: "RB", posRank: 30 }, { budget: 100 });
+    const [b50, b75, b90] = advice.bids.map((b) => b.dollars);
+    expect(b50).toBe(26);
+    expect(b75).toBeGreaterThan(b50);
+    expect(b90).toBeGreaterThan(b75);
+    expect(advice.winChance(26)).toBeCloseTo(0.5, 5);
+  });
+
+  it("weights position, quality and recency", () => {
+    const claims = [
+      claim({ bid: 40, position: "RB", posRank: 12 }),
+      claim({ bid: 2, position: "WR", posRank: 12 }),
+      claim({ bid: 2, position: "RB", posRank: 70 }),
+      claim({ bid: 2, position: "RB", posRank: 12, season: 2024 }),
+    ];
+    const advice = faabBidAdvice(claims, { season: 2026, week: 10, position: "RB", posRank: 12 }, { budget: 100 });
+    expect(advice.comparables[0].bid).toBe(40);
+    expect(advice.bids[0].dollars).toBe(41);
+    // Losing bids don't set the price.
+    const withLoser = faabBidAdvice([...claims, claim({ bid: 90, won: false })], { season: 2026, week: 10, position: "RB", posRank: 12 }, { budget: 100 });
+    expect(withLoser.bids).toEqual(advice.bids);
+  });
+
+  it("never asks for more than beats every other team's remaining budget", () => {
+    const claims = [claim({ bid: 60 }), claim({ bid: 70 })];
+    const advice = faabBidAdvice(claims, { season: 2026, week: 10, position: "RB", posRank: 30 }, { budget: 100, richestOpponentLeft: 20 });
+    expect(advice.guaranteed).toBe(21);
+    expect(advice.bids.every((b) => b.dollars <= 21)).toBe(true);
+    expect(advice.winChance(21)).toBe(1);
   });
 });

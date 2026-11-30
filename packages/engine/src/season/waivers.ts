@@ -5,10 +5,11 @@
 // without. A free agent who never cracks your lineup is worth ~0 to you no
 // matter how good he is; one who fills a hole every week is worth a lot.
 //
-// Bid range: from your league's own completed FAAB claims. Claims are grouped
-// by how they ranked among that week's winning bids (the week's top claim,
-// the next two, the rest) and by part of the season, and the 25th-75th
-// percentile of winning bids in the matching group becomes the range.
+// Bids: from your league's own winning FAAB claims, this season and past ones.
+// Each past claim is weighted by how much it resembles the target (same
+// position, similar projected rank, close in time, this season counting most),
+// and the bid for a given chance of winning is a weighted quantile of what
+// winners paid.
 
 import { bestProjectedLineup, type WeeklyPlayer } from "./matchup";
 
@@ -108,80 +109,108 @@ export function rankPickups(
 // ---------------------------------------------------------------- FAAB
 
 export type FaabClaim = {
-  season: string | number;
+  season: number;
   week: number;
-  /** Winning bid in dollars. */
+  playerId: string;
+  name?: string;
+  position: string;
+  /** Player's projected rank at his position the week of the claim (1 = best); null if unknown. */
+  posRank: number | null;
+  /** Bid in dollars. */
   bid: number;
   /** The league's FAAB budget that season. */
   budget: number;
+  /** True for the winning claim; false for bids that lost. */
+  won: boolean;
 };
 
-export type SeasonPhase = "early" | "mid" | "late";
-export type ClaimTier = "top" | "next" | "rest";
+export type FaabTarget = { season: number; week: number; position: string; posRank: number | null };
 
-export function seasonPhase(week: number): SeasonPhase {
-  return week <= 4 ? "early" : week <= 10 ? "mid" : "late";
+export type FaabWeights = {
+  /** Weight multiplier per season back (this season 1, last season this, ...). */
+  seasonDecay: number;
+  /** Weeks apart at which a claim's weight falls to 1/e. */
+  weekScale: number;
+  /** Weight of a claim at a different position. */
+  otherPosition: number;
+  /** Spread of the quality match, in log position rank. */
+  qualityBandwidth: number;
+};
+
+export const DEFAULT_FAAB_WEIGHTS: FaabWeights = { seasonDecay: 0.5, weekScale: 4, otherPosition: 0.15, qualityBandwidth: 0.6 };
+
+const UNRANKED = 80;
+
+/** How much a past winning claim tells us about this target: same position, similar quality, recent. */
+export function claimWeight(claim: FaabClaim, target: FaabTarget, w: FaabWeights = DEFAULT_FAAB_WEIGHTS): number {
+  const seasonsAgo = Math.max(0, target.season - claim.season);
+  const time = Math.pow(w.seasonDecay, seasonsAgo) * Math.exp(-Math.abs(target.week - claim.week) / w.weekScale);
+  const position = claim.position === target.position ? 1 : w.otherPosition;
+  const d = (Math.log(claim.posRank ?? UNRANKED) - Math.log(target.posRank ?? UNRANKED)) / w.qualityBandwidth;
+  return time * position * Math.exp(-0.5 * d * d);
 }
 
-export function tierForRank(rank: number): ClaimTier {
-  return rank === 1 ? "top" : rank <= 3 ? "next" : "rest";
-}
-
-export type BidRange = {
-  /** Fractions of the season's budget. */
-  low: number;
-  typical: number;
-  high: number;
-  /** How many past winning bids this range comes from. */
-  sample: number;
-  /** Which group of claims the range came from. */
-  basis: string;
+export type BidAdvice = {
+  /** Dollars to bid for each chance of winning the claim. */
+  bids: { confidence: number; dollars: number }[];
+  /** One dollar more than any other team has left: wins for sure (barring ties). */
+  guaranteed: number | null;
+  /** How many past claims the estimate effectively rests on. */
+  effectiveSample: number;
+  /** Past winning claims that count most, highest weight first. */
+  comparables: (FaabClaim & { weight: number })[];
+  /** Chance a given bid wins, from the same weighted claims. */
+  winChance: (dollars: number) => number;
 };
 
 /**
- * Builds the bid model from completed winning claims. Within each week, the
- * highest winning bid is that week's "top" claim, the next two are "next",
- * and the rest are "rest". $0 claims count: they're real outcomes.
+ * Bid advice for one target. The price you have to beat is what the winner of
+ * a comparable claim paid, so the chance a bid of $b wins is the weighted share
+ * of comparable winning bids below b (as a share of budget). Bids for 50/75/90%
+ * are the weighted quantiles plus $1 to beat the tie, capped at the guaranteed
+ * bid when other teams' remaining money is known.
  */
-export function buildFaabModel(claims: FaabClaim[]) {
-  const groups = new Map<string, number[]>();
-  const byWeek = new Map<string, FaabClaim[]>();
-  for (const c of claims) {
-    if (!(c.budget > 0)) continue;
-    const key = `${c.season}|${c.week}`;
-    if (!byWeek.has(key)) byWeek.set(key, []);
-    byWeek.get(key)!.push(c);
-  }
-  for (const weekClaims of byWeek.values()) {
-    weekClaims.sort((a, b) => b.bid - a.bid);
-    weekClaims.forEach((c, i) => {
-      const share = c.bid / c.budget;
-      for (const key of [`${seasonPhase(c.week)}|${tierForRank(i + 1)}`, `all|${tierForRank(i + 1)}`]) {
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key)!.push(share);
-      }
-    });
-  }
-  for (const list of groups.values()) list.sort((a, b) => a - b);
+export function faabBidAdvice(
+  claims: FaabClaim[],
+  target: FaabTarget,
+  options: { budget: number; richestOpponentLeft?: number; confidences?: number[]; weights?: FaabWeights }
+): BidAdvice {
+  const winners = claims
+    .filter((c) => c.won && c.budget > 0)
+    .map((c) => ({ ...c, weight: claimWeight(c, target, options.weights), share: c.bid / c.budget }))
+    .filter((c) => c.weight > 1e-6)
+    .sort((a, b) => a.share - b.share);
+  const total = winners.reduce((s, c) => s + c.weight, 0);
+  const sumSq = winners.reduce((s, c) => s + c.weight * c.weight, 0);
+  const guaranteed = options.richestOpponentLeft !== undefined ? options.richestOpponentLeft + 1 : null;
+  const cap = (d: number) => (guaranteed !== null ? Math.min(d, guaranteed) : d);
+
+  const quantile = (p: number) => {
+    let acc = 0;
+    for (const c of winners) {
+      acc += c.weight;
+      if (acc >= p * total - 1e-12) return c.share;
+    }
+    return winners.length ? winners[winners.length - 1].share : 0;
+  };
+  const winChance = (dollars: number) => {
+    if (guaranteed !== null && dollars >= guaranteed) return 1;
+    if (total === 0) return 0;
+    const share = dollars / options.budget;
+    // Strictly below wins; a tie counts half.
+    let below = 0;
+    for (const c of winners) below += c.share < share - 1e-9 ? c.weight : Math.abs(c.share - share) <= 1e-9 ? c.weight / 2 : 0;
+    return below / total;
+  };
 
   return {
-    claimCount: claims.length,
-    /** Bid range for a pickup ranked `rank` among this week's targets. */
-    range(week: number, rank: number): BidRange | null {
-      const tier = tierForRank(rank);
-      const phase = seasonPhase(week);
-      const MIN = 8;
-      const specific = groups.get(`${phase}|${tier}`) ?? [];
-      const list = specific.length >= MIN ? specific : groups.get(`all|${tier}`) ?? [];
-      if (list.length === 0) return null;
-      const q = (p: number) => list[Math.min(list.length - 1, Math.floor(p * (list.length - 1) + 0.5))];
-      return {
-        low: q(0.25),
-        typical: q(0.5),
-        high: q(0.75),
-        sample: list.length,
-        basis: `${tier === "top" ? "each week's top claim" : tier === "next" ? "each week's 2nd-3rd claims" : "other claims"}${specific.length >= MIN ? `, ${phase} season` : ", all weeks"}`,
-      };
-    },
+    bids: total === 0 ? [] : (options.confidences ?? [0.5, 0.75, 0.9]).map((confidence) => ({
+      confidence,
+      dollars: cap(Math.round(quantile(confidence) * options.budget) + 1),
+    })),
+    guaranteed,
+    effectiveSample: sumSq > 0 ? (total * total) / sumSq : 0,
+    comparables: [...winners].sort((a, b) => b.weight - a.weight).slice(0, 5).map(({ share: _share, ...c }) => c),
+    winChance,
   };
 }

@@ -11,13 +11,8 @@ const TOOLS: { title: string; body: string; path?: string }[] = [
     path: "start-sit",
   },
   {
-    title: "Waiver recommender",
-    body: "Ranks free agents by how much each one adds to your starting lineup over the rest of the season, with the drop to make.",
-    path: "waivers",
-  },
-  {
-    title: "FAAB range",
-    body: "A bid range for each target, based on how your league has actually bid in past seasons.",
+    title: "Waivers and FAAB",
+    body: "Ranks free agents by how much each one adds to your starting lineup through the playoffs, with the drop to make and what to bid for a 50%, 75% or 90% chance to win the claim.",
     path: "waivers",
   },
   {

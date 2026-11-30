@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { buildFaabModel, rankPickups, SLOT_ELIGIBILITY, type FaabClaim, type WeekRoster } from "@fantasy-labs/engine";
+import { faabBidAdvice, rankPickups, SLOT_ELIGIBILITY, type FaabClaim, type WeekRoster } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
 import {
   buildManagerNameLookup,
@@ -13,6 +13,7 @@ import {
   fetchNflState,
   fetchTransactions,
   fetchWeekProjections,
+  positionRanks,
   projectedPoints,
   WILL_NOT_PLAY,
   type WeekProjection,
@@ -104,7 +105,9 @@ export default async function WaiversPage({
   const isFaab = settings.waiver_type === 2;
   const [weeklyProjections, claims] = await Promise.all([
     Promise.all(weekNumbers.map((w) => fetchWeekProjections(state.season, w))),
-    isFaab ? loadClaims(league.sleeper_league_id, week, settings.waiver_budget || 100) : Promise.resolve([] as FaabClaim[]),
+    isFaab
+      ? loadClaims(league.sleeper_league_id, week, settings.waiver_budget || 100, scoring).catch(() => [] as FaabClaim[])
+      : Promise.resolve([] as FaabClaim[]),
   ]);
 
   const info = new Map<string, WeekProjection>();
@@ -143,8 +146,17 @@ export default async function WaiversPage({
     .filter((r) => r.roster_id !== myRoster.roster_id)
     .map((r) => budget - (r.settings.waiver_budget_used ?? 0));
   const richest = othersLeft.length ? Math.max(...othersLeft) : 0;
-  const model = buildFaabModel(claims);
-  const dollars = (share: number) => Math.min(myLeft, Math.round(share * budget));
+  const season = Number(state.season);
+  const ranksNow = positionRanks(weeklyProjections[0], scoring);
+  const ranksNext = weeklyProjections[1] ? positionRanks(weeklyProjections[1], scoring) : new Map<string, number>();
+  const bidFor = (id: string) =>
+    faabBidAdvice(
+      claims,
+      { season, week, position: info.get(id)?.position ?? "?", posRank: ranksNow.get(id) ?? ranksNext.get(id) ?? null },
+      { budget, richestOpponentLeft: richest }
+    );
+  const winners = claims.filter((c) => c.won);
+  const thisSeason = winners.filter((c) => c.season === season).length;
   const label = (id: string) => {
     const p = info.get(id);
     return p ? `${p.name}` : id;
@@ -164,7 +176,10 @@ export default async function WaiversPage({
           <p className="mt-2">
             FAAB left: <b>${myLeft}</b> of ${budget}. Most any other team has left: ${richest}
             {myLeft > richest && " (you can outbid everyone)"}.
-            {model.claimCount > 0 && ` Bid ranges come from ${model.claimCount} winning claims in your league.`}
+            {winners.length > 0
+              ? ` Bids come from ${winners.length} winning claims in your league (${thisSeason} this season), weighted toward the same position, similar quality and recent weeks.`
+              : " No past claims found in your league yet, so there are no bid suggestions."}
+            {myLeft === 0 && " You're out of FAAB, so these show what it would take."}
           </p>
         ) : (
           <p className="mt-2">This league doesn&apos;t use FAAB, so there are no bid ranges.</p>
@@ -177,7 +192,7 @@ export default async function WaiversPage({
         <ol className="space-y-3">
           {pickups.map((p, i) => {
             const info2 = info.get(p.player.id);
-            const range = isFaab ? model.range(week, i + 1) : null;
+            const advice = isFaab ? bidFor(p.player.id) : null;
             return (
               <li key={p.player.id} className="rounded-lg border border-white/10 bg-white/5 p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -194,11 +209,27 @@ export default async function WaiversPage({
                   Starts for you in {p.weeksStarting} of {weekNumbers.length} weeks
                   {p.drop ? `. Drop ${label(p.drop.player.id)} (costs ${fmt(p.drop.pointsLost)} pts)` : ""}.
                 </p>
-                {range && myLeft > 0 && (
-                  <p className="mt-1 text-sm text-white/80">
-                    Bid ${dollars(range.low)} to ${dollars(range.high)} (typical ${dollars(range.typical)})
-                    <span className="text-white/40"> · from {range.sample} past {range.basis}</span>
-                  </p>
+                {advice && advice.bids.length > 0 && (
+                  <div className="mt-2 text-sm">
+                    <div className="flex flex-wrap gap-2">
+                      {advice.bids.map((b) => (
+                        <span key={b.confidence} className="rounded-md bg-white/10 px-2 py-1">
+                          {Math.round(b.confidence * 100)}% to win: <b>${b.dollars}</b>
+                        </span>
+                      ))}
+                      {advice.guaranteed !== null && (
+                        <span className="rounded-md bg-emerald-500/15 px-2 py-1 text-emerald-200">Sure win: ${advice.guaranteed}</span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-white/40">
+                      {advice.effectiveSample < 4 ? "Few similar claims, so treat this as rough. " : ""}
+                      Most similar past wins:{" "}
+                      {advice.comparables
+                        .slice(0, 3)
+                        .map((c) => `${c.name ?? "?"} (${c.position}${c.posRank ? ` #${c.posRank}` : ""}, $${c.bid}, wk ${c.week} ${c.season})`)
+                        .join(", ")}
+                    </p>
+                  </div>
                 )}
               </li>
             );
@@ -208,34 +239,71 @@ export default async function WaiversPage({
 
       <p className="mt-6 text-xs text-white/40">
         Projections: Sleeper, week by week, rescored with your league&apos;s settings. Players listed Out, IR or suspended count as 0 that
-        week. Bid ranges are the middle half of winning bids in your league for a claim of that rank (the week&apos;s top target, the next two,
-        or the rest), capped at what you have left.
+        week. Bids: what winners in your league paid for comparable players. Each past win counts more if it was the same position, a
+        player projected at a similar rank, and close in time (this season counts double last season). &quot;X% to win&quot; means X% of
+        those comparable wins went for less. &quot;Sure win&quot; is $1 more than any other team has left.
       </p>
     </main>
   );
 }
 
-// Completed FAAB claims from this season and up to two before it.
-async function loadClaims(leagueId: string, currentWeek: number, currentBudget: number): Promise<FaabClaim[]> {
+// Waiver claims (won and lost) from this season and up to two before it, with
+// each player's position and projected position rank the week of the claim.
+async function loadClaims(
+  leagueId: string,
+  currentWeek: number,
+  currentBudget: number,
+  scoring: Record<string, number>
+): Promise<FaabClaim[]> {
   const chain = await fetchLeagueSeasonChain(leagueId, 3).catch(() => []);
-  const claims: FaabClaim[] = [];
-  await Promise.all(
-    chain.map(async (season, index) => {
+  const perSeason = await Promise.all(
+    chain.map(async (s, index) => {
       const past = index > 0;
       const budget = past
-        ? ((await fetchSleeperLeague(season.league_id).catch(() => null))?.settings?.waiver_budget ?? currentBudget)
+        ? ((await fetchSleeperLeague(s.league_id).catch(() => null))?.settings?.waiver_budget ?? currentBudget)
         : currentBudget;
       const lastWeek = past ? 18 : currentWeek;
       const weeks = await Promise.all(
-        Array.from({ length: lastWeek }, (_, i) => fetchTransactions(season.league_id, i + 1, past))
+        Array.from({ length: lastWeek }, (_, i) => fetchTransactions(s.league_id, i + 1, past).catch(() => []))
       );
-      weeks.forEach((txs, i) => {
+      const claimWeeks = weeks.map((txs, i) => ({
+        week: i + 1,
+        txs: txs.filter((t) => t.type === "waiver" && (t.status === "complete" || t.status === "failed") && t.adds),
+      }));
+      // Projections for each claim week and the week after (for players on bye).
+      const needed = new Set<number>();
+      for (const w of claimWeeks) if (w.txs.length) needed.add(w.week).add(w.week + 1);
+      const projections = new Map<number, Map<string, WeekProjection>>();
+      await Promise.all(
+        [...needed].map(async (w) => {
+          const map = await fetchWeekProjections(s.season, w, past || w < currentWeek).catch(() => null);
+          if (map) projections.set(w, map);
+        })
+      );
+      const ranks = new Map<number, Map<string, number>>();
+      for (const [w, map] of projections) ranks.set(w, positionRanks(map, scoring));
+
+      const claims: FaabClaim[] = [];
+      for (const { week, txs } of claimWeeks) {
         for (const t of txs) {
-          if (t.type !== "waiver" || t.status !== "complete" || !t.adds) continue;
-          claims.push({ season: season.season, week: i + 1, bid: t.settings?.waiver_bid ?? 0, budget });
+          for (const playerId of Object.keys(t.adds ?? {})) {
+            const p = projections.get(week)?.get(playerId) ?? projections.get(week + 1)?.get(playerId);
+            claims.push({
+              season: Number(s.season),
+              week,
+              playerId,
+              name: p?.name,
+              position: p?.position ?? "?",
+              posRank: ranks.get(week)?.get(playerId) ?? ranks.get(week + 1)?.get(playerId) ?? null,
+              bid: t.settings?.waiver_bid ?? 0,
+              budget,
+              won: t.status === "complete",
+            });
+          }
         }
-      });
+      }
+      return claims;
     })
   );
-  return claims;
+  return perSeason.flat();
 }
