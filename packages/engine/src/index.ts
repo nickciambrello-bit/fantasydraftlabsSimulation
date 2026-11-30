@@ -8,3 +8,4 @@ export * from "./projections/outlook";
 export * from "./season/simulateSeason";
 export * from "./season/matchup";
 export * from "./season/waivers";
+export * from "./season/trade";

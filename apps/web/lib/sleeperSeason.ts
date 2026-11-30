@@ -130,3 +130,12 @@ export function positionRanks(projections: Map<string, WeekProjection>, scoring:
   }
   return ranks;
 }
+
+export type TradedPick = { season: string; round: number; roster_id: number; owner_id: number; previous_owner_id: number };
+
+/** Every draft pick that has changed hands (current owner in owner_id; roster_id is the original team). */
+export async function fetchTradedPicks(leagueId: string): Promise<TradedPick[]> {
+  const res = await fetch(`https://api.sleeper.app/v1/league/${leagueId}/traded_picks`, { cache: "no-store" });
+  if (!res.ok) return [];
+  return res.json();
+}
