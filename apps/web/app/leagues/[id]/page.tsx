@@ -79,19 +79,52 @@ export default async function LeagueDetailPage({
   const plansDone = (draftPlansCount ?? 0) > 0;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10">
-      <Link href="/dashboard" className="text-sm text-white/50 hover:underline">
-        &larr; Back to dashboard
-      </Link>
+    <main className="mx-auto max-w-4xl px-4 py-10">
+      <div className="mb-8">
+        <p className="eyebrow">Draft hub</p>
+        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{league.name}</h1>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs text-white/60">
+          {[
+            `Season ${league.season}`,
+            `${sleeperLeague.total_rosters} teams`,
+            scoringType,
+            latestDraft?.type ? `${latestDraft.type[0].toUpperCase()}${latestDraft.type.slice(1)} draft` : null,
+            keeperLeague ? "Keeper league" : null,
+          ]
+            .filter(Boolean)
+            .map((chip) => (
+              <span key={chip} className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1">
+                {chip}
+              </span>
+            ))}
+        </div>
+      </div>
 
-      <h1 className="mb-1 mt-3 text-xl font-semibold">{league.name}</h1>
-      <p className="mb-8 text-sm text-white/60">Season {league.season}</p>
+      <div className="mb-10 grid gap-3 sm:grid-cols-3">
+        {[
+          { title: "Mock draft", body: "Your exact draft, with a pick recommendation every pick.", href: `/leagues/${league.id}/mock-draft` },
+          { title: "Draft plan", body: "Pick-by-pick plan from hundreds of simulated drafts.", href: `/leagues/${league.id}/simulate` },
+          ...(keeperLeague ? [{ title: "Keeper rankings", body: "Every team's best keeper, priced against its pick.", href: `/leagues/${league.id}/keepers/value` }] : [
+            { title: "Season tools", body: "Start/sit, waivers + FAAB and trades.", href: `/leagues/${league.id}/season` },
+          ]),
+        ].map((q) => (
+          <Link key={q.title} href={q.href} className="group rounded-xl border border-emerald-400/40 bg-white/5 p-4">
+            <p className="font-display font-semibold">
+              {q.title} <span className="text-emerald-300 transition group-hover:translate-x-0.5">&rarr;</span>
+            </p>
+            <p className="mt-1 text-xs text-white/55">{q.body}</p>
+          </Link>
+        ))}
+      </div>
+
+      <p className="mb-3 text-sm font-medium text-white/45">Set up and tools</p>
 
       {/* Step 1: Settings + keeper rule */}
       <section className="mb-4 rounded-xl border border-white/10 bg-white/5 p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-white/50">
-            1. League settings
+          <h2 className="flex items-center gap-3 font-display text-base font-semibold">
+            <StepNumber n={1} done={settingsConfirmed} />
+            League settings
           </h2>
           <StepBadge done={settingsConfirmed} doneLabel="Confirmed" pendingLabel="Review below" />
         </div>
@@ -268,6 +301,18 @@ function StepBadge({
   );
 }
 
+function StepNumber({ n, done }: { n: number; done: boolean }) {
+  return (
+    <span
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+        done ? "bg-gradient-to-br from-emerald-400 to-cyan-400 text-black" : "border border-white/15 text-white/60"
+      }`}
+    >
+      {done ? "✓" : n}
+    </span>
+  );
+}
+
 function StepCard({
   step,
   title,
@@ -291,25 +336,20 @@ function StepCard({
 }) {
   return (
     <section className="mb-4 rounded-xl border border-white/10 bg-white/5 p-6">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-white/50">
-          {step}. {title}
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-3 font-display text-base font-semibold">
+          <StepNumber n={step} done={done} />
+          {title}
         </h2>
         <StepBadge done={done} doneLabel={doneLabel} pendingLabel={pendingLabel} />
       </div>
-      <p className="mb-4 text-sm text-white/60">{description}</p>
-      <div className="flex flex-wrap gap-3">
-        <Link
-          href={href}
-          className="inline-block rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400"
-        >
+      <p className="mb-4 pl-10 text-sm text-white/55">{description}</p>
+      <div className="flex flex-wrap gap-3 pl-10">
+        <Link href={href} className="btn-primary">
           {cta} &rarr;
         </Link>
         {extraLink && (
-          <Link
-            href={extraLink.href}
-            className="inline-block rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm hover:border-white/30"
-          >
+          <Link href={extraLink.href} className="btn-secondary">
             {extraLink.label} &rarr;
           </Link>
         )}

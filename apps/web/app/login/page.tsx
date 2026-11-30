@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -14,6 +16,10 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("mode") === "signUp") setMode("signUp");
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,11 +57,16 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-xl border border-white/10 bg-white/5 p-8">
-        <h1 className="mb-1 text-2xl font-semibold">Fantasy Draft Labs</h1>
-        <p className="mb-6 text-sm text-white/60">
-          Know what&apos;s likely to happen before you draft.
+    <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
+      <Link href="/" className="mb-8">
+        <Logo />
+      </Link>
+      <div className="relative w-full max-w-sm">
+        <div className="absolute -inset-4 rounded-[1.75rem] bg-gradient-to-br from-emerald-400/15 via-cyan-400/10 to-transparent blur-2xl" />
+      <div className="relative w-full rounded-xl border border-white/10 bg-white/5 p-8">
+        <h1 className="mb-1 font-display text-2xl font-semibold">{mode === "signIn" ? "Welcome back" : "Create your account"}</h1>
+        <p className="mb-6 text-sm text-white/55">
+          {mode === "signIn" ? "Sign in to your leagues." : "Free. Connect your Sleeper league in the next step."}
         </p>
 
         <div className="mb-6 flex rounded-lg bg-white/5 p-1 text-sm">
@@ -120,6 +131,8 @@ export default function LoginPage() {
           </button>
         </form>
       </div>
+      </div>
+      <p className="mt-6 text-xs text-white/35">Simulation-powered fantasy football for Sleeper leagues.</p>
     </main>
   );
 }

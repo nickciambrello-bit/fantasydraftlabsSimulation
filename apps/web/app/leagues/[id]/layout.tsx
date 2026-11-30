@@ -1,17 +1,17 @@
+import AppHeader from "@/components/app-header";
+import { createClient } from "@/lib/supabase/server";
 import SectionNav from "./section-nav";
 
 // Every league page sits under one of three sections: Draft (pre-draft
 // tools), Season (in-season decisions) and Playoffs (the playoff race).
-export default function LeagueLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: { id: string };
-}) {
+export default async function LeagueLayout({ children, params }: { children: React.ReactNode; params: { id: string } }) {
+  const supabase = createClient();
+  const { data: league } = await supabase.from("leagues").select("name, season").eq("id", params.id).single();
   return (
     <>
-      <SectionNav leagueId={params.id} />
+      <AppHeader>
+        <SectionNav leagueId={params.id} leagueName={league?.name ?? null} season={league?.season ?? null} />
+      </AppHeader>
       {children}
     </>
   );
