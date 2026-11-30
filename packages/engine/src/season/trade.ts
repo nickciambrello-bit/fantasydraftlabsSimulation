@@ -181,3 +181,27 @@ export function evaluateTrade(teams: LeagueTeam[], trade: Trade, options: RestOf
     league,
   };
 }
+
+// ---------------------------------------------------------------- draft picks
+
+/**
+ * What a draft pick is worth next season: the half-PPR points above
+ * replacement that a player taken in that round has scored, 2018-2025 (from
+ * the analog library: real players by ADP vs. a late-round replacement).
+ * The raw round averages are noisy, so they're smoothed with an exponential
+ * fit (116, 98, 76, 64, 54, 51, 39, 34, 24, ... raw for rounds 1-9). Keepers
+ * come off the board first, so with K keepers per team a round-r pick gets
+ * roughly the player a round r+K pick would in a non-keeper draft.
+ */
+export function pickValue(round: number, keepersPerTeam = 0): number {
+  return 120 * Math.exp(-0.17 * (round - 1 + keepersPerTeam));
+}
+
+/**
+ * The going rate in the JandO league: next-season pick value given up per
+ * point of this-season starter value gained, from its 2025 and 2026 deadline
+ * trades (weeks 10-12; picks valued with pickValue, players by points above
+ * replacement per game for the rest of the season). Ten trades, median 1.45,
+ * pooled 1.23.
+ */
+export const DEFAULT_PICK_RATE = 1.25;

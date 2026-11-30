@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { evaluateTrade, type LeagueTeam, type SimWeek, type TeamOutlook } from "@fantasy-labs/engine";
+import { DEFAULT_PICK_RATE, evaluateTrade, pickValue, type LeagueTeam, type SimWeek, type TeamOutlook } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
 import { buildManagerNameLookup, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
   fetchMatchups,
   fetchNflState,
+  fetchTradedPicks,
   fetchWeekProjections,
   projectedPoints,
   WILL_NOT_PLAY,
@@ -23,7 +24,7 @@ export default async function TradePage({
   searchParams,
 }: {
   params: { id: string };
-  searchParams: { team?: string; with?: string; give?: string | string[]; get?: string | string[] };
+  searchParams: { team?: string; with?: string; give?: string | string[]; get?: string | string[]; pgive?: string | string[]; pget?: string | string[] };
 }) {
   const supabase = createClient();
   const {
@@ -116,10 +117,29 @@ export default async function TradePage({
   const playoffNumbers = Array.from({ length: rounds }, (_, i) => playoffStart + i).filter((w) => w >= week);
   const allNumbers = [...regularNumbers, ...playoffNumbers];
 
-  const [projectionMaps, matchupLists] = await Promise.all([
+  const [projectionMaps, matchupLists, tradedPicks] = await Promise.all([
     Promise.all(allNumbers.map((w) => fetchWeekProjections(state.season, w))),
     Promise.all(regularNumbers.map((w) => fetchMatchups(league.sleeper_league_id, w))),
+    fetchTradedPicks(league.sleeper_league_id),
   ]);
+
+  // Next season's draft picks: every team's own rounds, moved where they've been traded.
+  const draftSeason = Number(state.season) + 1;
+  const keepers = settings.max_keepers ?? 0;
+  const draftRounds = Math.min(20, slots.filter((s) => s !== "IR" && s !== "TAXI").length);
+  const pickOwner = new Map<string, number>();
+  for (const r of rosters) for (let round = 1; round <= draftRounds; round++) pickOwner.set(`${round}-${r.roster_id}`, r.roster_id);
+  for (const t of tradedPicks) if (Number(t.season) === draftSeason && t.round <= draftRounds) pickOwner.set(`${t.round}-${t.roster_id}`, t.owner_id);
+  const picksOf = (rosterId: number) =>
+    [...pickOwner.entries()]
+      .filter(([, owner]) => owner === rosterId)
+      .map(([id]) => ({ id, round: Number(id.split("-")[0]), from: Number(id.split("-")[1]) }))
+      .sort((a, b) => a.round - b.round || a.from - b.from);
+  const pickLabel = (id: string) => {
+    const [round, from] = id.split("-").map(Number);
+    return `${draftSeason} round ${round}${pickOwner.get(id) === from ? "" : ` (${teamName(from)}'s)`}`;
+  };
+  const pickValueOf = (id: string) => pickValue(Number(id.split("-")[0]), keepers);
   const info = new Map<string, WeekProjection>();
   for (const map of projectionMaps) for (const [id, p] of map) if (!info.has(id)) info.set(id, p);
   const toWeek = (w: number, i: number, matchups: [string, string][]): SimWeek => ({
@@ -162,9 +182,17 @@ export default async function TradePage({
   const theirIds = sortByValue(teams.find((t) => t.id === String(partner.roster_id))!.players.map((p) => p.id));
   const give = list(searchParams.give).filter((id) => myIds.includes(id));
   const get = list(searchParams.get).filter((id) => theirIds.includes(id));
+  const myPicks = picksOf(myRoster.roster_id);
+  const theirPicks = picksOf(partner.roster_id);
+  const pgive = list(searchParams.pgive).filter((id) => myPicks.some((p) => p.id === id));
+  const pget = list(searchParams.pget).filter((id) => theirPicks.some((p) => p.id === id));
+  const pickTotal = (ids: string[]) => ids.reduce((s, id) => s + pickValueOf(id), 0);
+  const myPickValue = pickTotal(myPicks.map((p) => p.id));
+  const theirPickValue = pickTotal(theirPicks.map((p) => p.id));
+  const pickDelta = pickTotal(pget) - pickTotal(pgive);
 
   const evaluation =
-    give.length + get.length > 0
+    give.length + get.length + pgive.length + pget.length > 0
       ? evaluateTrade(
           teams,
           { teamA: String(myRoster.roster_id), teamB: String(partner.roster_id), aGives: give, bGives: get },
@@ -172,7 +200,20 @@ export default async function TradePage({
         )
       : null;
 
-  const playerBox = (title: string, name: string, ids: string[], chosen: string[]) => (
+  const pickBox = (name: string, picks: { id: string }[], chosen: string[]) => (
+    <ul className="mt-3 space-y-1 border-t border-white/10 pt-3 text-sm">
+      {picks.map((p) => (
+        <li key={p.id}>
+          <label className="flex cursor-pointer items-center gap-2">
+            <input type="checkbox" name={name} value={p.id} defaultChecked={chosen.includes(p.id)} />
+            <span className="flex-1">{pickLabel(p.id)}</span>
+            <span className="text-xs text-white/40">{fmt(pickValueOf(p.id))}</span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+  const playerBox = (title: string, name: string, ids: string[], chosen: string[], picks: React.ReactNode) => (
     <fieldset className="rounded-xl border border-white/10 bg-white/5 p-4">
       <legend className="px-1 text-sm text-white/60">{title}</legend>
       <ul className="space-y-1 text-sm">
@@ -189,6 +230,7 @@ export default async function TradePage({
           </li>
         ))}
       </ul>
+      {picks}
     </fieldset>
   );
 
@@ -205,14 +247,23 @@ export default async function TradePage({
         </p>
       )}
 
-      {evaluation && <Result evaluation={evaluation} me={teamName(myRoster.roster_id)} them={teamName(partner.roster_id)} give={give.map(label)} get={get.map(label)} />}
+      {evaluation && (
+        <Result
+          evaluation={evaluation}
+          me={teamName(myRoster.roster_id)}
+          them={teamName(partner.roster_id)}
+          give={[...give.map(label), ...pgive.map(pickLabel)]}
+          get={[...get.map(label), ...pget.map(pickLabel)]}
+          picks={{ draftSeason, myBefore: myPickValue, theirBefore: theirPickValue, delta: pickDelta }}
+        />
+      )}
 
       <form method="get" action={base} className="space-y-4">
         <input type="hidden" name="team" value={myRoster.roster_id} />
         <input type="hidden" name="with" value={partner.roster_id} />
         <div className="grid gap-4 sm:grid-cols-2">
-          {playerBox("You give", "give", myIds, give)}
-          {playerBox(`${teamName(partner.roster_id)} gives`, "get", theirIds, get)}
+          {playerBox("You give", "give", myIds, give, pickBox("pgive", myPicks, pgive))}
+          {playerBox(`${teamName(partner.roster_id)} gives`, "get", theirIds, get, pickBox("pget", theirPicks, pget))}
         </div>
         <button className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400">Evaluate trade</button>
       </form>
@@ -222,7 +273,11 @@ export default async function TradePage({
         projections in your league&apos;s scoring; Out, IR and suspended weeks count as 0). The calculator plays out the rest of the regular
         season on your real schedule and then the playoffs ({playoffTeams} teams, seeded by record then points, top seeds get byes), 3,000
         times with and without the trade. Every team starts its best projected lineup each week. If one side gets more players than it sends,
-        it doesn&apos;t account for who they&apos;d have to drop.
+        it doesn&apos;t account for who they&apos;d have to drop. Pick values are what a player taken in that round has scored above a
+        late-round replacement the next season (2018-2025 drafts, half PPR), shifted for your league&apos;s {keepers} keeper
+        {keepers === 1 ? "" : "s"} per team. Picks are listed for every round, numbers next to them are that value. &quot;Going rate&quot;
+        converts picks to this-season points at {DEFAULT_PICK_RATE} pick points per starter point, which is what deadline deals in your league
+        (2025 and 2026, weeks 10 to 12) averaged.
       </p>
     </main>
   );
@@ -234,12 +289,14 @@ function Result({
   them,
   give,
   get,
+  picks,
 }: {
   evaluation: ReturnType<typeof evaluateTrade>;
   me: string;
   them: string;
   give: string[];
   get: string[];
+  picks: { draftSeason: number; myBefore: number; theirBefore: number; delta: number };
 }) {
   const row = (label: string, pick: (o: TeamOutlook) => number, unit: string) =>
     [evaluation.a, evaluation.b].map((side) => {
@@ -251,7 +308,15 @@ function Result({
     row("Make the playoffs", (o) => o.playoffPct, "%"),
     row("Starter points, rest of season", (o) => o.starterPoints, ""),
     row("Starter points, playoff weeks", (o) => o.playoffStarterPoints, ""),
+    [
+      { label: `${picks.draftSeason} draft pick value`, before: picks.myBefore, after: picks.myBefore + picks.delta, delta: picks.delta, unit: "" },
+      { label: "", before: picks.theirBefore, after: picks.theirBefore - picks.delta, delta: -picks.delta, unit: "" },
+    ],
   ];
+  // One number per side: this season's starter points plus next year's picks at the league's going rate.
+  const nowGain = metrics[2][0].delta;
+  const overall = nowGain + picks.delta / DEFAULT_PICK_RATE;
+  const contender = evaluation.a.before.champPct >= 5;
   const myTitle = metrics[0][0];
   const verdict =
     Math.abs(myTitle.delta) < 0.5
@@ -263,6 +328,13 @@ function Result({
   return (
     <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5">
       <h2 className="text-lg font-medium">This trade {verdict}.</h2>
+      <p className="mt-1 text-sm text-white/70">
+        At your league&apos;s going rate for picks, you {overall >= 0 ? "gain" : "give up"} about <b>{fmt(Math.abs(overall))}</b> points of
+        value overall ({signed(nowGain)} starter points this season, {signed(picks.delta)} in {picks.draftSeason} pick value).{" "}
+        {contender
+          ? "You're in the title hunt, so this season's odds should count most."
+          : "Your title odds are slim, so next year's picks should count most."}
+      </p>
       <p className="mt-1 text-sm text-white/60">
         You give {give.join(", ") || "nothing"}. You get {get.join(", ") || "nothing"}.
       </p>

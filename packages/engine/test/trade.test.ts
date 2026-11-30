@@ -50,3 +50,12 @@ describe("trade calculator", () => {
     expect(result.a.after.champPct).toBeLessThan(result.a.before.champPct);
   });
 });
+
+describe("draft pick values", () => {
+  it("fall by round and shift for keepers", async () => {
+    const { pickValue } = await import("../src");
+    expect(pickValue(1)).toBeGreaterThan(pickValue(2));
+    expect(pickValue(1, 1)).toBeCloseTo(pickValue(2), 8);
+    expect(pickValue(16)).toBeGreaterThan(0);
+  });
+});
