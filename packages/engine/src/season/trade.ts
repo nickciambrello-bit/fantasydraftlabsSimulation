@@ -51,6 +51,11 @@ export type RestOfSeasonOptions = {
    * See royalRumbleLottery.
    */
   lottery?: number[][];
+  /**
+   * The last N playoff spots go to the most total points among the teams not
+   * already in by record (JandO: seeds 1-7 by record, the 8th seed by points).
+   */
+  pointsWildcards?: number;
 };
 
 export type TeamOutlook = {
@@ -64,7 +69,12 @@ export type TeamOutlook = {
   playoffStarterPoints: number;
   /** Chance of each draft slot next year; index 0 = first pick. */
   slotOdds: number[];
+  /** Chance of each playoff seed; index 0 = 1st seed. */
+  seedOdds: number[];
 };
+
+/** Called once per simulated season: the seeds (team indexes, 1st seed first) and the winner of each matchup in the first remaining week. */
+export type SimObserver = (seeds: readonly number[], firstWeekWinners: readonly number[]) => void;
 
 type Columns = Map<string, Float64Array>;
 
@@ -85,7 +95,7 @@ function teamWeekScores(team: PlayerRef[], week: SimWeek, slots: readonly string
 }
 
 /** Simulates the rest of the season for every team. Pass `columns` to share draws across scenarios. */
-export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonOptions, columns: Columns = new Map()): TeamOutlook[] {
+export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonOptions, columns: Columns = new Map(), observe?: SimObserver): TeamOutlook[] {
   const sims = options.sims ?? 2000;
   const seed = options.seed ?? 1;
   const n = teams.length;
@@ -103,6 +113,9 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
   const points = new Float64Array(n);
   const order = teams.map((_, i) => i);
   const slotCounts = teams.map(() => new Float64Array(n));
+  const playoffSize = Math.min(options.playoffTeams, n);
+  const seedCounts = teams.map(() => new Float64Array(playoffSize));
+  const firstWeekWinners: number[] = [];
   const weekScore = (r: number, i: number, k: number) => {
     const s = playoff[Math.min(r, playoff.length - 1)];
     return s ? s[i].scores[k] : 0;
@@ -113,6 +126,7 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
       wins[i] = teams[i].wins + teams[i].ties / 2;
       points[i] = teams[i].pointsFor;
     }
+    firstWeekWinners.length = 0;
     options.regularWeeks.forEach((week, w) => {
       const s = regular[w];
       for (let i = 0; i < n; i++) points[i] += s[i].scores[k];
@@ -123,12 +137,25 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
         if (sa > sb) wins[ia] += 1;
         else if (sb > sa) wins[ib] += 1;
         else { wins[ia] += 0.5; wins[ib] += 0.5; }
+        if (w === 0) firstWeekWinners.push(sa >= sb ? ia : ib);
       }
     });
     for (let i = 0; i < n; i++) winsTotal[i] += wins[i];
     order.sort((a, b) => wins[b] - wins[a] || points[b] - points[a]);
-    const seeds = order.slice(0, Math.min(options.playoffTeams, n));
-    for (const i of seeds) playoffs[i] += 1;
+    const wild = Math.min(Math.max(0, options.pointsWildcards ?? 0), playoffSize);
+    const seeds = order.slice(0, playoffSize - wild);
+    if (wild) {
+      const byPoints = order.slice(playoffSize - wild).sort((a, b) => points[b] - points[a]);
+      seeds.push(...byPoints.slice(0, wild));
+      const inSet = new Set(seeds);
+      const rest = order.filter((i) => !inSet.has(i));
+      order.splice(0, n, ...seeds, ...rest);
+    }
+    seeds.forEach((i, s) => {
+      playoffs[i] += 1;
+      seedCounts[i][s] += 1;
+    });
+    observe?.(seeds, firstWeekWinners);
 
     // Bracket: top seeds get byes up to the next power of two; reseed each round.
     // `out` collects playoff teams from first eliminated to champion.
@@ -199,6 +226,7 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
       starterPoints: regularPts + playoffPts,
       playoffStarterPoints: playoffPts,
       slotOdds: Array.from(slotCounts[i], (c) => c / sims),
+      seedOdds: Array.from(seedCounts[i], (c) => c / sims),
     };
   });
 }

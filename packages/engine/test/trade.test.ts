@@ -93,3 +93,33 @@ describe("royal rumble lottery", () => {
     expect(odds[0][0]).toBeGreaterThan(odds[11][0] * 2);
   });
 });
+
+describe("playoff race", () => {
+  it("gives the points wildcard to the top scorer outside the record seeds", async () => {
+    const { simulateRestOfSeason } = await import("../src");
+    const { teams, playoffs } = league();
+    // Season over: C has the worse record but by far the most points.
+    teams[0].wins = 9; teams[1].wins = 8; teams[2].wins = 3; teams[3].wins = 6;
+    teams[2].pointsFor = 2000;
+    const out = simulateRestOfSeason(teams, { slots: SLOTS, playoffTeams: 2, regularWeeks: [], playoffWeeks: playoffs, sims: 200, pointsWildcards: 1 });
+    const pct = Object.fromEntries(out.map((o) => [o.id, o.playoffPct]));
+    expect(pct.A).toBe(100);
+    expect(pct.C).toBe(100);
+    expect(pct.B).toBe(0);
+    expect(out.find((o) => o.id === "C")!.seedOdds[1]).toBe(1);
+  });
+
+  it("splits playoff odds by this week's results", async () => {
+    const { playoffRace } = await import("../src");
+    const { teams, weeks, playoffs } = league();
+    const race = playoffRace(teams, { slots: SLOTS, playoffTeams: 2, regularWeeks: weeks, playoffWeeks: playoffs, sims: 2000, seed: 5 });
+    expect(race.games.length).toBe(2);
+    const ab = race.games[0];
+    expect(ab.a).toBe("A");
+    expect(ab.aWin).toBeGreaterThan(0.5); // A has the stud RB
+    expect(ab.ifA.A).toBeGreaterThan(ab.ifB.A);
+    expect(ab.ifB.B).toBeGreaterThan(ab.ifA.B);
+    const overallA = race.outlooks.find((o) => o.id === "A")!.playoffPct;
+    expect(overallA).toBeCloseTo(ab.aWin * ab.ifA.A + (1 - ab.aWin) * ab.ifB.A, 6);
+  });
+});
