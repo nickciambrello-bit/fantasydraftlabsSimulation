@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build:analogs": "node scripts/build-analogs.mjs",
-    "backtest": "vite-node scripts/backtest-report.ts"
+    "backtest": "vite-node scripts/backtest-report.ts",
+    "build:weekly": "vite-node scripts/build-weekly-ratios.ts"
   },
   "devDependencies": {
     "typescript": "^5",

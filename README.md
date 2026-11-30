@@ -7,8 +7,8 @@ other AI assistants), a web app, and a mobile app.
 
 | Path | What it is |
 |---|---|
-| `packages/engine` | Pure TypeScript simulation engine. Seeded RNG (`createRng`) so every sim is reproducible. Draft sims (mock, strategy, league, pick lab); **player outlooks** built from 1,500 real drafted player-seasons (2018-2025, nflverse stats + historical ADP) with calibrated ranges; a **player-level season simulator** with playoff brackets and paired A/B comparisons. Backtest: [docs/backtests/player-outlooks.md](docs/backtests/player-outlooks.md). |
-| `apps/web` | Next.js 14 + Supabase web app. Each league has three sections: **Draft** (pre-draft tools), **Season** (in-season tools, coming next) and **Playoffs** (the playoff race tracker, served from `apps/web/public/playoff-tracker`). |
+| `packages/engine` | Pure TypeScript simulation engine. Seeded RNG (`createRng`) so every sim is reproducible. Draft sims (mock, strategy, league, pick lab); **player outlooks** built from 1,500 real drafted player-seasons (2018-2025, nflverse stats + historical ADP) with calibrated ranges; a **player-level season simulator** with playoff brackets and paired A/B comparisons; a **weekly matchup simulator** and start/sit optimizer that picks the lineup with the best win probability. Backtest: [docs/backtests/player-outlooks.md](docs/backtests/player-outlooks.md). |
+| `apps/web` | Next.js 14 + Supabase web app. Each league has three sections: **Draft** (pre-draft tools), **Season** (in-season tools; start/sit is live) and **Playoffs** (the playoff race tracker, served from `apps/web/public/playoff-tracker`). |
 | `apps/mcp` | MCP server for Claude Desktop: odds, weather, ESPN injuries/news/depth charts, nflverse usage + Next Gen Stats, and a local SQLite store of your Sleeper league's full history. See [apps/mcp/README.md](apps/mcp/README.md). |
 | `supabase/legacy` | SQL schema files from the original app, in the order they were applied. |
 

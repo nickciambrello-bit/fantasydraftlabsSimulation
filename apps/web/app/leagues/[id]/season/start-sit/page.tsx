@@ -1,0 +1,255 @@
+import Link from "next/link";
+import { redirect, notFound } from "next/navigation";
+import { bestProjectedLineup, startSitAdvice, type WeeklyPlayer } from "@fantasy-labs/engine";
+import { createClient } from "@/lib/supabase/server";
+import { buildManagerNameLookup, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
+import {
+  fetchMatchups,
+  fetchNflState,
+  fetchWeekProjections,
+  projectedPoints,
+  WILL_NOT_PLAY,
+  type WeekProjection,
+} from "@/lib/sleeperSeason";
+
+export const dynamic = "force-dynamic";
+
+type Row = WeeklyPlayer & { name: string; team: string | null; opponent: string | null; status: string | null; note?: string };
+
+function toPlayer(id: string, proj: WeekProjection | undefined, scoring: Record<string, number>): Row {
+  if (!proj) {
+    return { id, name: id, position: "?", projection: 0, team: null, opponent: null, status: null, note: "No game this week" };
+  }
+  const out = proj.injuryStatus !== null && WILL_NOT_PLAY.has(proj.injuryStatus);
+  return {
+    id,
+    name: proj.name || id,
+    position: proj.position,
+    projection: out ? 0 : projectedPoints(proj.stats, scoring, proj.position),
+    team: proj.team,
+    opponent: proj.opponent,
+    status: proj.injuryStatus,
+    note: out ? `${proj.injuryStatus}: not expected to play` : undefined,
+  };
+}
+
+const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
+const signed = (n: number) => `${n >= 0 ? "+" : ""}${fmt(n)}`;
+
+export default async function StartSitPage({
+  params,
+  searchParams,
+}: {
+  params: { id: string };
+  searchParams: { week?: string; team?: string };
+}) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: league } = await supabase
+    .from("leagues")
+    .select("id, name, sleeper_league_id, sleeper_username")
+    .eq("id", params.id)
+    .eq("user_id", user.id)
+    .single();
+  if (!league) notFound();
+
+  const [state, sleeperLeague, rosters, users] = await Promise.all([
+    fetchNflState(),
+    fetchSleeperLeague(league.sleeper_league_id),
+    fetchSleeperRosters(league.sleeper_league_id),
+    fetchSleeperUsers(league.sleeper_league_id),
+  ]);
+  const week = Number(searchParams.week) || state.display_week || state.week;
+  const names = buildManagerNameLookup(users, rosters);
+
+  // Your team: the one picked in the URL, else the roster owned by your saved Sleeper username.
+  let myRosterId = Number(searchParams.team) || null;
+  if (!myRosterId && league.sleeper_username) {
+    const me = users.find((u) => u.display_name?.toLowerCase() === league.sleeper_username!.toLowerCase());
+    myRosterId = rosters.find((r) => me && r.owner_id === me.user_id)?.roster_id ?? null;
+  }
+
+  const base = `/leagues/${league.id}/season/start-sit`;
+  const teamPicker = (
+    <div className="mb-6 flex flex-wrap gap-2 text-xs">
+      {rosters.map((r) => (
+        <Link
+          key={r.roster_id}
+          href={`${base}?team=${r.roster_id}&week=${week}`}
+          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-emerald-500/20 text-emerald-200" : "bg-white/5 text-white/60 hover:text-white"}`}
+        >
+          {names[r.roster_id]?.name ?? `Team ${r.roster_id}`}
+        </Link>
+      ))}
+    </div>
+  );
+
+  const header = (
+    <>
+      <Link href={`/leagues/${league.id}/season`} className="text-sm text-white/50 hover:underline">
+        &larr; Season tools
+      </Link>
+      <h1 className="mb-1 mt-3 text-xl font-semibold">Start / sit: week {week}</h1>
+      <div className="mb-4 flex gap-3 text-sm text-white/50">
+        {week > 1 && <Link href={`${base}?team=${myRosterId ?? ""}&week=${week - 1}`} className="hover:underline">&larr; Week {week - 1}</Link>}
+        <Link href={`${base}?team=${myRosterId ?? ""}&week=${week + 1}`} className="hover:underline">Week {week + 1} &rarr;</Link>
+      </div>
+    </>
+  );
+
+  if (!myRosterId) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-10">
+        {header}
+        <p className="mb-3 text-sm text-white/70">Which team is yours?</p>
+        {teamPicker}
+      </main>
+    );
+  }
+
+  const [matchups, projections] = await Promise.all([
+    fetchMatchups(league.sleeper_league_id, week),
+    fetchWeekProjections(state.season, week),
+  ]);
+  const scoring = sleeperLeague.scoring_settings ?? {};
+  const slots = sleeperLeague.roster_positions ?? [];
+
+  const mine = matchups.find((m) => m.roster_id === myRosterId);
+  const myRoster = rosters.find((r) => r.roster_id === myRosterId);
+  const myIds = mine?.players ?? myRoster?.players ?? [];
+  const opp = mine?.matchup_id ? matchups.find((m) => m.matchup_id === mine.matchup_id && m.roster_id !== myRosterId) : undefined;
+
+  const roster = myIds.map((id) => toPlayer(id, projections.get(id), scoring));
+  const oppPlayers = (opp?.players ?? []).map((id) => toPlayer(id, projections.get(id), scoring));
+  // Opponent: the lineup they have set; if they haven't set one, their best projected lineup.
+  const oppSet = (opp?.starters ?? []).filter((id) => id && id !== "0");
+  const oppStarters = oppSet.length
+    ? oppPlayers.filter((p) => oppSet.includes(p.id))
+    : bestProjectedLineup(oppPlayers, slots).flatMap((s) => (s.player ? [s.player as Row] : []));
+
+  if (!opp) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-10">
+        {header}
+        {teamPicker}
+        <p className="text-sm text-white/70">No matchup found for this team in week {week} (bye week, or the schedule isn&apos;t set).</p>
+      </main>
+    );
+  }
+
+  const advice = startSitAdvice(roster, slots, oppStarters, { sims: 6000, seed: `${league.id}|${week}` });
+  const byId = new Map(roster.map((p) => [p.id, p]));
+  const changedIn = new Set(advice.changes.map((c) => c.in.id));
+  const currentStarters = new Set((mine?.starters ?? []).filter((id) => id && id !== "0"));
+  const starterIds = new Set(advice.lineup.flatMap((s) => (s.player ? [s.player.id] : [])));
+  const lineupDiffers = currentStarters.size > 0 && [...starterIds].some((id) => !currentStarters.has(id));
+  const bench = roster.filter((p) => !starterIds.has(p.id)).sort((a, b) => b.projection - a.projection);
+  const closeCalls = advice.alternatives.filter((a) => a.winDelta > -3).slice(0, 6);
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-10">
+      {header}
+      {teamPicker}
+
+      <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-medium">
+            {fmt(advice.winPct)}% to beat {names[opp.roster_id]?.name ?? "your opponent"}
+          </h2>
+          <span className="text-sm text-white/60">
+            You {fmt(advice.myMean)} vs {fmt(advice.oppMean)} projected
+          </span>
+        </div>
+        <p className="mt-1 text-sm text-white/60">
+          Your likely range: {fmt(advice.myRange[0])} to {fmt(advice.myRange[1])} points (10th to 90th percentile).
+          {advice.changes.length > 0
+            ? ` Starting by projection alone gives ${fmt(advice.projectedLineupWinPct)}%. The changes below raise it.`
+            : " The lineup that maximizes projected points is also the one most likely to win."}
+        </p>
+        {lineupDiffers && (
+          <p className="mt-2 rounded-md bg-amber-500/15 px-3 py-2 text-sm text-amber-200">
+            Your lineup in Sleeper doesn&apos;t match this one yet.
+          </p>
+        )}
+      </section>
+
+      {advice.changes.length > 0 && (
+        <section className="mb-6">
+          <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">Recommended changes</h3>
+          <ul className="space-y-2 text-sm">
+            {advice.changes.map((c) => (
+              <li key={`${c.out.id}-${c.in.id}`} className="rounded-lg bg-emerald-500/10 px-3 py-2">
+                Start <b>{byId.get(c.in.id)?.name}</b> over {byId.get(c.out.id)?.name} at {c.slot}: {signed(c.winDelta)}% win chance
+                {c.projectionDelta < 0 && ` even though he projects ${fmt(-c.projectionDelta)} fewer points`}.
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mb-6">
+        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">Start</h3>
+        <table className="w-full text-sm">
+          <tbody>
+            {advice.lineup.map((s, i) => {
+              const p = s.player ? byId.get(s.player.id) : null;
+              return (
+                <tr key={i} className={`border-t border-white/10 ${p && changedIn.has(p.id) ? "bg-emerald-500/10" : ""}`}>
+                  <td className="w-20 py-2 text-white/50">{s.slot.replace("_", " ")}</td>
+                  <td className="py-2">
+                    {p ? p.name : <span className="text-white/40">Empty</span>}
+                    {p?.status && <span className="ml-2 text-xs text-amber-300">{p.status}</span>}
+                  </td>
+                  <td className="py-2 text-white/50">{p ? `${p.team ?? ""}${p.opponent ? ` vs ${p.opponent}` : ""}` : ""}</td>
+                  <td className="py-2 text-right">{p ? fmt(p.projection) : ""}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+
+      {closeCalls.length > 0 && (
+        <section className="mb-6">
+          <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">Closest alternatives</h3>
+          <ul className="space-y-1 text-sm text-white/70">
+            {closeCalls.map((c) => (
+              <li key={`${c.out.id}-${c.in.id}`}>
+                {byId.get(c.in.id)?.name} instead of {byId.get(c.out.id)?.name}: {signed(c.winDelta)}% win chance
+                <span className="text-white/40"> ({signed(c.projectionDelta)} projected)</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mb-6">
+        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">Bench</h3>
+        <table className="w-full text-sm text-white/70">
+          <tbody>
+            {bench.map((p) => (
+              <tr key={p.id} className="border-t border-white/10">
+                <td className="w-20 py-2 text-white/50">{p.position}</td>
+                <td className="py-2">
+                  {p.name}
+                  {(p.note || p.status) && <span className="ml-2 text-xs text-amber-300">{p.note ?? p.status}</span>}
+                </td>
+                <td className="py-2 text-right">{fmt(p.projection)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <p className="text-xs text-white/40">
+        Projections: Sleeper, rescored with your league&apos;s settings. Each player&apos;s week is simulated 6,000 times using how
+        real games from 2018 to 2025 compared with expectations at his position. Opponent uses the lineup they&apos;ve set in Sleeper
+        (or their best projected lineup if none). Players listed Out, IR or suspended count as 0.
+      </p>
+    </main>
+  );
+}
