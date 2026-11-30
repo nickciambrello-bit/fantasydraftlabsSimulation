@@ -23,8 +23,15 @@ export async function POST(request: Request) {
   } catch {
     return err("invalid_request", "Could not read the request.");
   }
+  // client_secret_basic: take the client id from the Authorization header (the secret isn't checked; PKCE protects codes).
+  const basic = request.headers.get("authorization")?.match(/^Basic\s+(.+)$/i)?.[1];
+  if (basic && !p.get("client_id")) {
+    const id = Buffer.from(basic, "base64").toString("utf8").split(":")[0];
+    if (id) p.set("client_id", decodeURIComponent(id));
+  }
   try {
     const grant = p.get("grant_type");
+    console.log(`[oauth] token grant=${grant}`);
     if (grant === "authorization_code") {
       const code = unseal<AuthCode>("code", p.get("code"));
       if (!code) return err("invalid_grant", "The sign-in code is invalid or expired. Try connecting again.");
