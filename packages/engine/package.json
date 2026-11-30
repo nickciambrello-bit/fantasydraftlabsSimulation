@@ -5,13 +5,19 @@
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./analogs": "./src/projections/analogData.ts"
+  },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:analogs": "node scripts/build-analogs.mjs",
+    "backtest": "vite-node scripts/backtest-report.ts"
   },
   "devDependencies": {
     "typescript": "^5",
-    "vitest": "^2.1.9"
+    "vitest": "^2.1.9",
+    "vite-node": "^2.1.9"
   }
 }
