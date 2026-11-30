@@ -13,6 +13,9 @@ export default function AuthorizePage({ searchParams }: { searchParams: Record<s
   let check: ReturnType<typeof checkAuthorizeRequest>;
   try {
     check = checkAuthorizeRequest(searchParams);
+    if (check.ok && (process.env.MCP_AUTH_SECRET ?? "").length < 16) {
+      check = { ok: false, message: "The AI connector isn't set up yet: the site owner needs to add an MCP_AUTH_SECRET environment variable (any long random text) in Vercel and redeploy." };
+    }
   } catch (e) {
     check = { ok: false, message: e instanceof AuthConfigError ? e.message : "Something went wrong." };
   }
