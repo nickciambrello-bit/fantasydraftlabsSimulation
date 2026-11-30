@@ -4,17 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createRng,
   opponentPick,
+  placeKeepers,
   recommendPick,
   rosterScore,
   sampleDraftOrder,
   snakePicks,
+  type BoardPick,
   type Recommendation,
-  type RoomPick,
   type RoomPlayer,
 } from "@fantasy-labs/engine";
 import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
 
-type BoardPick = RoomPick & { original: string; keeper?: RoomPlayer };
 type Made = { player: RoomPlayer; teamId: string; keeper: boolean };
 
 const TABS = ["ALL", "QB", "RB", "WR", "TE", "FLEX", "K", "DEF"] as const;
@@ -76,18 +76,12 @@ export default function MockDraftClient({ leagueId }: { leagueId: string }) {
         order = others;
       }
     }
-    const board: BoardPick[] = snakePicks(order, setup.rounds, (round, original) => setup.pickOwners[`${round}-${original}`] ?? original);
-    // Each keeper uses his team's pick in his keeper round (its own original pick when it still has it).
+    const board: BoardPick[] = placeKeepers(
+      snakePicks(order, setup.rounds, (round, original) => setup.pickOwners[`${round}-${original}`] ?? original),
+      setup.keepers
+    );
     const startRosters: Record<string, RoomPlayer[]> = Object.fromEntries(setup.teams.map((t) => [t.id, []]));
-    for (const k of setup.keepers) {
-      const slot =
-        board.find((p) => p.round === k.round && p.teamId === k.teamId && p.original === k.teamId && !p.keeper) ??
-        board.find((p) => p.round === k.round && p.teamId === k.teamId && !p.keeper) ??
-        board.find((p) => p.round > k.round && p.teamId === k.teamId && !p.keeper);
-      if (!slot) continue;
-      slot.keeper = k.player;
-      startRosters[k.teamId].push(k.player);
-    }
+    for (const p of board) if (p.keeper) startRosters[p.teamId].push(p.keeper);
     setBySlot(order);
     setPicks(board);
     setMade(new Map());

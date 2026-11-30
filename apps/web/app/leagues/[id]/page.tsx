@@ -184,9 +184,9 @@ export default async function LeagueDetailPage({
         done={plansDone}
         doneLabel={`${draftPlansCount} plan${draftPlansCount === 1 ? "" : "s"} saved`}
         pendingLabel="No plan yet"
-        description="Know exactly what position to target at each pick — built from your league's history, scoring, and keepers."
+        description="Hundreds of simulated drafts in your league's exact setup, turned into a pick-by-pick plan with targets and pivots."
         href={`/leagues/${league.id}/simulate`}
-        cta="Run simulation"
+        cta="Build draft plan"
         extraLink={{ href: `/leagues/${league.id}/draft-plans`, label: "View saved plans" }}
       />
 

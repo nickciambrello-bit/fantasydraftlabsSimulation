@@ -26,7 +26,7 @@ export type RoomPlayer = RankingRow & {
 export type RoomPick = { overall: number; round: number; teamId: string };
 
 const LATE_ONLY = new Set(["K", "DEF"]);
-const BENCH_WEIGHT = 0.15;
+const BENCH_WEIGHT = 0.25;
 const BENCH_COUNT = 5;
 
 function slotPositions(slot: string): readonly string[] {
@@ -91,9 +91,13 @@ export function rosterScore(roster: readonly RoomPlayer[], slots: readonly strin
     used.add(s.player.id);
     total += s.player.projection;
   }
+  // Bench depth: how far above waiver level a backup is, counted in full for
+  // positions that can also fill a flex spot and half for a backup QB or TE
+  // who only plays when the starter is out.
+  const flexible = new Set(slots.filter((s) => s.includes("FLEX")).flatMap((s) => [...slotPositions(s)]));
   const bench = roster
     .filter((p) => !used.has(p.id) && !LATE_ONLY.has(p.position ?? ""))
-    .map((p) => Math.max(0, p.weekly - (replacement[p.position ?? ""] ?? 0) * 0.5))
+    .map((p) => Math.max(0, p.weekly - (replacement[p.position ?? ""] ?? 0) * 0.85) * (flexible.has(p.position ?? "") ? 1 : 0.5))
     .sort((a, b) => b - a)
     .slice(0, BENCH_COUNT);
   return total + BENCH_WEIGHT * bench.reduce((a, b) => a + b, 0);
