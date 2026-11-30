@@ -1,6 +1,6 @@
-// Dynamic client registration (RFC 7591). The client id is the sealed
-// registration itself, so nothing is stored.
-import { allowedRedirect, AuthConfigError, seal } from "@/lib/ai/oauth";
+// Dynamic client registration (RFC 7591). The client id is the encoded
+// registration itself, so nothing is stored and no secret is needed.
+import { allowedRedirect, encodeClient } from "@/lib/ai/oauth";
 
 export const dynamic = "force-dynamic";
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization" };
@@ -17,25 +17,20 @@ export async function POST(request: Request) {
     return Response.json({ error: "invalid_redirect_uri", error_description: "Give 1 to 10 https (or localhost) redirect_uris." }, { status: 400, headers: CORS });
   }
   const client_name = typeof body.client_name === "string" ? body.client_name.slice(0, 80) : undefined;
-  try {
-    const client_id = seal("client", { redirect_uris: uris, client_name });
-    return Response.json(
-      {
-        client_id,
-        client_id_issued_at: Math.floor(Date.now() / 1000),
-        client_name,
-        redirect_uris: uris,
-        grant_types: ["authorization_code", "refresh_token"],
-        response_types: ["code"],
-        token_endpoint_auth_method: "none",
-        scope: "leagues:read",
-      },
-      { status: 201, headers: CORS }
-    );
-  } catch (e) {
-    const msg = e instanceof AuthConfigError ? e.message : "Registration failed.";
-    return Response.json({ error: "server_error", error_description: msg }, { status: 500, headers: CORS });
-  }
+  const client_id = encodeClient({ redirect_uris: uris, client_name });
+  return Response.json(
+    {
+      client_id,
+      client_id_issued_at: Math.floor(Date.now() / 1000),
+      client_name,
+      redirect_uris: uris,
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+      scope: "leagues:read",
+    },
+    { status: 201, headers: CORS }
+  );
 }
 
 export const OPTIONS = () => new Response(null, { status: 204, headers: { ...CORS, "access-control-allow-methods": "POST, OPTIONS" } });

@@ -76,6 +76,29 @@ export function supabaseFor(accessToken?: string): SupabaseClient {
 }
 
 export type RegisteredClient = { redirect_uris: string[]; client_name?: string };
+
+/**
+ * Client ids are the registration itself, base64url-encoded (not secret: any
+ * app may register any redirect address, as with all open registration; the
+ * address is still checked on every sign-in). Needs no server secret, so
+ * registration works even before MCP_AUTH_SECRET is set, and the sign-in page
+ * can show a clear setup message instead.
+ */
+export function encodeClient(c: RegisteredClient): string {
+  return `fdl_${Buffer.from(JSON.stringify({ r: c.redirect_uris, n: c.client_name })).toString("base64url")}`;
+}
+
+export function decodeClient(id: string | null | undefined): RegisteredClient | null {
+  if (!id?.startsWith("fdl_")) return null;
+  try {
+    const v = JSON.parse(Buffer.from(id.slice(4), "base64url").toString("utf8")) as { r?: unknown; n?: unknown };
+    const uris = Array.isArray(v.r) ? v.r.filter((u): u is string => typeof u === "string" && allowedRedirect(u)) : [];
+    if (!uris.length) return null;
+    return { redirect_uris: uris, client_name: typeof v.n === "string" ? v.n.slice(0, 80) : undefined };
+  } catch {
+    return null;
+  }
+}
 export type AuthCode = { at: string; ate?: number; rt: string; uid: string; cid: string; ruri: string; cc: string };
 export type AccessToken = { at: string; uid: string };
 export type RefreshToken = { rt: string; cid: string };
@@ -112,7 +135,7 @@ export function allowedRedirect(uri: string): boolean {
 export function checkAuthorizeRequest(p: { client_id?: string; redirect_uri?: string; response_type?: string; code_challenge?: string; code_challenge_method?: string }):
   | { ok: true; client: RegisteredClient; redirectUri: string }
   | { ok: false; message: string } {
-  const client = unseal<RegisteredClient>("client", p.client_id);
+  const client = decodeClient(p.client_id);
   if (!client) return { ok: false, message: "This app isn't registered with Fantasy Draft Labs. Remove the connector and add it again." };
   const redirectUri = p.redirect_uri ?? (client.redirect_uris.length === 1 ? client.redirect_uris[0] : "");
   if (!client.redirect_uris.includes(redirectUri)) return { ok: false, message: "The app's return address doesn't match its registration." };
