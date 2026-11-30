@@ -33,6 +33,9 @@ export default async function DashboardPage() {
           <Link href="/rankings" className="btn-secondary">
             Rankings
           </Link>
+          <Link href="/connect-ai" className="btn-secondary">
+            Chat in Claude
+          </Link>
           <Link href="/connect-sleeper" className="btn-primary">
             + Connect a league
           </Link>

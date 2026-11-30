@@ -3,13 +3,25 @@
 Simulation-first fantasy football. One engine powers an MCP server (Claude and
 other AI assistants), a web app, and a mobile app.
 
+## Use it from Claude (or any AI with MCP connectors)
+
+Connector link: **https://fantasydraftlabs-simulation.vercel.app/api/mcp**
+
+1. Make a free account on the site and connect your Sleeper league.
+2. In Claude: **Settings > Connectors > Add custom connector**, paste the link, click **Add**, then **Connect** and sign in with your site account.
+3. Ask things like "who should I start this week?", "is this trade good for me?" or "who's my best keeper?".
+
+The AI only reads, and only the leagues, uploaded rankings and saved keepers of the account that signed in.
+Server owners: set `MCP_AUTH_SECRET` (any long random text) in the Vercel project's environment variables.
+
 ## Layout
 
 | Path | What it is |
 |---|---|
 | `packages/engine` | Pure TypeScript simulation engine. Seeded RNG (`createRng`) so every sim is reproducible. Draft sims (mock, strategy, league, pick lab); **player outlooks** built from 1,500 real drafted player-seasons (2018-2025, nflverse stats + historical ADP) with calibrated ranges; a **player-level season simulator** with playoff brackets and paired A/B comparisons; a **weekly matchup simulator** and start/sit optimizer that picks the lineup with the best win probability. Backtest: [docs/backtests/player-outlooks.md](docs/backtests/player-outlooks.md). |
 | `apps/web` | Next.js 14 + Supabase web app. Each league has three sections: **Draft** (pre-draft tools), **Season** (in-season tools; start/sit is live) and **Playoffs** (the playoff race tracker, served from `apps/web/public/playoff-tracker`). |
-| `apps/mcp` | MCP server for Claude Desktop: odds, weather, ESPN injuries/news/depth charts, nflverse usage + Next Gen Stats, and a local SQLite store of your Sleeper league's full history. See [apps/mcp/README.md](apps/mcp/README.md). |
+| `apps/web/app/api/mcp` | Remote MCP connector (tools in `apps/web/lib/ai/tools.ts`, sign-in in `apps/web/lib/ai/oauth.ts` + `app/oauth`). |
+| `apps/mcp` | Local MCP server for Claude Desktop: odds, weather, ESPN injuries/news/depth charts, nflverse usage + Next Gen Stats, and a local SQLite store of your Sleeper league's full history. See [apps/mcp/README.md](apps/mcp/README.md). |
 | `supabase/legacy` | SQL schema files from the original app, in the order they were applied. |
 
 Coming next: `packages/data` (nflverse + Sleeper ingest), `apps/api` (REST),
