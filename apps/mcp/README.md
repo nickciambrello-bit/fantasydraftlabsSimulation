@@ -4,6 +4,13 @@ Gives Claude live NFL data and your league's full history as tools. Runs on
 your computer over stdio; nothing is hosted. Personal use only (ESPN's and
 Sleeper's public endpoints are unofficial and non-commercial).
 
+> Looking for the app's own features (start/sit, waivers and FAAB, trade
+> calculator, keepers, draft plan) in Claude? Those live in the **remote**
+> connector hosted with the web app at `/api/mcp` (see
+> `apps/web/lib/ai/tools.ts` and the app's Connect AI page). This local
+> server is the extra data toolbox (odds, weather, ESPN, nflverse, league
+> history); you can use both at once.
+
 ## Tools
 
 | Tool | Source | What you get |

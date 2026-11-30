@@ -24,6 +24,9 @@ export default async function AppHeader({ children }: { children?: React.ReactNo
           <NavLink href="/rankings" match="/rankings">
             Rankings
           </NavLink>
+          <NavLink href="/connect-ai" match="/connect-ai">
+            Connect AI
+          </NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-3">
           {user?.email && <span className="hidden text-xs text-white/40 md:inline">{user.email}</span>}
