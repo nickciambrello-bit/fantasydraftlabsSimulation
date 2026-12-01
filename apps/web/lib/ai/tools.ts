@@ -30,6 +30,9 @@ import {
   type WeekRoster,
 } from "@fantasy-labs/engine";
 import { buildDraftRoomSetup } from "@/lib/draftSetup";
+import { logPredictions } from "@/lib/ledger/log";
+import { outlookPredictions, startSitPredictions, tradePrediction, waiverPredictions } from "@/lib/ledger/predictions";
+import { loadLedger, summarizeLedger } from "@/lib/ledger/report";
 import { loadClaims } from "@/lib/faabClaims";
 import { normalizePlayerName } from "@/lib/players";
 import { buildKeeperRankings, loadSeasonModel, makeNextSeasonValue } from "@/lib/seasonModel";
@@ -45,6 +48,7 @@ import {
 } from "@/lib/sleeper";
 import {
   fetchMatchups,
+  currentWeek,
   fetchNflState,
   fetchTradedPicks,
   fetchWeekProjections,
@@ -295,7 +299,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         .sort((x, y) => y.wins - x.wins || y.pointsFor - x.pointsFor);
       return {
         league: { id, name: league.name, season: league.season, status: league.status, teams: rosters.length },
-        nfl: { season: state.season, week: state.display_week || state.week, seasonType: state.season_type },
+        nfl: { season: state.season, week: currentWeek(state), seasonType: state.season_type },
         settings: {
           scoring: deriveScoringType(league.scoring_settings ?? {}),
           lineupSlots: (league.roster_positions ?? []).filter((p) => p !== "BN"),
@@ -324,7 +328,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const roster = findRoster(rosters, users, names, a.team, d);
-      const week = Math.max(1, state.display_week || state.week || 1);
+      const week = currentWeek(state);
       const [now, next] = await Promise.all([
         fetchWeekProjections(state.season, week),
         fetchWeekProjections(state.season, week + 1).catch(() => new Map<string, WeekProjection>()),
@@ -368,7 +372,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const me = findRoster(rosters, users, names, a.team, d);
-      const week = a.week ?? (state.display_week || state.week);
+      const week = a.week ?? currentWeek(state);
       const [matchups, projections] = await Promise.all([fetchMatchups(id, week), fetchWeekProjections(state.season, week)]);
       const scoring = league.scoring_settings ?? {};
       const slots = league.roster_positions ?? [];
@@ -386,6 +390,16 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const nameOf = (pid: string) => byId.get(pid)?.name ?? pid;
       const starterIds = new Set(advice.lineup.flatMap((s) => (s.player ? [s.player.id] : [])));
       const current = new Set((mine?.starters ?? []).filter((x) => x && x !== "0"));
+      await logPredictions(
+        ctx.supabase,
+        ctx.userId,
+        "connector",
+        startSitPredictions(
+          { sleeperLeagueId: id, season: Number(state.season), week },
+          { rosterId: me.roster_id, label: names[me.roster_id]?.name, opponentRosterId: opp.roster_id, set: [...current] },
+          advice
+        )
+      );
       return {
         week,
         team: names[me.roster_id]?.name,
@@ -441,7 +455,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const settings = league.settings ?? {};
       const slots = league.roster_positions ?? [];
       const scoring = league.scoring_settings ?? {};
-      const week = state.display_week || state.week;
+      const week = currentWeek(state);
       const playoffStart = settings.playoff_week_start || 15;
       const playoffRounds = Math.ceil(Math.log2(Math.max(2, settings.playoff_teams || 6)));
       const lastWeek = Math.min(playoffStart + playoffRounds - 1, week + 5);
@@ -480,6 +494,38 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const ranksNow = positionRanks(weekly[0], scoring);
       const ranksNext = weekly[1] ? positionRanks(weekly[1], scoring) : new Map<string, number>();
       const label = (pid: string) => info.get(pid)?.name ?? pid;
+      const bidAdvice = new Map(
+        pickups.map((p) => {
+          const pi = info.get(p.player.id);
+          return [
+            p.player.id,
+            isFaab
+              ? faabBidAdvice(
+                  claims,
+                  { season: Number(state.season), week, position: pi?.position ?? "?", posRank: ranksNow.get(p.player.id) ?? ranksNext.get(p.player.id) ?? null },
+                  { budget, richestOpponentLeft: richest }
+                )
+              : null,
+          ];
+        })
+      );
+      await logPredictions(
+        ctx.supabase,
+        ctx.userId,
+        "connector",
+        waiverPredictions(
+          { sleeperLeagueId: id, season: Number(state.season), week },
+          myRoster.roster_id,
+          pickups.map((p) => ({
+            playerId: p.player.id,
+            name: info.get(p.player.id)?.name,
+            position: info.get(p.player.id)?.position,
+            weekProjection: weeks[0]?.projections.get(p.player.id) ?? 0,
+            netPoints: p.netPoints,
+            bids: bidAdvice.get(p.player.id)?.bids ?? null,
+          }))
+        )
+      );
       return {
         team: names[myRoster.roster_id]?.name,
         weeksCovered: `${weekNumbers[0]}-${weekNumbers[weekNumbers.length - 1]}`,
@@ -488,13 +534,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           : null,
         pickups: pickups.map((p) => {
           const pi = info.get(p.player.id);
-          const advice = isFaab
-            ? faabBidAdvice(
-                claims,
-                { season: Number(state.season), week, position: pi?.position ?? "?", posRank: ranksNow.get(p.player.id) ?? ranksNext.get(p.player.id) ?? null },
-                { budget, richestOpponentLeft: richest }
-              )
-            : null;
+          const advice = bidAdvice.get(p.player.id) ?? null;
           return {
             player: label(p.player.id),
             position: pi?.position,
@@ -534,6 +574,12 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const model = await loadSeasonModel(id, `${id}|outlook`);
       if (!model.inSeason) return { message: "The fantasy season is over or hasn't started, so there's nothing left to simulate.", week: model.week };
       const outlooks = simulateRestOfSeason(model.teams, model.simOptions);
+      await logPredictions(
+        ctx.supabase,
+        ctx.userId,
+        "connector",
+        outlookPredictions({ sleeperLeagueId: id, season: Number(model.state.season), week: model.week }, outlooks, (rid) => model.names[Number(rid)]?.name)
+      );
       const teams = outlooks
         .map((o) => {
           const r = model.rosters.find((x) => String(x.roster_id) === o.id)!;
@@ -682,14 +728,26 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           return `${draftSeason} round ${round} (${teamName(from)}'s)`;
         };
         const deadline = (model.settings as Record<string, number>).trade_deadline;
+        const you = side(me.roster_id, picksOf(me.roster_id), pgive, pget);
+        const partner = side(them.roster_id, picksOf(them.roster_id), pget, pgive);
+        await logPredictions(ctx.supabase, ctx.userId, "connector", [
+          tradePrediction(
+            { sleeperLeagueId: id, season: Number(model.state.season), week: model.week },
+            {
+              key: [me.roster_id, ...give, ...pgive, "for", them.roster_id, ...get, ...pget].join(","),
+              label: `${teamName(me.roster_id)} sends ${[...give.map(nameOf), ...pgive.map(pickLabel)].join(", ") || "nothing"}; gets ${[...get.map(nameOf), ...pget.map(pickLabel)].join(", ") || "nothing"}`,
+              details: { you, partner },
+            }
+          ),
+        ]);
         return {
           trade: {
             [teamName(me.roster_id)]: { sends: [...give.map(nameOf), ...pgive.map(pickLabel)] },
             [teamName(them.roster_id)]: { sends: [...get.map(nameOf), ...pget.map(pickLabel)] },
           },
           tradeDeadlinePassed: deadline ? model.week > deadline : false,
-          you: side(me.roster_id, picksOf(me.roster_id), pgive, pget),
-          partner: side(them.roster_id, picksOf(them.roster_id), pget, pgive),
+          you,
+          partner,
           method: `3,000 simulated rests-of-season with and without the trade (same random draws). Pick value = what a player taken in that round scored above a replacement starter the next year (2018-2025, half PPR), adjusted for ${keepers} keeper(s) per team and averaged over the original team's draft-slot odds (loser bracket + Royal Rumble). 'overallNetInStarterPoints' adds this season's starter points to next year's pick + keeper value converted at ${DEFAULT_PICK_RATE} pick points per starter point (this league's deadline-deal going rate). Doesn't account for who a team must drop if it gets more players than it sends.`,
         };
       }
@@ -909,6 +967,42 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           pivot: row.pivot,
         })),
         draftsSimulatedPerStrategy: plan.runs,
+      };
+    })
+  );
+
+  server.registerTool(
+    "track_record",
+    {
+      title: "How accurate the app has been",
+      description:
+        "The app's graded track record for a league this season: matchup win chances (when we said 70%, how often it happened), player projection misses by position, start/sit (did our lineup outscore the one the manager set), waiver and FAAB calls, and playoff/title odds. Use it to say how much to trust the other tools' numbers.",
+      inputSchema: { league_id: leagueId },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    run(async (a: { league_id?: string }) => {
+      const { league: L, id } = await resolveLeague(ctx, a.league_id);
+      const state = await fetchNflState();
+      const season = Number(L.season || state.season);
+      const t = summarizeLedger(await loadLedger(ctx.supabase, id, season));
+      const pct = (n: number | null) => (n === null ? null : Math.round(n * 100));
+      return {
+        season,
+        currentWeek: currentWeek(state),
+        matchups: {
+          graded: t.matchups.calls,
+          favoriteWonPct: pct(t.matchups.favoriteRight),
+          brierScore: t.matchups.brier === null ? null : Math.round(t.matchups.brier * 1000) / 1000,
+          calibration: t.matchups.calibration.map((r) => ({ weSaid: `${Math.round(r.from * 100)}-${Math.round(r.to * 100)}%`, calls: r.n, happenedPct: pct(r.actual) })),
+        },
+        projections: t.projections.map((r) => ({ position: r.position, games: r.n, avgMiss: r1(r.mae), scoredVsProjection: r1(r.bias) })),
+        startSit: { ...t.startSit, avgGain: t.startSit.avgGain === null ? null : r1(t.startSit.avgGain), followedWinRate: pct(t.startSit.followedWinRate) },
+        waivers: { graded: t.waivers.calls, projectedAvg: t.waivers.projectedAvg === null ? null : r1(t.waivers.projectedAvg), actualAvg: t.waivers.actualAvg === null ? null : r1(t.waivers.actualAvg) },
+        faab: { claimed: t.faab.claimed, bid50WonPct: pct(t.faab.won50), bid75WonPct: pct(t.faab.won75), bid90WonPct: pct(t.faab.won90) },
+        playoffOdds: { graded: t.playoffOdds.calls, brierScore: t.playoffOdds.brier },
+        waitingOnGames: t.pending,
+        method:
+          "Every prediction is saved when it's made (a daily snapshot of every team before kickoff, plus each answer the app or this connector gives), then graded after the games with Sleeper's actual points. Brier score: 0 perfect, 0.25 coin flip.",
       };
     })
   );

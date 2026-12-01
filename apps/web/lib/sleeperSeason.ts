@@ -1,7 +1,14 @@
 // In-season Sleeper data: the current NFL week, weekly matchups and Sleeper's
 // weekly player projections. All public endpoints, fetched fresh every time.
 
-export type NflState = { week: number; season: string; season_type: string; display_week?: number };
+import { currentFantasyWeek } from "@fantasy-labs/engine";
+
+export type NflState = { week: number; season: string; season_type: string; display_week?: number; season_start_date?: string | null };
+
+/** The week the app works on: Sleeper's week, moved on as soon as Monday night's game is over. */
+export function currentWeek(state: NflState, now: Date = new Date()): number {
+  return currentFantasyWeek(state, now);
+}
 
 export async function fetchNflState(): Promise<NflState> {
   const res = await fetch("https://api.sleeper.app/v1/state/nfl", { cache: "no-store" });
@@ -15,6 +22,9 @@ export type SleeperMatchup = {
   starters: string[] | null;
   players: string[] | null;
   points: number | null;
+  /** Actual points per player id (league scoring), filled in as games are played. */
+  players_points?: Record<string, number> | null;
+  starters_points?: number[] | null;
 };
 
 export async function fetchMatchups(leagueId: string, week: number): Promise<SleeperMatchup[]> {
@@ -138,4 +148,43 @@ export async function fetchTradedPicks(leagueId: string): Promise<TradedPick[]> 
   const res = await fetch(`https://api.sleeper.app/v1/league/${leagueId}/traded_picks`, { cache: "no-store" });
   if (!res.ok) return [];
   return res.json();
+}
+
+/**
+ * What players actually did in a week (same shape as projections: stats keyed
+ * like scoring_settings). Only players who have played appear with stats.
+ */
+export async function fetchWeekStats(season: string | number, week: number, past = false): Promise<Map<string, WeekProjection>> {
+  const query = POSITIONS.map((p) => `position[]=${p}`).join("&");
+  const res = await fetch(
+    `https://api.sleeper.com/stats/nfl/${season}/${week}?season_type=regular&${query}`,
+    past ? { next: { revalidate: 86400 } } : { cache: "no-store" }
+  );
+  if (!res.ok) return new Map();
+  type Raw = { player_id: string; team?: string | null; stats?: Record<string, number>; player?: { position?: string } };
+  const rows: Raw[] = await res.json();
+  const out = new Map<string, WeekProjection>();
+  for (const r of rows) {
+    if (!r.stats || Object.keys(r.stats).length === 0) continue;
+    out.set(r.player_id, {
+      playerId: r.player_id,
+      name: "",
+      position: r.player?.position ?? "",
+      team: r.team ?? null,
+      opponent: null,
+      injuryStatus: null,
+      stats: r.stats,
+    });
+  }
+  return out;
+}
+
+export type BracketMatch = { r: number; m: number; t1: number | null | object; t2: number | null | object; w: number | null; l: number | null; p?: number | null };
+
+/** The winners' playoff bracket (empty until Sleeper builds it at the end of the regular season). */
+export async function fetchWinnersBracket(leagueId: string): Promise<BracketMatch[]> {
+  const res = await fetch(`https://api.sleeper.app/v1/league/${leagueId}/winners_bracket`, { cache: "no-store" });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
 }

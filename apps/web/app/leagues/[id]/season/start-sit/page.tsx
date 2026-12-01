@@ -2,9 +2,12 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { bestProjectedLineup, startSitAdvice, type WeeklyPlayer } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
+import { logPredictions } from "@/lib/ledger/log";
+import { startSitPredictions } from "@/lib/ledger/predictions";
 import { buildManagerNameLookup, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
   fetchMatchups,
+  currentWeek,
   fetchNflState,
   fetchWeekProjections,
   projectedPoints,
@@ -63,7 +66,7 @@ export default async function StartSitPage({
     fetchSleeperRosters(league.sleeper_league_id),
     fetchSleeperUsers(league.sleeper_league_id),
   ]);
-  const week = Number(searchParams.week) || state.display_week || state.week;
+  const week = Number(searchParams.week) || currentWeek(state);
   const names = buildManagerNameLookup(users, rosters);
 
   // Your team: the one picked in the URL, else the roster owned by your saved Sleeper username.
@@ -149,6 +152,16 @@ export default async function StartSitPage({
   const lineupDiffers = currentStarters.size > 0 && [...starterIds].some((id) => !currentStarters.has(id));
   const bench = roster.filter((p) => !starterIds.has(p.id)).sort((a, b) => b.projection - a.projection);
   const closeCalls = advice.alternatives.filter((a) => a.winDelta > -3).slice(0, 6);
+  await logPredictions(
+    supabase,
+    user.id,
+    "web",
+    startSitPredictions(
+      { sleeperLeagueId: league.sleeper_league_id, season: Number(state.season), week },
+      { rosterId: myRosterId, label: names[myRosterId]?.name, opponentRosterId: opp.roster_id, set: [...currentStarters] },
+      advice
+    )
+  );
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
