@@ -94,6 +94,26 @@ export async function fetchSleeperPlayersLite(): Promise<SleeperPlayerLite[]> {
   return players;
 }
 
+let birthDates: { at: number; map: Map<string, string> } | null = null;
+
+/**
+ * Birth dates by Sleeper player id (fantasy positions only), for age curves.
+ * Sleeper's player database is several MB, too big for Next's fetch cache,
+ * so it is kept in memory for 12 hours per server instance.
+ */
+export async function fetchPlayerBirthDates(): Promise<Map<string, string>> {
+  if (birthDates && Date.now() - birthDates.at < 12 * 3600e3) return birthDates.map;
+  const res = await fetch("https://api.sleeper.app/v1/players/nfl", { cache: "no-store" });
+  if (!res.ok) throw new Error("Could not load Sleeper's player database.");
+  const raw = (await res.json()) as Record<string, { position?: string; birth_date?: string | null }>;
+  const map = new Map<string, string>();
+  for (const [id, p] of Object.entries(raw)) {
+    if (p?.birth_date && p.position && FANTASY_POSITIONS.has(p.position)) map.set(id, p.birth_date);
+  }
+  birthDates = { at: Date.now(), map };
+  return map;
+}
+
 // Builds a lookup from normalized name (+ position, when available) to a
 // Sleeper player, for fast matching of uploaded ranking rows.
 export function buildPlayerMatchIndex(players: SleeperPlayerLite[]) {

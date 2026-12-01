@@ -16,7 +16,8 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { logPredictions } from "@/lib/ledger/log";
 import { outlookPredictions, tradePrediction } from "@/lib/ledger/predictions";
-import { makeNextSeasonValue } from "@/lib/seasonModel";
+import { makeAgeOf, makeNextSeasonValue } from "@/lib/seasonModel";
+import { fetchPlayerBirthDates } from "@/lib/players";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
   fetchMatchups,
@@ -139,11 +140,12 @@ export default async function TradePage({
   const playoffNumbers = Array.from({ length: rounds }, (_, i) => playoffStart + i).filter((w) => w >= week);
   const allNumbers = [...regularNumbers, ...playoffNumbers];
 
-  const [projectionMaps, matchupLists, tradedPicks, draftPicks] = await Promise.all([
+  const [projectionMaps, matchupLists, tradedPicks, draftPicks, birthDates] = await Promise.all([
     Promise.all(allNumbers.map((w) => fetchWeekProjections(state.season, w))),
     Promise.all(regularNumbers.map((w) => fetchMatchups(league.sleeper_league_id, w))),
     fetchTradedPicks(league.sleeper_league_id),
     fetchSleeperDraftPicks(league.sleeper_league_id).catch(() => []),
+    fetchPlayerBirthDates().catch(() => new Map<string, string>()),
   ]);
 
   // Next season's draft picks: every team's own rounds, moved where they've been traded.
@@ -271,7 +273,13 @@ export default async function TradePage({
   // (undrafted players: the last round). Players kept this year can't be kept again.
   const keptThisYear = new Set(draftPicks.filter((p) => p.is_keeper).map((p) => p.player_id));
   const draftedRound = new Map(draftPicks.map((p) => [p.player_id, p.round]));
-  const nextSeasonValue = makeNextSeasonValue([...regularWeeks, ...playoffWeeks], (id) => info.get(id)?.position ?? "?", slots, rosters.length);
+  const nextSeasonValue = makeNextSeasonValue(
+    [...regularWeeks, ...playoffWeeks],
+    (id) => info.get(id)?.position ?? "?",
+    slots,
+    rosters.length,
+    makeAgeOf(birthDates, Number(sleeperLeague.season || state.season))
+  );
   const bestKeeper = (team: LeagueTeam | undefined, odds: Map<string, TeamOutlook>) => {
     let best = { value: 0, id: null as string | null, round: 0 };
     const o = team && odds.get(team.id);

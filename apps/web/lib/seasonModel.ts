@@ -5,6 +5,9 @@
 
 import {
   adpRoundForValue,
+  ageFactor,
+  ageOnSeasonStart,
+  ageRange,
   keeperSurplus,
   expectedPickValue,
   royalRumbleLottery,
@@ -12,6 +15,7 @@ import {
   type RestOfSeasonOptions,
   type SimWeek,
 } from "@fantasy-labs/engine";
+import { fetchPlayerBirthDates } from "./players";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "./sleeper";
 import { currentWeek, fetchMatchups, fetchNflState, fetchWeekProjections, projectedPoints, WILL_NOT_PLAY, type WeekProjection } from "./sleeperSeason";
 
@@ -48,8 +52,28 @@ export function averageWeekly(weeks: SimWeek[]): Map<string, number> {
   return avg;
 }
 
-export function makeNextSeasonValue(weeks: SimWeek[], positionOf: (id: string) => string, slots: readonly string[], teams: number) {
-  const avg = averageWeekly(weeks);
+/** Age this season for each player id, from birth dates (null when unknown). */
+export function makeAgeOf(birthDates: Map<string, string>, season: number) {
+  return (playerId: string): number | null => ageOnSeasonStart(birthDates.get(playerId), season);
+}
+
+/**
+ * Next-season value of each player (see the comment above): this season's
+ * average projected week, adjusted for age when `ageOf` is given (RB and WR
+ * only, from the backtested age curves in the engine), above a replacement
+ * starter at his position, x 17 games x 0.85.
+ * `range(id)` gives the middle half of likely outcomes on the same scale.
+ */
+export function makeNextSeasonModel(
+  weeks: SimWeek[],
+  positionOf: (id: string) => string,
+  slots: readonly string[],
+  teams: number,
+  ageOf?: (id: string) => number | null
+) {
+  const raw = averageWeekly(weeks);
+  const factorOf = (id: string) => (ageOf ? ageFactor(positionOf(id), ageOf(id)) : 1);
+  const avg = new Map([...raw].map(([id, v]) => [id, v * factorOf(id)]));
   const starters: Record<string, number> = {};
   for (const slot of slots) {
     if (FLEX_SHARE[slot]) for (const [pos, share] of Object.entries(FLEX_SHARE[slot])) starters[pos] = (starters[pos] ?? 0) + share;
@@ -67,12 +91,28 @@ export function makeNextSeasonValue(weeks: SimWeek[], positionOf: (id: string) =
     const n = Math.max(1, Math.round((starters[pos] ?? 0) * teams) + 1);
     replacement.set(pos, list[Math.min(list.length - 1, n - 1)] ?? 0);
   }
-  return (playerId: string): number => {
+  const above = (id: string, perWeek: number) => Math.max(0, (perWeek - (replacement.get(positionOf(id)) ?? perWeek)) * 17 * 0.85);
+  const value = (playerId: string): number => {
     const a = avg.get(playerId);
-    if (a === undefined) return 0;
-    const repl = replacement.get(positionOf(playerId)) ?? a;
-    return Math.max(0, (a - repl) * 17 * 0.85);
+    return a === undefined ? 0 : above(playerId, a);
   };
+  const range = (playerId: string): { low: number; high: number } => {
+    const a = avg.get(playerId);
+    const r = ageRange(positionOf(playerId), ageOf?.(playerId));
+    if (a === undefined || !r) return { low: value(playerId), high: value(playerId) };
+    return { low: above(playerId, a * r.low), high: above(playerId, a * r.high) };
+  };
+  return { value, range, factorOf };
+}
+
+export function makeNextSeasonValue(
+  weeks: SimWeek[],
+  positionOf: (id: string) => string,
+  slots: readonly string[],
+  teams: number,
+  ageOf?: (id: string) => number | null
+) {
+  return makeNextSeasonModel(weeks, positionOf, slots, teams, ageOf).value;
 }
 
 /** Keeper cost round: the round he was drafted in this year; undrafted, his ADP round next year + 2. */
@@ -83,12 +123,13 @@ export function keeperCostRound(draftedRound: number | undefined, value: number,
 export type KeeperOption = { playerId: string; value: number; costRound: number; cost: number; surplus: number };
 
 export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
-  const [state, sleeperLeague, rosters, users, draftPicks] = await Promise.all([
+  const [state, sleeperLeague, rosters, users, draftPicks, birthDates] = await Promise.all([
     fetchNflState(),
     fetchSleeperLeague(sleeperLeagueId),
     fetchSleeperRosters(sleeperLeagueId),
     fetchSleeperUsers(sleeperLeagueId),
     fetchSleeperDraftPicks(sleeperLeagueId).catch(() => []),
+    fetchPlayerBirthDates().catch(() => new Map<string, string>()),
   ]);
   const names = buildManagerNameLookup(users, rosters);
   const settings = sleeperLeague.settings ?? {};
@@ -179,7 +220,9 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
     ...[...regularWeeks, ...playoffWeeks].filter((w) => w.week <= 17),
   ];
   const weeklyAvg = averageWeekly(valueWeeks);
-  const nextSeasonValue = makeNextSeasonValue(valueWeeks, (id) => info.get(id)?.position ?? "?", slots, rosters.length);
+  const ageOf = makeAgeOf(birthDates, Number(season));
+  const next = makeNextSeasonModel(valueWeeks, (id) => info.get(id)?.position ?? "?", slots, rosters.length, ageOf);
+  const nextSeasonValue = next.value;
 
   /** Every keeper option on a team, best surplus first. Players kept this year are left out. */
   const keeperOptions = (team: LeagueTeam, slotOdds: number[]): KeeperOption[] =>
@@ -217,6 +260,9 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
     weeklyAvg,
     keeperOptions,
     nextSeasonValue,
+    nextSeasonRange: next.range,
+    ageFactorOf: next.factorOf,
+    ageOf,
   };
 }
 
@@ -230,6 +276,11 @@ export type KeeperRankingItem = KeeperOption & {
   undrafted: boolean;
   /** The round he's worth by projected value (roughly where he'd go in the draft). */
   valueRound: number;
+  /** Likely range of rounds he plays like next year (middle half of outcomes), best first. */
+  roundRange: [number, number];
+  /** Age this season (null if unknown) and the age adjustment applied to his value (1 = none). */
+  age: number | null;
+  ageFactor: number;
   /** Expected overall pick the keeper uses, from the team's slot odds (null if the team doesn't own that round). */
   costPick: number | null;
   ownsPick: boolean;
@@ -268,14 +319,25 @@ export function buildKeeperRankings(
       const inRound = o.costRound % 2 === 1 ? slot : n + 1 - slot;
       const costPick = ownsPick ? (o.costRound - 1) * n + inRound : null;
       const valueRound = adpRoundForValue(o.value, model.draftRounds);
+      const range = model.nextSeasonRange(o.playerId);
+      const roundRange: [number, number] = [adpRoundForValue(range.high, model.draftRounds), adpRoundForValue(range.low, model.draftRounds)];
+      const age = model.ageOf(o.playerId);
+      const ageFactor = model.ageFactorOf(o.playerId);
       const surplus = ownsPick ? o.surplus : 0;
-      const reason = !ownsPick
+      const base = !ownsPick
         ? `This team doesn't own its round ${o.costRound} pick next year, so it would need that pick back to keep him.`
         : surplus >= 35
           ? `Projects like a round ${valueRound} player but only costs a round ${o.costRound} pick, a big edge in draft capital.`
           : surplus > 0
             ? `Worth a bit more than the round ${o.costRound} pick he costs (he projects like a round ${valueRound} player).`
             : `The round ${o.costRound} pick is probably worth more than keeping him.`;
+      const ageNote =
+        age === null || Math.abs(ageFactor - 1) < 0.04
+          ? ""
+          : ageFactor < 1
+            ? ` At ${Math.floor(age)}, ${p?.position ?? "players"}s like him have kept about ${Math.round(ageFactor * 100)}% of a typical starter's production the next year, so his value is trimmed.`
+            : ` At ${Math.floor(age)}, he's at the age where ${p?.position ?? "player"}s usually hold or grow their production.`;
+      const reason = base + ageNote;
       return {
         ...o,
         surplus,
@@ -285,6 +347,9 @@ export function buildKeeperRankings(
         team: p?.team ?? null,
         undrafted: !model.draftedRound.has(o.playerId),
         valueRound,
+        roundRange,
+        age,
+        ageFactor,
         costPick,
         ownsPick,
         band: ownsPick ? keeperBand(surplus) : "Pick missing",

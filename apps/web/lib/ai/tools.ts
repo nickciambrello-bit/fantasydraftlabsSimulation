@@ -683,7 +683,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           return o ? expectedPickValue(o.slotOdds, round, keepers) : 0;
         };
         const pickTotal = (ks: string[], odds: Map<string, TeamOutlook>) => ks.reduce((s, k) => s + pickValueOf(k, odds), 0);
-        const nextSeasonValue = makeNextSeasonValue([...model.regularWeeks, ...model.playoffWeeks], (pid) => info.get(pid)?.position ?? "?", model.slots, rosters.length);
+        const nextSeasonValue = makeNextSeasonValue([...model.regularWeeks, ...model.playoffWeeks], (pid) => info.get(pid)?.position ?? "?", model.slots, rosters.length, model.ageOf);
         const bestKeeper = (t: LeagueTeam | undefined, odds: Map<string, TeamOutlook>) => {
           let best = { value: 0, id: null as string | null, round: 0 };
           const o = t && odds.get(t.id);
@@ -803,7 +803,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     {
       title: "Keeper rankings",
       description:
-        "Ranks keeper options by surplus: projected next-season value above a replacement starter minus the value of the pick he'd cost (round drafted this year; undrafted = ADP round + 2), using each team's draft-slot odds and traded picks. Same engine as the app's Keeper Rankings page. Also lists the keepers saved on the app's Keepers page (savedAsKeeper marks them).",
+        "Ranks keeper options by surplus: projected next-season value above a replacement starter (RBs and WRs adjusted for age from backtested 2018-2025 age curves; likelyRoundRange is the middle half of outcomes) minus the value of the pick he'd cost (round drafted this year; undrafted = ADP round + 2), using each team's draft-slot odds and traded picks. Same engine as the app's Keeper Rankings page. Also lists the keepers saved on the app's Keepers page (savedAsKeeper marks them).",
       inputSchema: {
         league_id: leagueId,
         team: z.string().optional().describe("Only this team's options. Leave empty for the whole league's best keepers."),
@@ -839,6 +839,9 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         undrafted: i.undrafted,
         nextSeasonValue: r1(i.value),
         playsLikeRound: i.valueRound,
+        likelyRoundRange: `${i.roundRange[0]}-${i.roundRange[1]}`,
+        age: i.age === null ? null : Math.floor(i.age),
+        ageAdjustment: r1(i.ageFactor),
         surplus: r1(i.surplus),
         band: i.band,
         reason: i.reason,

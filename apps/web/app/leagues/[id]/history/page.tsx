@@ -86,7 +86,7 @@ export default async function LeagueHistoryPage({
         href={`/leagues/${league.id}`}
         className="text-sm text-white/50 hover:underline"
       >
-        &larr; Back to league
+        &larr; Prep
       </Link>
 
       <h1 className="mb-1 mt-3 text-xl font-semibold">{league.name} — History</h1>

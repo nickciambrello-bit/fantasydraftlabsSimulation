@@ -2,6 +2,7 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import DeletePlanButton from "./delete-plan-button";
+import MockPlanTabs from "../mock-plan-tabs";
 
 export default async function DraftPlansPage({
   params,
@@ -31,27 +32,19 @@ export default async function DraftPlansPage({
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
-      <Link href={`/leagues/${league.id}`} className="text-sm text-white/50 hover:underline">
-        &larr; Back to league
-      </Link>
-
-      <h1 className="mb-1 mt-3 text-xl font-semibold">{league.name} — Draft Plans</h1>
+      <MockPlanTabs leagueId={league.id} active="saved" />
+      <h1 className="mb-1 text-xl font-semibold">{league.name}: saved plans</h1>
       <p className="mb-6 text-sm text-white/60">
-        Saved strategies you can edit and reference on draft day. Generate
-        one from the Simulate page, then fine-tune it here.
+        Plans you saved from the Draft plan tab. Edit them here and keep one open on draft day.
       </p>
-
-      <Link
-        href={`/leagues/${league.id}/simulate`}
-        className="mb-8 inline-block rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400"
-      >
-        Run a simulation to build a plan &rarr;
-      </Link>
 
       {(!plans || plans.length === 0) && (
         <p className="text-sm text-white/50">
-          No saved plans yet — run a simulation and click "Save as Draft
-          Plan" to create your first one.
+          No saved plans yet. Build one on the{" "}
+          <Link href={`/leagues/${league.id}/simulate`} className="text-emerald-300 hover:underline">
+            Draft plan
+          </Link>{" "}
+          tab and save it.
         </p>
       )}
 

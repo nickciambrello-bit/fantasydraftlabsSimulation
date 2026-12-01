@@ -186,17 +186,13 @@ export default function KeeperHub({
                       ))}
                   </ul>
                 </div>
-              ) : (
-                <p className="mb-3 text-xs text-white/40">
-                  No value candidates found for this team yet.
-                </p>
-              )}
+              ) : null}
 
               <button
                 onClick={() => toggleManual(manager.key)}
                 className="text-xs text-white/40 hover:text-white/70 hover:underline"
               >
-                {expandedManual.has(manager.key) ? "− Hide" : "+ Add a different keeper manually"}
+                {expandedManual.has(manager.key) ? "− Hide" : "+ Add a keeper"}
               </button>
 
               {expandedManual.has(manager.key) && (

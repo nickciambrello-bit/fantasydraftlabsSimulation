@@ -49,11 +49,8 @@ export default async function LiveDraftListPage({
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <Link href={`/leagues/${league.id}`} className="text-sm text-white/50 hover:underline">
-        &larr; Back to league
-      </Link>
 
-      <h1 className="mb-1 mt-3 text-xl font-semibold">{league.name} — Live Draft Room</h1>
+      <h1 className="mb-1 text-xl font-semibold">{league.name} · Draft day</h1>
       <p className="mb-6 text-sm text-white/60">
         Track your real draft pick by pick — not connected to Sleeper's live
         stream, so you enter each pick yourself. At your turn, compare a few
