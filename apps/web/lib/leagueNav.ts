@@ -3,7 +3,7 @@
 
 export const LEAGUE_SECTIONS = [
   { key: "draft", label: "Draft", path: "" },
-  { key: "season", label: "Season", path: "/season" },
+  { key: "season", label: "Season", path: "/season/start-sit" },
   { key: "playoffs", label: "Playoffs", path: "/playoffs" },
 ] as const;
 
@@ -27,7 +27,11 @@ export const SUB_TABS: Record<LeagueSectionKey, SubTab[]> = {
     { label: "Mock & plan", path: "/simulate", match: ["/simulate", "/mock-draft", "/draft-plans"] },
     { label: "Draft day", path: "/live-draft", match: ["/live-draft"] },
   ],
-  season: [],
+  season: [
+    { label: "Lineup", path: "/season/start-sit", match: ["/season/start-sit"] },
+    { label: "Waivers", path: "/season/waivers", match: ["/season/waivers"] },
+    { label: "Trades", path: "/season/trade", match: ["/season/trade"] },
+  ],
   playoffs: [],
 };
 

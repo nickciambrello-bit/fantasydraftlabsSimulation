@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
 import { faabBidAdvice, rankPickups, SLOT_ELIGIBILITY, type FaabClaim, type WeekRoster } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
@@ -81,9 +82,7 @@ export default async function WaiversPage({
   );
   const header = (
     <>
-      <Link href={`/leagues/${league.id}/season`} className="text-sm text-white/50 hover:underline">
-        &larr; Season tools
-      </Link>
+      <AccuracyLink leagueId={league.id} />
       <h1 className="mb-4 mt-3 text-xl font-semibold">Waivers and FAAB: week {week}</h1>
     </>
   );

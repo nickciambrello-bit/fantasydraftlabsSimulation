@@ -22,6 +22,13 @@ describe("league navigation", () => {
     expect(tab("/live-draft/xyz")).toBe("draft:Draft day");
   });
 
+  it("gives Season three tabs, with Track record under none of them", () => {
+    expect(SUB_TABS.season.map((t) => t.label)).toEqual(["Lineup", "Waivers", "Trades"]);
+    expect(tab("/season/start-sit")).toBe("season:Lineup");
+    expect(tab("/season/trade")).toBe("season:Trades");
+    expect(tab("/season/track-record")).toBe("season:none");
+  });
+
   it("keeps Season and Playoffs pages in their sections", () => {
     expect(sectionForPath(`/leagues/${L}/season/waivers`, L)).toBe("season");
     expect(sectionForPath(`/leagues/${L}/playoffs`, L)).toBe("playoffs");

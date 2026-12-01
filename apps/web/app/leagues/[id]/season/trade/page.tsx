@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
 import {
   adpRoundForValue,
@@ -86,9 +87,7 @@ export default async function TradePage({
 
   const header = (
     <>
-      <Link href={`/leagues/${league.id}/season`} className="text-sm text-white/50 hover:underline">
-        &larr; Season tools
-      </Link>
+      <AccuracyLink leagueId={league.id} />
       <h1 className="mb-4 mt-3 text-xl font-semibold">Trade calculator</h1>
     </>
   );
