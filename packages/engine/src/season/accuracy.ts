@@ -104,3 +104,14 @@ export function fitPositionScale(calls: PointCall[], prior = 300): Record<string
   }
   return out;
 }
+
+/**
+ * Fact-check correction for Sleeper's weekly projections, by position
+ * (docs/backtests/jando-factcheck.md). Multiplies a player's projected points.
+ * Positions not listed are left alone.
+ */
+export const PROJECTION_SCALE: Record<string, number> = {};
+
+export function projectionScale(position: string): number {
+  return PROJECTION_SCALE[position] ?? 1;
+}

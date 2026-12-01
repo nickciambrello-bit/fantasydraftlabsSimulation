@@ -19,7 +19,7 @@ import {
   fetchTransactions,
   fetchWeekStats,
   fetchWinnersBracket,
-  projectedPoints,
+  statPoints,
   type BracketMatch,
   type NflState,
   type SleeperMatchup,
@@ -67,7 +67,7 @@ export async function scoreLedger(client: SupabaseClient, options: { leagueIds?:
       const scoring = league?.scoring_settings ?? {};
       const [matchups, stats] = await Promise.all([fetchMatchups(id, week), fetchWeekStats(season, week, true)]);
       const points = new Map<string, number>();
-      for (const [pid, s] of stats) points.set(pid, projectedPoints(s.stats, scoring, s.position));
+      for (const [pid, s] of stats) points.set(pid, statPoints(s.stats, scoring, s.position));
       for (const m of matchups) for (const [pid, pts] of Object.entries(m.players_points ?? {})) points.set(pid, pts);
       w = { matchups, stats: points, claims: null };
       weeks.set(key, w);
@@ -93,6 +93,10 @@ export async function scoreLedger(client: SupabaseClient, options: { leagueIds?:
   for (const row of rows) {
     const id = row.sleeper_league_id;
     if (row.tool === "playoff_odds" || row.tool === "title_odds") {
+      // Sleeper can show a bracket from current standings before the regular
+      // season ends, so wait until the playoffs have actually started.
+      const playoffStart = (await leagueOf(id))?.settings?.playoff_week_start || 15;
+      if (!weekDone(state, row.season, playoffStart - 1, now)) continue;
       const bracket = await bracketOf(id);
       const teams = new Set<number>();
       for (const m of bracket) for (const t of [m.t1, m.t2]) if (typeof t === "number") teams.add(t);

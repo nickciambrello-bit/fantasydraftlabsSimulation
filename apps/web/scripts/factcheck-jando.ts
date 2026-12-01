@@ -31,7 +31,9 @@ import {
 } from "@fantasy-labs/engine";
 import { loadClaims } from "../lib/faabClaims";
 import { fetchSleeperLeague, fetchSleeperRosters } from "../lib/sleeper";
-import { currentWeek, fetchMatchups, fetchNflState, fetchWeekProjections, fetchWinnersBracket, projectedPoints, type SleeperMatchup, type WeekProjection } from "../lib/sleeperSeason";
+import { currentWeek, fetchMatchups, fetchNflState, fetchWeekProjections, fetchWinnersBracket, statPoints, type SleeperMatchup, type WeekProjection } from "../lib/sleeperSeason";
+
+const GRID = Array.from({ length: 50 }, (_, i) => Math.round((0.5 + i * 0.01) * 100) / 100);
 
 const LEAGUES = [
   { season: 2025, id: process.env.JANDO_2025 ?? "1235663542716223488" },
@@ -74,7 +76,7 @@ async function main() {
     );
     const pts = (w: number, id: string) => {
       const p = projections.get(w)?.get(id);
-      return p ? projectedPoints(p.stats, scoring, p.position) : 0;
+      return p ? statPoints(p.stats, scoring, p.position) : 0;
     };
     const player = (w: number, id: string): WeeklyPlayer => ({ id, position: projections.get(w)?.get(id)?.position ?? "?", projection: pts(w, id) });
     notes.push(`${L.season}: league ${L.id}, ${league.total_rosters} teams, playoffs from week ${playoffStart} (${playoffTeams} teams), weeks graded 1-${Math.min(lastDone, playoffStart - 1)}.`);
@@ -123,10 +125,29 @@ async function main() {
     const field = new Set<number>();
     for (const m of bracket) for (const t of [m.t1, m.t2]) if (typeof t === "number") field.add(t);
     const final = bracket.find((m) => m.p === 1 && typeof m.w === "number");
-    if (!field.size) notes.push(`${L.season}: playoff bracket not set yet, so playoff odds can't be graded.`);
+    if (!field.size || lastDone < playoffStart - 1) notes.push(`${L.season}: regular season not over, so playoff odds can't be graded yet.`);
+    else {
+      const final14 = (matchups.get(playoffStart - 1) ?? []).map((m) => m.roster_id);
+      const standings = new Map<number, { w: number; pf: number }>();
+      for (let w = 1; w < playoffStart; w++) {
+        const list = matchups.get(w) ?? [];
+        for (const m of list) {
+          const o = list.find((x) => x.matchup_id === m.matchup_id && x.roster_id !== m.roster_id);
+          const st = standings.get(m.roster_id) ?? { w: 0, pf: 0 };
+          st.pf += m.points ?? 0;
+          if (o && (m.points ?? 0) > (o.points ?? 0)) st.w++;
+          standings.set(m.roster_id, st);
+        }
+      }
+      notes.push(
+        `${L.season} final regular season (roster: wins, points, made playoffs): ` +
+          [...standings.entries()].sort((a, b) => b[1].w - a[1].w || b[1].pf - a[1].pf).map(([id, st]) => `${id}: ${st.w}, ${Math.round(st.pf)}, ${field.has(id) ? "in" : "out"}`).join("; ") +
+          (final14.length ? "" : "")
+      );
+    }
     const rosters = await fetchSleeperRosters(L.id);
     for (const k of [4, 6, 8, 10, 12, 14]) {
-      if (!field.size || k > Math.min(lastDone + 1, playoffStart - 1)) continue;
+      if (!field.size || lastDone < playoffStart - 1 || k > playoffStart - 1) continue;
       const record = new Map<string, { w: number; l: number; t: number; pf: number }>();
       for (const r0 of rosters) record.set(String(r0.roster_id), { w: 0, l: 0, t: 0, pf: 0 });
       for (let w = 1; w < k; w++) {
@@ -183,11 +204,25 @@ async function main() {
     .filter((c) => c.won && (c.season === 2025 || c.season === 2026))
     .map((c) => {
       const earlier = claims.filter((x) => x.season < c.season || (x.season === c.season && x.week < c.week));
-      const advice = faabBidAdvice(earlier, { season: c.season, week: c.week, position: c.position, posRank: c.posRank }, { budget: c.budget });
-      const bid = (q: number) => advice.bids.find((b) => b.confidence === q)?.dollars ?? null;
-      return { season: c.season, week: c.week, bid: c.bid, budget: c.budget, b50: bid(0.5), b75: bid(0.75), b90: bid(0.9) };
+      const target = { season: c.season, week: c.week, position: c.position, posRank: c.posRank };
+      const raw = faabBidAdvice(earlier, target, { budget: c.budget, calibrated: false, confidences: GRID });
+      const now = faabBidAdvice(earlier, target, { budget: c.budget });
+      const rawBid = (q: number) => raw.bids.find((b) => Math.abs(b.confidence - q) < 1e-9)?.dollars ?? null;
+      const bid = (q: number) => now.bids.find((b) => b.confidence === q)?.dollars ?? null;
+      return { season: c.season, week: c.week, bid: c.bid, budget: c.budget, b50: rawBid(0.5), b75: rawBid(0.75), b90: rawBid(0.9), c50: bid(0.5), c75: bid(0.75), c90: bid(0.9), grid: GRID.map(rawBid) };
     })
     .filter((x) => x.b50 !== null && x.bid > 0);
+  // Which raw quantile actually wins t of the time, fit on 2025 claims.
+  const gridRate = (gi: number, season?: number) => {
+    const list = faab.filter((x) => !season || x.season === season);
+    return list.length ? list.filter((x) => (x.grid[gi] ?? 0) > x.bid).length / list.length : 0;
+  };
+  const fitQuantile = (t: number, season?: number) => GRID[GRID.findIndex((_, gi) => gridRate(gi, season) >= t)] ?? GRID[GRID.length - 1];
+  const faabFit2025 = { "0.50": fitQuantile(0.5, 2025), "0.75": fitQuantile(0.75, 2025), "0.90": fitQuantile(0.9, 2025) };
+  const faabFitAll = { "0.50": fitQuantile(0.5), "0.75": fitQuantile(0.75), "0.90": fitQuantile(0.9) };
+  const testRate = (q: number, season: number) => gridRate(GRID.findIndex((g) => Math.abs(g - q) < 1e-9), season);
+  const faabTest2026 = Object.fromEntries(Object.entries(faabFit2025).map(([t, q]) => [t, { quantile: q, wonRaw2026: testRate(Number(t), 2026), wonFitted2026: testRate(q, 2026) }]));
+  const faabRateNow = (key: "c50" | "c75" | "c90") => (faab.length ? faab.filter((x) => (x[key] ?? 0) > x.bid).length / faab.length : null);
   const faabRate = (key: "b50" | "b75" | "b90", season?: number) => {
     const list = faab.filter((x) => !season || x.season === season);
     return list.length ? list.filter((x) => (x[key] ?? 0) > x.bid).length / list.length : null;
@@ -203,6 +238,8 @@ async function main() {
   const scale = fitPositionScale(p25);
   const scaled26 = p26.map((c) => ({ ...c, projected: c.projected * (scale[c.position] ?? 1) }));
   const shrinkAll = fitShrink(matchCalls);
+  const picked = Object.fromEntries(Object.entries(scale).filter(([pos]) => pos === "WR" || pos === "K"));
+  const picked26 = p26.map((c) => ({ ...c, projected: c.projected * (picked[c.position] ?? 1) }));
   const scaleAll = fitPositionScale(pointCalls);
 
   const favorite = (calls: ProbCall[]) => {
@@ -240,7 +277,7 @@ async function main() {
         { calls: po(s, "p").length, brierRecordOnly: r(brierScore(po(s, "p"))), brierWithPointsSeed: r(brierScore(po(s, "pPoints"))), byWeek: playoffCalls.filter((c) => c.season === s) },
       ])
     ),
-    faab: { claims: faab.length, won50: faabRate("b50"), won75: faabRate("b75"), won90: faabRate("b90"), by2026: { won50: faabRate("b50", 2026), won75: faabRate("b75", 2026), won90: faabRate("b90", 2026) } },
+    faab: { fit2025: faabFit2025, fitAll: faabFitAll, test2026: faabTest2026, withCurrentCorrection: { won50: faabRateNow("c50"), won75: faabRateNow("c75"), won90: faabRateNow("c90") }, claims: faab.length, won50: faabRate("b50"), won75: faabRate("b75"), won90: faabRate("b90"), by2026: { won50: faabRate("b50", 2026), won75: faabRate("b75", 2026), won90: faabRate("b90", 2026) } },
     corrections: {
       winShrinkFit2025: shrink,
       winShrinkTest2026: { before: r(brierScore(m26)), after: r(brierScore(shrunk26)), favoriteRight: favorite(m26) },
@@ -248,6 +285,8 @@ async function main() {
       positionScaleFit2025: scale,
       positionScaleTest2026: { before: pointErrors(p26), after: pointErrors(scaled26) },
       positionScaleAllSeasons: scaleAll,
+      wrAndKOnly2025: picked,
+      wrAndKOnlyTest2026: pointErrors(picked26),
     },
   };
 
@@ -282,8 +321,12 @@ async function main() {
   const all26b = report.corrections.positionScaleTest2026.before.find((x) => x.position === "All");
   const all26a = report.corrections.positionScaleTest2026.after.find((x) => x.position === "All");
   md.push(`- 2026 avg miss ${f1(all26b?.mae)} -> ${f1(all26a?.mae)}, bias ${f1(all26b?.bias)} -> ${f1(all26a?.bias)}.`);
+  const pk = pointErrors(picked26).find((x) => x.position === "All");
+  md.push(`- WR and K only (2025 fit ${JSON.stringify(picked)}): 2026 avg miss ${f1(all26b?.mae)} -> ${f1(pk?.mae)}, bias ${f1(all26b?.bias)} -> ${f1(pk?.bias)}.`);
+  md.push(`- FAAB quantiles fit on 2025: ${JSON.stringify(faabFit2025)} (all claims: ${JSON.stringify(faabFitAll)}); 2026 test: ${JSON.stringify(faabTest2026)}. With the correction now in the engine: 50% bid ${pc(report.faab.withCurrentCorrection.won50)}, 75% ${pc(report.faab.withCurrentCorrection.won75)}, 90% ${pc(report.faab.withCurrentCorrection.won90)}.`);
   writeFileSync("factcheck-out/report.md", md.join("\n") + "\n");
   console.log(md.join("\n"));
+  console.log("JSON-SUMMARY " + JSON.stringify({ corrections: report.corrections, faab: report.faab, startSit: report.startSit, playoffs: Object.fromEntries(Object.entries(report.playoffs).map(([k, v]) => [k, { ...v, byWeek: v.byWeek.filter((c) => c.week >= 12) }])) }));
 }
 
 main().catch((e) => {

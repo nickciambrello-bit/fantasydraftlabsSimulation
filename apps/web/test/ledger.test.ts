@@ -59,9 +59,9 @@ function fakeClient(rows: LedgerRow[]) {
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 
-function fakeSleeper() {
+function fakeSleeper(bracket: unknown[] = [], week = 13) {
   vi.stubGlobal("fetch", async (url: string) => {
-    if (url.includes("/state/nfl")) return json({ week: 13, display_week: 13, season: "2026", season_type: "regular", season_start_date: "2026-09-10" });
+    if (url.includes("/state/nfl")) return json({ week, display_week: week, season: "2026", season_type: "regular", season_start_date: "2026-09-10" });
     if (url.includes("/matchups/12"))
       return json([
         { roster_id: 5, matchup_id: 1, starters: ["q", "r"], players: ["q", "r", "b"], points: 120, players_points: { q: 25, r: 15, b: 30 } },
@@ -70,7 +70,7 @@ function fakeSleeper() {
     if (url.includes("/stats/nfl/")) return json([{ player_id: "fa", stats: { rec: 4, rec_yd: 60 }, player: { position: "WR" } }]);
     if (url.includes("/transactions/12")) return json([{ type: "waiver", status: "complete", adds: { fa: 5 }, settings: { waiver_bid: 7 } }]);
     if (url.includes("/transactions/")) return json([]);
-    if (url.includes("/winners_bracket")) return json([]);
+    if (url.includes("/winners_bracket")) return json(bracket);
     if (url.match(/\/league\/L1$/)) return json({ league_id: "L1", season: "2026", scoring_settings: { rec: 0.5, rec_yd: 0.1 }, settings: {}, roster_positions: [] });
     return new Response("not found", { status: 404 });
   });
@@ -138,5 +138,21 @@ describe("FAAB grading waits for the claims", () => {
     const { client, saved } = fakeClient([row({ tool: "faab_bid", subject: "fa", details: { bids: { "75": 10 } } })]);
     await scoreLedger(client, { now: new Date("2026-12-02T12:00:00Z") });
     expect(saved).toHaveLength(0);
+  });
+});
+
+describe("playoff odds grading waits for the playoffs", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("ignores a bracket Sleeper shows before the regular season ends", async () => {
+    fakeSleeper([{ r: 1, m: 1, t1: 5, t2: 3, w: null, l: null }]);
+    const rows = [row({ tool: "playoff_odds", subject: "5", prob: 0.7 })];
+    const early = fakeClient(rows);
+    await scoreLedger(early.client, { now: new Date("2026-12-09T12:00:00Z") }); // week 14
+    expect(early.saved).toHaveLength(0);
+    vi.unstubAllGlobals();
+    fakeSleeper([{ r: 1, m: 1, t1: 5, t2: 3, w: null, l: null }], 15);
+    const late = fakeClient(rows);
+    await scoreLedger(late.client, { now: new Date("2026-12-16T12:00:00Z") }); // week 15
+    expect(late.saved[0]).toMatchObject({ happened: true });
   });
 });

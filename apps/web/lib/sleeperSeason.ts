@@ -1,7 +1,7 @@
 // In-season Sleeper data: the current NFL week, weekly matchups and Sleeper's
 // weekly player projections. All public endpoints, fetched fresh every time.
 
-import { currentFantasyWeek } from "@fantasy-labs/engine";
+import { currentFantasyWeek, projectionScale } from "@fantasy-labs/engine";
 
 export type NflState = { week: number; season: string; season_type: string; display_week?: number; season_start_date?: string | null };
 
@@ -83,6 +83,20 @@ export async function fetchWeekProjections(season: string | number, week: number
  * both). Falls back to Sleeper's half-PPR total if the league has no scoring.
  */
 export function projectedPoints(
+  stats: Record<string, number>,
+  scoring: Record<string, number> | null | undefined,
+  position: string
+): number {
+  const raw = statPoints(stats, scoring, position);
+  const scale = projectionScale(position);
+  return scale === 1 ? raw : Math.round(raw * scale * 100) / 100;
+}
+
+/**
+ * Fantasy points from a stat line in this league's scoring, with no
+ * correction: used for actual results and for Sleeper's raw projection.
+ */
+export function statPoints(
   stats: Record<string, number>,
   scoring: Record<string, number> | null | undefined,
   position: string
