@@ -161,7 +161,7 @@ export function claimWeight(claim: FaabClaim, target: FaabTarget, w: FaabWeights
  * over time. So each confidence reads a higher quantile of past winning bids.
  * Fit on 2025 claims, checked on 2026.
  */
-export const FAAB_QUANTILES: Record<string, number> = {};
+export const FAAB_QUANTILES: Record<string, number> = { "0.50": 0.62, "0.75": 0.83, "0.90": 0.92 };
 
 export function faabQuantileFor(confidence: number): number {
   return FAAB_QUANTILES[confidence.toFixed(2)] ?? confidence;

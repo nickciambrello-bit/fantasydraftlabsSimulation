@@ -217,6 +217,8 @@ export default async function TradePage({
     seed: `${league.id}|${week}`,
     draftOrder: "loser-bracket" as const,
     lottery: rumbleLottery(rosters.length),
+    // JandO: seeds 1-7 by record, the 8th to the most points among the rest.
+    pointsSeeds: playoffTeams === 8 ? 1 : 0,
   };
   const trade = { teamA: String(myRoster.roster_id), teamB: String(partner.roster_id), aGives: give, bGives: get };
   const evaluation = give.length + get.length + pgive.length + pget.length > 0 ? evaluateTrade(teams, trade, simOptions) : null;

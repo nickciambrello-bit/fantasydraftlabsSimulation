@@ -110,7 +110,12 @@ export function fitPositionScale(calls: PointCall[], prior = 300): Record<string
  * (docs/backtests/jando-factcheck.md). Multiplies a player's projected points.
  * Positions not listed are left alone.
  */
-export const PROJECTION_SCALE: Record<string, number> = {};
+export const PROJECTION_SCALE: Record<string, number> = {
+  // JandO 2025 + 2026 starters: WRs scored ~5% under Sleeper's projection in
+  // both seasons, kickers a bit over. Other positions were within 2%: left alone.
+  WR: 0.955,
+  K: 1.046,
+};
 
 export function projectionScale(position: string): number {
   return PROJECTION_SCALE[position] ?? 1;

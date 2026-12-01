@@ -45,12 +45,16 @@ describe("FAAB bid advice", () => {
 
   it("bids rise with the chance of winning and match comparable winners", () => {
     const claims = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map((bid, i) => claim({ bid, playerId: `p${i}` }));
-    const advice = faabBidAdvice(claims, { season: 2026, week: 11, position: "RB", posRank: 30 }, { budget: 100 });
+    const advice = faabBidAdvice(claims, { season: 2026, week: 11, position: "RB", posRank: 30 }, { budget: 100, calibrated: false });
     const [b50, b75, b90] = advice.bids.map((b) => b.dollars);
     expect(b50).toBe(26);
     expect(b75).toBeGreaterThan(b50);
     expect(b90).toBeGreaterThan(b75);
     expect(advice.winChance(26)).toBeCloseTo(0.5, 5);
+    // The fact-check correction bids higher, because prices rise over a season.
+    const corrected = faabBidAdvice(claims, { season: 2026, week: 11, position: "RB", posRank: 30 }, { budget: 100 });
+    expect(corrected.bids[0].dollars).toBe(36);
+    expect(corrected.bids[1].dollars).toBeGreaterThanOrEqual(b75);
   });
 
   it("weights position, quality and recency", () => {

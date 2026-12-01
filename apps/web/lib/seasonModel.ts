@@ -152,6 +152,8 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
     seed,
     draftOrder: "loser-bracket",
     lottery: rumbleLottery(rosters.length),
+    // JandO: seeds 1-7 by record, the 8th to the most points among the rest.
+    pointsSeeds: playoffTeams === 8 ? 1 : 0,
   };
 
   const keepers = settings.max_keepers ?? 0;
