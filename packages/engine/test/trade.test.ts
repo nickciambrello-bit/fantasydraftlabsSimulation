@@ -93,3 +93,19 @@ describe("royal rumble lottery", () => {
     expect(odds[0][0]).toBeGreaterThan(odds[11][0] * 2);
   });
 });
+
+describe("playoff seeding by points", () => {
+  it("gives the last seed to the most points among the rest when asked", () => {
+    const team = (id: string, wins: number, pointsFor: number) => ({ id, players: [{ id: `${id}-qb`, position: "QB" }], wins, losses: 10 - wins, ties: 0, pointsFor });
+    const teams = [team("a", 9, 1000), team("b", 7, 900), team("c", 6, 800), team("d", 3, 1500)];
+    const week = { week: 15, matchups: [] as [string, string][], projections: new Map(teams.map((t) => [`${t.id}-qb`, 20])) };
+    const base = { slots: ["QB"], playoffTeams: 2, regularWeeks: [], playoffWeeks: [week], sims: 200, seed: 1 };
+    const plain = simulateRestOfSeason(teams, base);
+    const wild = simulateRestOfSeason(teams, { ...base, pointsSeeds: 1 });
+    const pct = (list: typeof plain, id: string) => list.find((o) => o.id === id)!.playoffPct;
+    expect(pct(plain, "b")).toBe(100);
+    expect(pct(plain, "d")).toBe(0);
+    expect(pct(wild, "d")).toBe(100);
+    expect(pct(wild, "b")).toBe(0);
+  });
+});
