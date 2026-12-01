@@ -1,0 +1,31 @@
+# JandO fact-check: replays the 2025 and 2026 seasons against what actually
+# happened (needs Sleeper, which GitHub can reach). The report is attached to
+# the run as an artifact named "factcheck".
+name: JandO fact-check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "apps/web/scripts/factcheck-jando.ts"
+      - ".github/workflows/factcheck.yml"
+
+jobs:
+  factcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Replay JandO 2025 and 2026
+        run: pnpm --filter @fantasy-labs/web factcheck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: factcheck
+          path: apps/web/factcheck-out/

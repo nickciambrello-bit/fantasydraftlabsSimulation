@@ -22,6 +22,12 @@ const TOOLS: { title: string; body: string; path: string; icon: string }[] = [
     path: "trade",
     icon: "M7 7h13l-4-4M17 17H4l4 4",
   },
+  {
+    title: "Track record",
+    body: "How right the app has been this season: every saved prediction graded against what actually happened.",
+    path: "track-record",
+    icon: "M4 19h16M7 16V10M12 16V6M17 16v-3",
+  },
 ];
 
 export default async function SeasonPage({ params }: { params: { id: string } }) {
@@ -46,7 +52,7 @@ export default async function SeasonPage({ params }: { params: { id: string } })
       <p className="mb-8 mt-2 max-w-2xl text-sm text-white/55">
         Every in-season decision, simulated with your league&apos;s scoring, rosters and schedule. The Playoffs tab has the live playoff race.
       </p>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {TOOLS.map((tool) => (
           <Link key={tool.title} href={`/leagues/${league.id}/season/${tool.path}`} className="group block">
             <section className="flex h-full flex-col rounded-xl border border-white/10 bg-white/5 p-6 transition group-hover:border-emerald-400/40">

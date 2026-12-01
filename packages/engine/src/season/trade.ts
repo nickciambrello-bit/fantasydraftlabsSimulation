@@ -51,6 +51,11 @@ export type RestOfSeasonOptions = {
    * See royalRumbleLottery.
    */
   lottery?: number[][];
+  /**
+   * How many of the last playoff seeds go to the most points scored among the
+   * teams that didn't make it on record (JandO: 7 by record, the 8th by points).
+   */
+  pointsSeeds?: number;
 };
 
 export type TeamOutlook = {
@@ -127,7 +132,16 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
     });
     for (let i = 0; i < n; i++) winsTotal[i] += wins[i];
     order.sort((a, b) => wins[b] - wins[a] || points[b] - points[a]);
-    const seeds = order.slice(0, Math.min(options.playoffTeams, n));
+    const fieldSize = Math.min(options.playoffTeams, n);
+    const byPoints = Math.min(fieldSize, Math.max(0, options.pointsSeeds ?? 0));
+    if (byPoints > 0) {
+      // The last seeds go to the most points among teams that missed on record.
+      const byRecord = order.slice(0, fieldSize - byPoints);
+      const wildcards = order.slice(fieldSize - byPoints).sort((a, b) => points[b] - points[a]).slice(0, byPoints);
+      const rest = order.filter((i) => !byRecord.includes(i) && !wildcards.includes(i));
+      order.splice(0, n, ...byRecord, ...wildcards, ...rest);
+    }
+    const seeds = order.slice(0, fieldSize);
     for (const i of seeds) playoffs[i] += 1;
 
     // Bracket: top seeds get byes up to the next power of two; reseed each round.

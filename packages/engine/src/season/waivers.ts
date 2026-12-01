@@ -154,6 +154,19 @@ export function claimWeight(claim: FaabClaim, target: FaabTarget, w: FaabWeights
   return time * position * Math.exp(-0.5 * d * d);
 }
 
+/**
+ * Fact-check correction (docs/backtests/jando-factcheck.md): replaying every
+ * JandO winning claim from the claims before it, the raw "50%" bid beat the
+ * winning bid only 37% of the time and the "75%" bid 66%, because prices rise
+ * over time. So each confidence reads a higher quantile of past winning bids.
+ * Fit on 2025 claims, checked on 2026.
+ */
+export const FAAB_QUANTILES: Record<string, number> = { "0.50": 0.62, "0.75": 0.83, "0.90": 0.92 };
+
+export function faabQuantileFor(confidence: number): number {
+  return FAAB_QUANTILES[confidence.toFixed(2)] ?? confidence;
+}
+
 export type BidAdvice = {
   /** Dollars to bid for each chance of winning the claim. */
   bids: { confidence: number; dollars: number }[];
@@ -177,7 +190,7 @@ export type BidAdvice = {
 export function faabBidAdvice(
   claims: FaabClaim[],
   target: FaabTarget,
-  options: { budget: number; richestOpponentLeft?: number; confidences?: number[]; weights?: FaabWeights }
+  options: { budget: number; richestOpponentLeft?: number; confidences?: number[]; weights?: FaabWeights; calibrated?: boolean }
 ): BidAdvice {
   const winners = claims
     .filter((c) => c.won && c.budget > 0)
@@ -210,7 +223,7 @@ export function faabBidAdvice(
   return {
     bids: total === 0 ? [] : (options.confidences ?? [0.5, 0.75, 0.9]).map((confidence) => ({
       confidence,
-      dollars: cap(Math.round(quantile(confidence) * options.budget) + 1),
+      dollars: cap(Math.round(quantile(options.calibrated === false ? confidence : faabQuantileFor(confidence)) * options.budget) + 1),
     })),
     guaranteed,
     effectiveSample: sumSq > 0 ? (total * total) / sumSq : 0,

@@ -13,7 +13,7 @@ import {
   type SimWeek,
 } from "@fantasy-labs/engine";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "./sleeper";
-import { fetchMatchups, fetchNflState, fetchWeekProjections, projectedPoints, WILL_NOT_PLAY, type WeekProjection } from "./sleeperSeason";
+import { currentWeek, fetchMatchups, fetchNflState, fetchWeekProjections, projectedPoints, WILL_NOT_PLAY, type WeekProjection } from "./sleeperSeason";
 
 const lotteries = new Map<number, number[][]>();
 /** JandO's Royal Rumble draft lottery for a league of `teams` (12 teams + 3 random wrestlers). */
@@ -94,7 +94,7 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
   const settings = sleeperLeague.settings ?? {};
   const slots = sleeperLeague.roster_positions ?? [];
   const scoring = sleeperLeague.scoring_settings ?? {};
-  const week = Math.max(1, state.display_week || state.week || 1);
+  const week = currentWeek(state);
 
   const playoffStart = settings.playoff_week_start || 15;
   const playoffTeams = settings.playoff_teams || 6;
@@ -152,6 +152,8 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
     seed,
     draftOrder: "loser-bracket",
     lottery: rumbleLottery(rosters.length),
+    // JandO: seeds 1-7 by record, the 8th to the most points among the rest.
+    pointsSeeds: playoffTeams === 8 ? 1 : 0,
   };
 
   const keepers = settings.max_keepers ?? 0;

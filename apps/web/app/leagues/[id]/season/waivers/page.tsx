@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { faabBidAdvice, rankPickups, SLOT_ELIGIBILITY, type FaabClaim, type WeekRoster } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
+import { logPredictions } from "@/lib/ledger/log";
+import { waiverPredictions } from "@/lib/ledger/predictions";
 import { loadClaims } from "@/lib/faabClaims";
 import {
   buildManagerNameLookup,
@@ -10,6 +12,7 @@ import {
   fetchSleeperUsers,
 } from "@/lib/sleeper";
 import {
+  currentWeek,
   fetchNflState,
   fetchWeekProjections,
   positionRanks,
@@ -55,7 +58,7 @@ export default async function WaiversPage({
   const settings = sleeperLeague.settings ?? {};
   const slots = sleeperLeague.roster_positions ?? [];
   const scoring = sleeperLeague.scoring_settings ?? {};
-  const week = state.display_week || state.week;
+  const week = currentWeek(state);
 
   let myRosterId = Number(searchParams.team) || null;
   if (!myRosterId && league.sleeper_username) {
@@ -177,6 +180,25 @@ export default async function WaiversPage({
       { season, week, position: info.get(id)?.position ?? "?", posRank: ranksNow.get(id) ?? ranksNext.get(id) ?? null },
       { budget, richestOpponentLeft: richest }
     );
+  if (pos === "ALL") {
+    await logPredictions(
+      supabase,
+      user.id,
+      "web",
+      waiverPredictions(
+        { sleeperLeagueId: league.sleeper_league_id, season, week },
+        myRoster.roster_id,
+        pickups.map((p) => ({
+          playerId: p.player.id,
+          name: info.get(p.player.id)?.name,
+          position: info.get(p.player.id)?.position,
+          weekProjection: weeks[0]?.projections.get(p.player.id) ?? 0,
+          netPoints: p.netPoints,
+          bids: isFaab ? bidFor(p.player.id).bids : null,
+        }))
+      )
+    );
+  }
   const winners = claims.filter((c) => c.won);
   const thisSeason = winners.filter((c) => c.season === season).length;
   const label = (id: string) => {

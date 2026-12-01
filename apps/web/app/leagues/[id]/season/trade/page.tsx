@@ -14,10 +14,13 @@ import {
   type TeamOutlook,
 } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
+import { logPredictions } from "@/lib/ledger/log";
+import { outlookPredictions, tradePrediction } from "@/lib/ledger/predictions";
 import { makeNextSeasonValue } from "@/lib/seasonModel";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
   fetchMatchups,
+  currentWeek,
   fetchNflState,
   fetchTradedPicks,
   fetchWeekProjections,
@@ -70,7 +73,7 @@ export default async function TradePage({
   const settings = sleeperLeague.settings ?? {};
   const slots = sleeperLeague.roster_positions ?? [];
   const scoring = sleeperLeague.scoring_settings ?? {};
-  const week = state.display_week || state.week;
+  const week = currentWeek(state);
 
   let myRosterId = Number(searchParams.team) || null;
   if (!myRosterId && league.sleeper_username) {
@@ -214,6 +217,8 @@ export default async function TradePage({
     seed: `${league.id}|${week}`,
     draftOrder: "loser-bracket" as const,
     lottery: rumbleLottery(rosters.length),
+    // JandO: seeds 1-7 by record, the 8th to the most points among the rest.
+    pointsSeeds: playoffTeams === 8 ? 1 : 0,
   };
   const trade = { teamA: String(myRoster.roster_id), teamB: String(partner.roster_id), aGives: give, bGives: get };
   const evaluation = give.length + get.length + pgive.length + pget.length > 0 ? evaluateTrade(teams, trade, simOptions) : null;
@@ -221,6 +226,27 @@ export default async function TradePage({
     evaluation ? evaluation.league.map((s) => [s.id, s.before]) : simulateRestOfSeason(teams, simOptions).map((o) => [o.id, o])
   );
   const after = new Map<string, TeamOutlook>(evaluation ? evaluation.league.map((s) => [s.id, s.after]) : before);
+  {
+    const base = { sleeperLeagueId: league.sleeper_league_id, season: Number(state.season), week };
+    const odds = (o: TeamOutlook | undefined) => (o ? { playoffPct: Math.round(o.playoffPct * 10) / 10, titlePct: Math.round(o.champPct * 10) / 10, starterPoints: Math.round(o.starterPoints) } : null);
+    await logPredictions(
+      supabase,
+      user.id,
+      "web",
+      evaluation
+        ? [
+            tradePrediction(base, {
+              key: [trade.teamA, ...give, ...pgive, "for", trade.teamB, ...get, ...pget].join(","),
+              label: `${teamName(myRoster.roster_id)} sends ${[...give.map(label), ...pgive].join(", ") || "nothing"}; gets ${[...get.map(label), ...pget].join(", ") || "nothing"}`,
+              details: {
+                you: { before: odds(before.get(trade.teamA)), after: odds(after.get(trade.teamA)) },
+                partner: { before: odds(before.get(trade.teamB)), after: odds(after.get(trade.teamB)) },
+              },
+            }),
+          ]
+        : outlookPredictions(base, [...before.values()], (rid) => names[Number(rid)]?.name)
+    );
+  }
 
   // A pick is worth the expected value of its original team's draft slot.
   const pickValueOf = (id: string, odds = before) => {
