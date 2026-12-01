@@ -16,14 +16,25 @@ import {
   type SimWeek,
 } from "@fantasy-labs/engine";
 import { fetchPlayerBirthDates } from "./players";
+import { keeperCostRoundFor, resolveRules, type LeagueRules } from "./leagueRules";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "./sleeper";
 import { currentWeek, fetchMatchups, fetchNflState, fetchWeekProjections, projectedPoints, WILL_NOT_PLAY, type WeekProjection } from "./sleeperSeason";
 
-const lotteries = new Map<number, number[][]>();
-/** JandO's Royal Rumble draft lottery for a league of `teams` (12 teams + 3 random wrestlers). */
-export function rumbleLottery(teams: number): number[][] {
-  if (!lotteries.has(teams)) lotteries.set(teams, royalRumbleLottery(teams, 3, { rumbles: 20000, seed: "jando" }));
-  return lotteries.get(teams)!;
+const lotteries = new Map<string, number[][]>();
+/** A Royal Rumble draft lottery for `teams` teams plus `extra` random wrestlers (JandO: 12 + 3). */
+export function rumbleLottery(teams: number, extra = 3): number[][] {
+  const key = `${teams}|${extra}`;
+  if (!lotteries.has(key)) lotteries.set(key, royalRumbleLottery(teams, extra, { rumbles: 20000, seed: "jando" }));
+  return lotteries.get(key)!;
+}
+
+/** The season-sim options that come from league rules: draft order, lottery and points seeds. */
+export function rulesSimOptions(rules: LeagueRules, teams: number): Pick<RestOfSeasonOptions, "draftOrder" | "lottery" | "pointsSeeds"> {
+  return {
+    draftOrder: rules.draftOrder,
+    lottery: rules.lottery === "royal-rumble" ? rumbleLottery(teams, rules.lotteryExtraEntrants) : undefined,
+    pointsSeeds: rules.pointsSeeds,
+  };
 }
 
 const FLEX_SHARE: Record<string, Record<string, number>> = {
@@ -115,14 +126,19 @@ export function makeNextSeasonValue(
   return makeNextSeasonModel(weeks, positionOf, slots, teams, ageOf).value;
 }
 
-/** Keeper cost round: the round he was drafted in this year; undrafted, his ADP round next year + 2. */
-export function keeperCostRound(draftedRound: number | undefined, value: number, draftRounds: number): number {
-  return draftedRound ?? Math.min(draftRounds, adpRoundForValue(value, draftRounds) + 2);
+/** Keeper cost round under the league's rules (default: round drafted this year; undrafted, ADP round + 2). */
+export function keeperCostRound(draftedRound: number | undefined, value: number, draftRounds: number, rules: LeagueRules = resolveRules(null)): number {
+  return keeperCostRoundFor(rules, draftedRound, adpRoundForValue(value, draftRounds), draftRounds);
 }
 
 export type KeeperOption = { playerId: string; value: number; costRound: number; cost: number; surplus: number };
 
-export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
+/**
+ * `savedRules`: the league's saved rules (lib/leagueRules fetchSavedRules);
+ * leave out to use the defaults for this league.
+ */
+export async function loadSeasonModel(sleeperLeagueId: string, seed: string, savedRules?: Partial<LeagueRules> | null) {
+  const rules = resolveRules(savedRules, sleeperLeagueId);
   const [state, sleeperLeague, rosters, users, draftPicks, birthDates] = await Promise.all([
     fetchNflState(),
     fetchSleeperLeague(sleeperLeagueId),
@@ -191,13 +207,10 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
     playoffWeeks,
     sims: 3000,
     seed,
-    draftOrder: "loser-bracket",
-    lottery: rumbleLottery(rosters.length),
-    // JandO: seeds 1-7 by record, the 8th to the most points among the rest.
-    pointsSeeds: playoffTeams === 8 ? 1 : 0,
+    ...rulesSimOptions(rules, rosters.length),
   };
 
-  const keepers = settings.max_keepers ?? 0;
+  const keepers = rules.keeperCount ?? settings.max_keepers ?? 0;
   const draftRounds = Math.min(20, slots.filter((s) => s !== "IR" && s !== "TAXI").length);
   const keptThisYear = new Set(draftPicks.filter((p) => p.is_keeper).map((p) => p.player_id));
   const draftedRound = new Map(draftPicks.map((p) => [p.player_id, p.round]));
@@ -224,19 +237,24 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string) {
   const next = makeNextSeasonModel(valueWeeks, (id) => info.get(id)?.position ?? "?", slots, rosters.length, ageOf);
   const nextSeasonValue = next.value;
 
-  /** Every keeper option on a team, best surplus first. Players kept this year are left out. */
+  /**
+   * Every keeper option on a team, best surplus first. With a one-year keeper
+   * limit, players kept this year are left out. (Longer limits would need
+   * earlier seasons' drafts; for now only this year's is checked.)
+   */
   const keeperOptions = (team: LeagueTeam, slotOdds: number[]): KeeperOption[] =>
     team.players
-      .filter((p) => !keptThisYear.has(p.id))
+      .filter((p) => rules.keeperYears !== 1 || !keptThisYear.has(p.id))
       .map((p) => {
         const value = nextSeasonValue(p.id);
-        const costRound = keeperCostRound(draftedRound.get(p.id), value, draftRounds);
+        const costRound = keeperCostRound(draftedRound.get(p.id), value, draftRounds, rules);
         const cost = expectedPickValue(slotOdds, costRound, keepers);
         return { playerId: p.id, value, costRound, cost, surplus: keeperSurplus(value, cost) };
       })
       .sort((a, b) => b.surplus - a.surplus || b.value - a.value);
 
   return {
+    rules,
     state,
     sleeperLeague,
     rosters,

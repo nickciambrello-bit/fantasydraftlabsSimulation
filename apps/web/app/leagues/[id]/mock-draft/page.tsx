@@ -30,7 +30,7 @@ export default async function MockDraftPage({ params }: { params: { id: string }
       <p className="text-xs uppercase tracking-wide text-white/40">Mock draft</p>
       <h1 className="mb-1 text-xl font-semibold">{league.name}: Mock Draft</h1>
       <p className="mb-6 text-sm text-white/60">
-        Your league&apos;s exact draft: keepers, traded picks, the Royal Rumble order and every manager&apos;s habits. On each of your picks, the
+        Your league&apos;s exact draft: keepers, traded picks, your draft order rules and every manager&apos;s habits. On each of your picks, the
         recommender plays the rest of the draft out for every option and tells you which one leaves you with the best roster.
       </p>
       <MockDraftClient leagueId={league.id} rankingSources={rankingSources ?? []} />

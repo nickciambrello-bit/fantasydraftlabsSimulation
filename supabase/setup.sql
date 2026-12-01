@@ -791,3 +791,6 @@ do $guard$ begin
   with check (auth.uid() = user_id)$policy$;
   end if;
 end $guard$;
+
+-- League rules (Dec 2026): see supabase/league-rules.sql.
+alter table public.league_settings add column if not exists rules jsonb;

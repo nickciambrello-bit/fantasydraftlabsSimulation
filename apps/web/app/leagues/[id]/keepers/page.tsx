@@ -6,6 +6,7 @@ import { buildKeeperRankings, loadSeasonModel, type KeeperRankingItem } from "@/
 import { fetchTradedPicks } from "@/lib/sleeperSeason";
 import { normalizePlayerName } from "@/lib/players";
 import UseKeeperButton from "./use-keeper-button";
+import { describeKeeperRules, fetchSavedRules } from "@/lib/leagueRules";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export default async function KeeperRankingsPage({
   if (!league) notFound();
 
   const [model, tradedPicks, { data: savedKeepers }] = await Promise.all([
-    loadSeasonModel(league.sleeper_league_id, `${league.id}|keepers`),
+    fetchSavedRules(supabase, league.id).then((saved) => loadSeasonModel(league.sleeper_league_id, `${league.id}|keepers`, saved)),
     fetchTradedPicks(league.sleeper_league_id),
     supabase.from("keepers").select("sleeper_user_id, manager_name, player_name, player_position, round").eq("league_id", league.id).order("round"),
   ]);
@@ -135,8 +136,11 @@ export default async function KeeperRankingsPage({
         </form>
       </div>
       <p className="mb-6 text-sm text-white/60">
-        Your rules: {keepers} keeper{keepers === 1 ? "" : "s"} per team, kept in the round he was drafted this year (undrafted players: their
-        ADP round plus 2), and a player can only be kept for one year. Values look ahead to {draftSeason}: running backs and receivers
+        Your rules: {describeKeeperRules(model.rules, keepers)}{" "}
+        <Link href={`/leagues/${league.id}/settings`} className="text-emerald-300 hover:underline">
+          Change
+        </Link>
+        . Values look ahead to {draftSeason}: running backs and receivers
         are adjusted for age, from how players like them have actually aged since 2018.
       </p>
 
@@ -160,7 +164,7 @@ export default async function KeeperRankingsPage({
             : "No roster player projects to be worth more than the pick he'd cost."}
         </Card>
         <Card eyebrow="Formula" title="Projected value minus pick cost">
-          {`${draftSeason} points above a replacement starter at his position, minus what the pick he costs is worth at that team's likely draft slot (season and loser bracket simulated, then your Royal Rumble).`}
+          {`${draftSeason} points above a replacement starter at his position, minus what the pick he costs is worth at that team's likely draft slot (season simulated, then your league's draft order${model.rules.lottery === "royal-rumble" ? " and Royal Rumble" : ""}).`}
         </Card>
         <Card eyebrow="Ranked pool" title={String(pool)}>
           {`Roster players worth more than their keeper cost. ${keptThisYear.size} players kept this year aren't eligible again.`}

@@ -90,7 +90,7 @@ export default function DraftPlanClient({ leagueId, rankingSources }: { leagueId
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) throw new Error("Not signed in.");
-      const slotLabel = realSlot ? `pick ${realSlot}` : plan.slot ? `pick ${plan.slot}` : "Rumble odds";
+      const slotLabel = realSlot ? `pick ${realSlot}` : plan.slot ? `pick ${plan.slot}` : "draft-order odds";
       const { data: saved, error } = await supabase
         .from("draft_plans")
         .insert({
@@ -176,7 +176,7 @@ export default function DraftPlanClient({ leagueId, rankingSources }: { leagueId
                   Pick {i + 1} ({pct(myOdds[i] ?? 0)} likely){i + 1 === likeliest ? ", most likely" : ""}
                 </option>
               ))}
-              <option value={0}>Any slot, by your Rumble odds</option>
+              <option value={0}>Any slot, by your draft-order odds</option>
             </select>
           )}
         </label>
