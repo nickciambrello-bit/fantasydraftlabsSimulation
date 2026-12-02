@@ -19,6 +19,7 @@ import {
   type WeeklyPlayer,
 } from "@fantasy-labs/engine";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchSavedRules } from "@/lib/leagueRules";
 import { buildManagerNameLookup, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "../sleeper";
 import { loadSeasonModel } from "../seasonModel";
 import {
@@ -144,7 +145,9 @@ export async function snapshotLeague(admin: SupabaseClient, sleeperLeagueId: str
 
   // Playoff and title odds, once a week before kickoff, during the regular season.
   if (beforeLock && week < playoffStart) {
-    const model = await loadSeasonModel(sleeperLeagueId, `${sleeperLeagueId}|${week}|ledger`);
+    const { data: row } = await admin.from("leagues").select("id").eq("sleeper_league_id", sleeperLeagueId).limit(1).maybeSingle();
+    const savedRules = row ? await fetchSavedRules(admin, row.id) : null;
+    const model = await loadSeasonModel(sleeperLeagueId, `${sleeperLeagueId}|${week}|ledger`, savedRules);
     if (model.inSeason) {
       for (const o of simulateRestOfSeason(model.teams, model.simOptions)) {
         const label = names[Number(o.id)]?.name ?? o.id;

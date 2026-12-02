@@ -75,7 +75,7 @@ export default async function TrackRecordPage({ params }: { params: { id: string
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <Link href={`/leagues/${league.id}/season`} className="text-sm text-white/50 hover:underline">
-        &larr; Season tools
+        &larr; Season
       </Link>
       <h1 className="mb-1 mt-3 text-xl font-semibold">Track record: {season}</h1>
       <p className="mb-6 text-sm text-white/60">

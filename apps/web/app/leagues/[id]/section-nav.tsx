@@ -2,23 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-export const LEAGUE_SECTIONS = [
-  { key: "draft", label: "Draft", path: "" },
-  { key: "season", label: "Season", path: "/season" },
-  { key: "playoffs", label: "Playoffs", path: "/playoffs" },
-] as const;
-
-export type LeagueSectionKey = (typeof LEAGUE_SECTIONS)[number]["key"];
-
-// Any league page that isn't under /season or /playoffs belongs to Draft,
-// so the existing pre-draft pages need no changes to land in that section.
-export function sectionForPath(pathname: string, leagueId: string): LeagueSectionKey {
-  const rest = pathname.slice(`/leagues/${leagueId}`.length);
-  if (rest === "/season" || rest.startsWith("/season/")) return "season";
-  if (rest === "/playoffs" || rest.startsWith("/playoffs/")) return "playoffs";
-  return "draft";
-}
+import { LEAGUE_SECTIONS, SUB_TABS, sectionForPath, subTabForPath, type LeagueSectionKey } from "@/lib/leagueNav";
 
 const ICONS: Record<LeagueSectionKey, string> = {
   draft: "M4 6h16M4 12h10M4 18h7",
@@ -29,6 +13,8 @@ const ICONS: Record<LeagueSectionKey, string> = {
 export default function SectionNav({ leagueId, leagueName, season }: { leagueId: string; leagueName: string | null; season: string | null }) {
   const pathname = usePathname() ?? "";
   const active = sectionForPath(pathname, leagueId);
+  const subTabs = SUB_TABS[active];
+  const activeSub = subTabForPath(pathname, leagueId, active);
 
   return (
     <nav className="border-t border-white/[0.04]">
@@ -62,6 +48,24 @@ export default function SectionNav({ leagueId, leagueName, season }: { leagueId:
           );
         })}
       </div>
+      {subTabs.length > 0 && (
+        <div className="border-t border-white/[0.04] bg-black/20">
+          <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-1.5">
+            {subTabs.map((tab, i) => (
+              <Link
+                key={tab.label}
+                href={`/leagues/${leagueId}${tab.path}`}
+                aria-current={i === activeSub ? "page" : undefined}
+                className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-medium transition ${
+                  i === activeSub ? "bg-white/10 text-white" : "text-white/50 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </nav>
   );
 }

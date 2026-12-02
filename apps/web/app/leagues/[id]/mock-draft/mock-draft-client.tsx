@@ -200,7 +200,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
               <span className="block py-2 text-white/80">Sleeper&apos;s {setup.draftSeason} draft order</span>
             ) : (
               <select value={orderMode} onChange={(e) => setOrderMode(e.target.value as "rumble" | "slot")} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
-                <option value="rumble">Simulate the Royal Rumble</option>
+                <option value="rumble">Simulate the draft order</option>
                 <option value="slot">Pick my slot</option>
               </select>
             )}
@@ -237,7 +237,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
           <li>
             {setup.realOrder
               ? "Draft order from Sleeper."
-              : "Draft order: each team's odds come from simulating the rest of the season and loser bracket, then your Royal Rumble. Every mock draws a new order."}
+              : "Draft order: each team's odds come from simulating the rest of the season, then your league's draft order rules (Prep > League rules). Every mock draws a new order."}
           </li>
           <li>
             Opponents draft with their own habits from {setup.historySeasons} past draft{setup.historySeasons === 1 ? "" : "s"} in this league.

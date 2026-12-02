@@ -13,6 +13,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build:analogs": "node scripts/build-analogs.mjs",
+    "build:age-curves": "node scripts/build-age-curves.mjs",
     "backtest": "vite-node scripts/backtest-report.ts",
     "build:weekly": "vite-node scripts/build-weekly-ratios.ts"
   },

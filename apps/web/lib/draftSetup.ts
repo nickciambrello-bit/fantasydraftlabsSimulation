@@ -6,6 +6,7 @@
 
 import { replacementLevels, simulateRestOfSeason, type ManagerProfile, type RoomPlayer } from "@fantasy-labs/engine";
 import { buildKeeperRankings, loadSeasonModel } from "@/lib/seasonModel";
+import type { LeagueRules } from "@/lib/leagueRules";
 import { fetchLeagueSeasonChain, fetchSleeperDraftDetail, fetchSleeperDrafts, fetchSleeperDraftPicks, fetchSleeperRosters } from "@/lib/sleeper";
 import { fetchTradedPicks } from "@/lib/sleeperSeason";
 import { normalizePlayerName } from "@/lib/players";
@@ -138,11 +139,13 @@ export type DraftSetupInput = {
   savedKeepers?: { sleeper_user_id: string | null; manager_name: string | null; player_name: string; round: number }[] | null;
   /** An uploaded ranking that sets the order players come off the board. */
   rankings?: { name: string; entries: RankingEntry[] } | null;
+  /** The league's saved rules (lib/leagueRules); left out = defaults. */
+  rules?: Partial<LeagueRules> | null;
 };
 
 export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<DraftRoomSetup> {
   const [model, tradedPicks, sleeperUser] = await Promise.all([
-    loadSeasonModel(input.sleeperLeagueId, input.seed),
+    loadSeasonModel(input.sleeperLeagueId, input.seed, input.rules),
     fetchTradedPicks(input.sleeperLeagueId),
     input.sleeperUsername
       ? fetch(`https://api.sleeper.app/v1/user/${encodeURIComponent(input.sleeperUsername)}`)

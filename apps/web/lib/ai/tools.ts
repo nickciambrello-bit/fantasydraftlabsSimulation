@@ -35,7 +35,8 @@ import { outlookPredictions, startSitPredictions, tradePrediction, waiverPredict
 import { loadLedger, summarizeLedger } from "@/lib/ledger/report";
 import { loadClaims } from "@/lib/faabClaims";
 import { normalizePlayerName } from "@/lib/players";
-import { buildKeeperRankings, loadSeasonModel, makeNextSeasonValue } from "@/lib/seasonModel";
+import { buildKeeperRankings, keeperCostRound, loadSeasonModel, makeNextSeasonValue } from "@/lib/seasonModel";
+import { fetchSavedRules } from "@/lib/leagueRules";
 import {
   buildManagerNameLookup,
   deriveScoringType,
@@ -246,7 +247,7 @@ The person signed in with their Fantasy Draft Labs account; tools only reach lea
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
 Data is pulled live from Sleeper on every call (projections are Sleeper's, rescored with the league's scoring). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning).
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
-League rules the engine already models for keeper leagues like JandO: 1 keeper per team kept at the round he was drafted (undrafted: next-season ADP round + 2), snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
+Each league's rules (keeper count and cost, undrafted penalty, keeper years, draft order and lottery, playoff seeding) come from its League rules page in the app; JandO's are: 1 keeper kept at the round he was drafted (undrafted: next-season ADP round + 2) for one year, snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
 
 // ------------------------------------------------------------------ tools
 
@@ -571,7 +572,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     },
     run(async (a: { league_id?: string }) => {
       const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
-      const model = await loadSeasonModel(id, `${id}|outlook`);
+      const model = await loadSeasonModel(id, `${id}|outlook`, await fetchSavedRules(ctx.supabase, L.id));
       if (!model.inSeason) return { message: "The fantasy season is over or hasn't started, so there's nothing left to simulate.", week: model.week };
       const outlooks = simulateRestOfSeason(model.teams, model.simOptions);
       await logPredictions(
@@ -639,7 +640,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         get_picks: { round: number; original_team?: string }[];
       }) => {
         const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
-        const [model, tradedPicks] = await Promise.all([loadSeasonModel(id, `${id}|trade`), fetchTradedPicks(id)]);
+        const [model, tradedPicks] = await Promise.all([loadSeasonModel(id, `${id}|trade`, await fetchSavedRules(ctx.supabase, L.id)), fetchTradedPicks(id)]);
         const { rosters, users, names, info, teams, simOptions, keepers, draftRounds, keptThisYear, draftedRound } = model;
         const me = findRoster(rosters, users, names, a.team, d);
         const them = findRoster(rosters, users, names, a.partner, {}, "trade partner");
@@ -683,14 +684,14 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           return o ? expectedPickValue(o.slotOdds, round, keepers) : 0;
         };
         const pickTotal = (ks: string[], odds: Map<string, TeamOutlook>) => ks.reduce((s, k) => s + pickValueOf(k, odds), 0);
-        const nextSeasonValue = makeNextSeasonValue([...model.regularWeeks, ...model.playoffWeeks], (pid) => info.get(pid)?.position ?? "?", model.slots, rosters.length);
+        const nextSeasonValue = makeNextSeasonValue([...model.regularWeeks, ...model.playoffWeeks], (pid) => info.get(pid)?.position ?? "?", model.slots, rosters.length, model.ageOf);
         const bestKeeper = (t: LeagueTeam | undefined, odds: Map<string, TeamOutlook>) => {
           let best = { value: 0, id: null as string | null, round: 0 };
           const o = t && odds.get(t.id);
           if (!t || !o) return best;
           for (const p of t.players) {
-            if (keptThisYear.has(p.id)) continue;
-            const round = draftedRound.get(p.id) ?? Math.min(draftRounds, adpRoundForValue(nextSeasonValue(p.id), draftRounds) + 2);
+            if (model.rules.keeperYears === 1 && keptThisYear.has(p.id)) continue;
+            const round = keeperCostRound(draftedRound.get(p.id), nextSeasonValue(p.id), draftRounds, model.rules);
             const value = keeperSurplus(nextSeasonValue(p.id), expectedPickValue(o.slotOdds, round, keepers));
             if (value > best.value) best = { value, id: p.id, round };
           }
@@ -764,7 +765,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     },
     run(async (a: { league_id?: string; team?: string }) => {
       const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
-      const [model, tradedPicks] = await Promise.all([loadSeasonModel(id, `${id}|picks`), fetchTradedPicks(id)]);
+      const [model, tradedPicks] = await Promise.all([loadSeasonModel(id, `${id}|picks`, await fetchSavedRules(ctx.supabase, L.id)), fetchTradedPicks(id)]);
       const { rosters, users, names, draftRounds, keepers, draftSeason } = model;
       const n = rosters.length;
       const outlooks = model.inSeason ? simulateRestOfSeason(model.teams, model.simOptions) : null;
@@ -803,7 +804,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     {
       title: "Keeper rankings",
       description:
-        "Ranks keeper options by surplus: projected next-season value above a replacement starter minus the value of the pick he'd cost (round drafted this year; undrafted = ADP round + 2), using each team's draft-slot odds and traded picks. Same engine as the app's Keeper Rankings page. Also lists the keepers saved on the app's Keepers page (savedAsKeeper marks them).",
+        "Ranks keeper options by surplus: projected next-season value above a replacement starter (RBs and WRs adjusted for age from backtested 2018-2025 age curves; likelyRoundRange is the middle half of outcomes) minus the value of the pick he'd cost (round drafted this year; undrafted = ADP round + 2), using each team's draft-slot odds and traded picks. Same engine as the app's Keeper Rankings page. Also lists the keepers saved on the app's Keepers page (savedAsKeeper marks them).",
       inputSchema: {
         league_id: leagueId,
         team: z.string().optional().describe("Only this team's options. Leave empty for the whole league's best keepers."),
@@ -813,7 +814,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     },
     run(async (a: { league_id?: string; team?: string; limit?: number }) => {
       const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
-      const [model, tradedPicks, saved] = await Promise.all([loadSeasonModel(id, `${id}|keepers`), fetchTradedPicks(id), savedKeepers(ctx, L.id)]);
+      const [model, tradedPicks, saved] = await Promise.all([loadSeasonModel(id, `${id}|keepers`, await fetchSavedRules(ctx.supabase, L.id)), fetchTradedPicks(id), savedKeepers(ctx, L.id)]);
       const savedFor = new Set(saved.map((k) => `${k.sleeper_user_id ?? k.manager_name}|${normalizePlayerName(k.player_name)}`));
       const { rosters, users, names, draftSeason } = model;
       const n = rosters.length;
@@ -839,6 +840,9 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         undrafted: i.undrafted,
         nextSeasonValue: r1(i.value),
         playsLikeRound: i.valueRound,
+        likelyRoundRange: `${i.roundRange[0]}-${i.roundRange[1]}`,
+        age: i.age === null ? null : Math.floor(i.age),
+        ageAdjustment: r1(i.ageFactor),
         surplus: r1(i.surplus),
         band: i.band,
         reason: i.reason,
@@ -919,6 +923,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         sleeperUsername: d.sleeperUsername,
         savedKeepers: saved,
         rankings: ranking ? { name: ranking.name, entries: ranking.entries } : null,
+        rules: await fetchSavedRules(ctx.supabase, L.id),
       });
       const [users, rosters] = await Promise.all([fetchSleeperUsers(id), fetchSleeperRosters(id)]);
       const names = buildManagerNameLookup(users, rosters);

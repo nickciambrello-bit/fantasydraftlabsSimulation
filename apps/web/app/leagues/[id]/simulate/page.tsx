@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import DraftPlanClient from "./draft-plan-client";
+import MockPlanTabs from "../mock-plan-tabs";
 
 export default async function SimulatePage({ params }: { params: { id: string } }) {
   const supabase = createClient();
@@ -26,17 +26,13 @@ export default async function SimulatePage({ params }: { params: { id: string } 
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
-      <Link href={`/leagues/${league.id}`} className="text-sm text-white/50 hover:underline">
-        &larr; Back to league
-      </Link>
-      <p className="mt-3 text-xs uppercase tracking-wide text-white/40">Simulation &amp; draft plan</p>
+      <MockPlanTabs leagueId={league.id} active="plan" />
+      <p className="text-xs uppercase tracking-wide text-white/40">Draft plan</p>
       <h1 className="mb-1 text-xl font-semibold">{league.name}: Draft Plan</h1>
       <p className="mb-6 text-sm text-white/60">
         Simulates hundreds of full drafts in your league&apos;s exact setup for each opening strategy, finds the one that leaves you with the best
-        roster, and turns it into a pick-by-pick plan: who to target, who&apos;s likely still there, and when to change course.{" "}
-        <Link href={`/leagues/${league.id}/draft-plans`} className="text-emerald-300 hover:underline">
-          Saved plans
-        </Link>
+        roster, and turns it into a pick-by-pick plan: who to target, who&apos;s likely still there, and when to change course. Then
+        practice it in the mock draft.
       </p>
       <DraftPlanClient leagueId={league.id} rankingSources={rankingSources ?? []} />
     </main>

@@ -109,3 +109,21 @@ describe("playoff seeding by points", () => {
     expect(pct(wild, "b")).toBe(0);
   });
 });
+
+describe("division winners in seeding", () => {
+  it("gets a weak division winner into the field, like the Playoffs tab", () => {
+    const team = (id: string, wins: number, pointsFor: number, division: number) => ({ id, players: [{ id: `${id}-qb`, position: "QB" }], wins, losses: 10 - wins, ties: 0, pointsFor, division });
+    // Division 2's best team (d) has the worst record of the four.
+    const teams = [team("a", 9, 1000, 1), team("b", 8, 900, 1), team("c", 7, 800, 1), team("d", 3, 700, 2)];
+    const week = { week: 15, matchups: [] as [string, string][], projections: new Map(teams.map((t) => [`${t.id}-qb`, 20])) };
+    const base = { slots: ["QB"], playoffTeams: 2, regularWeeks: [], playoffWeeks: [week], sims: 200, seed: 1 };
+    const pct = (list: ReturnType<typeof simulateRestOfSeason>, id: string) => list.find((o) => o.id === id)!.playoffPct;
+    const off = simulateRestOfSeason(teams, base);
+    const top3 = simulateRestOfSeason(teams, { ...base, divisionWinners: "top3" });
+    const top7 = simulateRestOfSeason(teams, { ...base, divisionWinners: "top7" });
+    expect(pct(off, "d")).toBe(0);
+    expect(pct(top3, "d")).toBe(100);
+    expect(pct(top7, "d")).toBe(100);
+    expect(pct(top3, "b")).toBe(0);
+  });
+});

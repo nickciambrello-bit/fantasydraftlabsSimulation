@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchSavedRules } from "@/lib/leagueRules";
 import { buildDraftRoomSetup, type DraftRoomSetup, type RankingEntry } from "@/lib/draftSetup";
 
 export type { DraftRoomSetup };
@@ -50,6 +51,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
       sleeperUsername: league.sleeper_username,
       savedKeepers,
       rankings,
+      rules: await fetchSavedRules(supabase, league.id),
     });
     return NextResponse.json(setup);
   } catch (err: any) {

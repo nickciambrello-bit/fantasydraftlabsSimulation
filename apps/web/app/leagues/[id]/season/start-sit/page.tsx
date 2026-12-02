@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
 import { bestProjectedLineup, startSitAdvice, type WeeklyPlayer } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
@@ -93,9 +94,7 @@ export default async function StartSitPage({
 
   const header = (
     <>
-      <Link href={`/leagues/${league.id}/season`} className="text-sm text-white/50 hover:underline">
-        &larr; Season tools
-      </Link>
+      <AccuracyLink leagueId={league.id} />
       <h1 className="mb-1 mt-3 text-xl font-semibold">Start / sit: week {week}</h1>
       <div className="mb-4 flex gap-3 text-sm text-white/50">
         {week > 1 && <Link href={`${base}?team=${myRosterId ?? ""}&week=${week - 1}`} className="hover:underline">&larr; Week {week - 1}</Link>}
