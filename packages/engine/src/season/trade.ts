@@ -20,6 +20,8 @@ export type LeagueTeam = {
   losses: number;
   ties: number;
   pointsFor: number;
+  /** Division number (Sleeper settings.division); 0 or absent = no divisions. */
+  division?: number;
 };
 
 export type SimWeek = {
@@ -56,6 +58,12 @@ export type RestOfSeasonOptions = {
    * teams that didn't make it on record (JandO: 7 by record, the 8th by points).
    */
   pointsSeeds?: number;
+  /**
+   * Division winners among the seeds decided by record: "off" = no edge,
+   * "top7" = guaranteed a seed by record (then seeded by record),
+   * "top3" = the division winners take the top seeds (JandO).
+   */
+  divisionWinners?: "off" | "top7" | "top3";
 };
 
 export type TeamOutlook = {
@@ -95,6 +103,7 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
   const seed = options.seed ?? 1;
   const n = teams.length;
   const index = new Map(teams.map((t, i) => [t.id, i]));
+  const divisions = [...new Set(teams.map((t) => t.division ?? 0).filter((d) => d > 0))];
 
   const score = (week: SimWeek) =>
     teams.map((t) => teamWeekScores(t.players, week, options.slots, sims, seed, columns));
@@ -134,10 +143,22 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
     order.sort((a, b) => wins[b] - wins[a] || points[b] - points[a]);
     const fieldSize = Math.min(options.playoffTeams, n);
     const byPoints = Math.min(fieldSize, Math.max(0, options.pointsSeeds ?? 0));
+    const recordSeeds = fieldSize - byPoints;
+    if (options.divisionWinners && options.divisionWinners !== "off" && divisions.length > 1) {
+      // Same rule as the Playoffs tab: division winners first, then the best other records.
+      const winners = divisions
+        .map((d) => order.find((i) => teams[i].division === d))
+        .filter((i): i is number => i !== undefined)
+        .sort((a, b) => order.indexOf(a) - order.indexOf(b))
+        .slice(0, recordSeeds);
+      let top = [...winners, ...order.filter((i) => !winners.includes(i)).slice(0, recordSeeds - winners.length)];
+      if (options.divisionWinners === "top7") top = top.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      order.splice(0, n, ...top, ...order.filter((i) => !top.includes(i)));
+    }
     if (byPoints > 0) {
       // The last seeds go to the most points among teams that missed on record.
-      const byRecord = order.slice(0, fieldSize - byPoints);
-      const wildcards = order.slice(fieldSize - byPoints).sort((a, b) => points[b] - points[a]).slice(0, byPoints);
+      const byRecord = order.slice(0, recordSeeds);
+      const wildcards = order.slice(recordSeeds).sort((a, b) => points[b] - points[a]).slice(0, byPoints);
       const rest = order.filter((i) => !byRecord.includes(i) && !wildcards.includes(i));
       order.splice(0, n, ...byRecord, ...wildcards, ...rest);
     }

@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type DraftOrderRule = "reverse" | "loser-bracket";
 export type LotteryRule = "none" | "royal-rumble";
+export type DivisionWinnersRule = "off" | "top7" | "top3";
 export type KeeperCostRule = "same_round" | "round_minus_n" | "flat_round";
 
 export type LeagueRules = {
@@ -32,6 +33,11 @@ export type LeagueRules = {
   keeperYears: number;
   /** Playoff seeds given to the most points among teams that missed on record (JandO: 1, the 8th seed). */
   pointsSeeds: number;
+  /**
+   * Division winners: "off" = no edge, "top7" = guaranteed a seed by record,
+   * "top3" = they take the top seeds (JandO). Same choice as the Playoffs tab.
+   */
+  divisionWinners: DivisionWinnersRule;
 };
 
 export const DEFAULT_RULES: LeagueRules = {
@@ -44,6 +50,7 @@ export const DEFAULT_RULES: LeagueRules = {
   undraftedPenalty: 2,
   keeperYears: 1,
   pointsSeeds: 0,
+  divisionWinners: "off",
 };
 
 export const JANDO_RULES: LeagueRules = {
@@ -56,6 +63,7 @@ export const JANDO_RULES: LeagueRules = {
   undraftedPenalty: 2,
   keeperYears: 1,
   pointsSeeds: 1,
+  divisionWinners: "top3",
 };
 
 /** Presets a league can start from on the League rules page. */

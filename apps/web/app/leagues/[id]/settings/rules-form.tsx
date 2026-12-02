@@ -142,6 +142,13 @@ export default function RulesForm({
         <Row label="Last playoff seeds that go to the most points (not record)" hint="0 = all by record">
           {num("pointsSeeds", 0, 4)}
         </Row>
+        <Row label="Division winners" hint="ignored if your league has no divisions">
+          <select value={rules.divisionWinners} onChange={(e) => set("divisionWinners", e.target.value as LeagueRules["divisionWinners"])} className={field}>
+            <option value="off">get nothing extra</option>
+            <option value="top7">are guaranteed a seed by record</option>
+            <option value="top3">get the top seeds</option>
+          </select>
+        </Row>
       </fieldset>
 
       {message && <p className={message.ok ? "text-emerald-400" : "text-amber-300"}>{message.text}</p>}

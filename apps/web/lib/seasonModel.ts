@@ -29,11 +29,15 @@ export function rumbleLottery(teams: number, extra = 3): number[][] {
 }
 
 /** The season-sim options that come from league rules: draft order, lottery and points seeds. */
-export function rulesSimOptions(rules: LeagueRules, teams: number): Pick<RestOfSeasonOptions, "draftOrder" | "lottery" | "pointsSeeds"> {
+export function rulesSimOptions(
+  rules: LeagueRules,
+  teams: number
+): Pick<RestOfSeasonOptions, "draftOrder" | "lottery" | "pointsSeeds" | "divisionWinners"> {
   return {
     draftOrder: rules.draftOrder,
     lottery: rules.lottery === "royal-rumble" ? rumbleLottery(teams, rules.lotteryExtraEntrants) : undefined,
     pointsSeeds: rules.pointsSeeds,
+    divisionWinners: rules.divisionWinners,
   };
 }
 
@@ -197,6 +201,7 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string, sav
       losses: r.settings.losses ?? 0,
       ties: r.settings.ties ?? 0,
       pointsFor: (r.settings.fpts ?? 0) + (r.settings.fpts_decimal ?? 0) / 100,
+      division: r.settings.division ?? 0,
     };
   });
 

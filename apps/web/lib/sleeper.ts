@@ -126,6 +126,7 @@ export type SleeperRoster = {
     ties: number;
     fpts: number;
     fpts_decimal?: number;
+    division?: number;
     fpts_against?: number;
   };
 };

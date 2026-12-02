@@ -39,13 +39,14 @@ describe("league rules", () => {
   });
 });
 
-describe("JandO predictions are unchanged by the rules move", () => {
-  it("builds the same season-sim options the code used to hard-code", async () => {
+describe("JandO season-sim rules", () => {
+  it("uses the old hard-coded options plus division winners in the top 3", async () => {
     const { rulesSimOptions, rumbleLottery } = await import("@/lib/seasonModel");
     const now = rulesSimOptions(resolveRules(null, "1366915864577708032"), 12);
     expect(now.draftOrder).toBe("loser-bracket");
     expect(now.pointsSeeds).toBe(1);
+    expect(now.divisionWinners).toBe("top3"); // matches the Playoffs tab's JandO default
     expect(now.lottery).toEqual(rumbleLottery(12, 3));
-    expect(rulesSimOptions(DEFAULT_RULES, 12)).toEqual({ draftOrder: "reverse", lottery: undefined, pointsSeeds: 0 });
+    expect(rulesSimOptions(DEFAULT_RULES, 12)).toEqual({ draftOrder: "reverse", lottery: undefined, pointsSeeds: 0, divisionWinners: "off" });
   });
 });

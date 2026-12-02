@@ -191,6 +191,7 @@ export default async function TradePage({
       losses: r.settings.losses ?? 0,
       ties: r.settings.ties ?? 0,
       pointsFor: (r.settings.fpts ?? 0) + (r.settings.fpts_decimal ?? 0) / 100,
+      division: r.settings.division ?? 0,
     };
   });
 
