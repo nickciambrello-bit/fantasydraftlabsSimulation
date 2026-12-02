@@ -712,7 +712,7 @@ function renderFormats(){
       const pill = sv <= PLAYOFF_TEAMS ? `<span class="pill ${s.how[r]==="rec"?"in":s.how[r]==="med"?"med":"eight"}">${sv}</span>` : `<span class="pill out">${sv}</span>`;
       return `<td class="fc ${x.id===f.id?"sel":""}">${pill}<small>${pct(o)} in</small></td>`; }).join("") + "</tr>"; });
   $("#fmtCmp").innerHTML = m + `</tbody>`;
-  $("#fmtCmpSub").textContent = `Each team's seed after week ${wk} under every format (green = got in on record, orange = got in on points, blue = got in on median record, grey = out), with its chance of making the playoffs from 5,000 simulations of the rest of the season. Rows follow the current format's seeding.`;
+  $("#fmtCmpSub").textContent = `Each team's seed after week ${wk} under every format (green = got in on record, cyan = got in on points, purple = got in on median record, grey = out), with its chance of making the playoffs from 5,000 simulations of the rest of the season. Rows follow the current format's seeding.`;
 }
 
 // ---------- Simulation ----------
