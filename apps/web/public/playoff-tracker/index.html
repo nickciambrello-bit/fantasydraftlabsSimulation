@@ -6,25 +6,20 @@
 <title>JandO 8th Seed Race</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
 /* Layout: a scoreboard header, two tabs. Tab 1 = race board + week grid; Tab 2 = pick-em slate beside sim results. */
 :root{
-  --bg:#f3f5f7; --panel:#ffffff; --panel-2:#eaeef2; --line:#d5dce3;
-  --fg:#16202a; --muted:#5b6876; --accent:#c76a00; --accent-soft:#fbe9d2;
-  --good:#1d7a4a; --good-soft:#d8f0e2; --bad:#b4342b; --bad-soft:#f7dcd9; --cut:#2a5fa8; --cut-soft:#dce7f7;
-  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
-  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  /* Fantasy Draft Labs look: deep ink, emerald/cyan light, glassy panels (matches apps/web globals.css) */
+  --bg:#05070c; --panel:rgba(255,255,255,.035); --panel-2:rgba(255,255,255,.065); --line:rgba(255,255,255,.08);
+  --fg:#e6edf3; --muted:rgba(230,237,243,.55); --accent:#22d3ee; --accent-soft:rgba(34,211,238,.13);
+  --good:#34d399; --good-soft:rgba(52,211,153,.14); --bad:#fb7185; --bad-soft:rgba(251,113,133,.14); --cut:#a5b4fc; --cut-soft:rgba(129,140,248,.16);
+  --brand:linear-gradient(120deg,#34d399,#22d3ee);
+  --display:"Space Grotesk","Inter",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Inter",system-ui,sans-serif;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f151b; --panel:#161e26; --panel-2:#1d2731; --line:#2a3642;
-  --fg:#e6ecf1; --muted:#8e9cab; --accent:#ffa53a; --accent-soft:#3a2a14;
-  --good:#5fd394; --good-soft:#163527; --bad:#ff7b70; --bad-soft:#3d1c1a; --cut:#7fb0ff; --cut-soft:#1a2a44; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0f151b; --panel:#161e26; --panel-2:#1d2731; --line:#2a3642;
-  --fg:#e6ecf1; --muted:#8e9cab; --accent:#ffa53a; --accent-soft:#3a2a14;
-  --good:#5fd394; --good-soft:#163527; --bad:#ff7b70; --bad-soft:#3d1c1a; --cut:#7fb0ff; --cut-soft:#1a2a44; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.45;margin:0}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
@@ -206,6 +201,55 @@ td.flip{box-shadow:inset 0 0 0 2px var(--accent)}
 .bk .bp b{color:var(--fg)}
 .bkh{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 6px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---- App theme layer ---- */
+body{background-color:var(--bg);font-feature-settings:"cv11","ss01","ss03","tnum";position:relative;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(70rem 40rem at 0% -10%,rgba(52,211,153,.13),transparent 60%),radial-gradient(60rem 36rem at 100% -5%,rgba(34,211,238,.11),transparent 60%),radial-gradient(50rem 30rem at 50% 115%,rgba(99,102,241,.09),transparent 60%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 50% 0%,black 30%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 0%,black 30%,transparent 75%)}
+::selection{background:rgba(52,211,153,.35)}
+h1,h2,h3{font-weight:600;letter-spacing:-.015em}
+h1{font-size:2rem;line-height:1.1}
+h2{font-size:1.2rem}
+h3{font-size:1rem}
+.eyebrow{font-family:var(--body);font-size:11px;font-weight:600;letter-spacing:.14em;color:rgba(110,231,183,.8)}
+header.top{border-bottom:1px solid var(--line)}
+.num,.pct{font-variant-numeric:tabular-nums}
+.panel,.path,.swapcard,.tb,.live{background-color:rgba(255,255,255,.03);background-image:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 40px -24px rgba(0,0,0,.8)}
+.path.hold,.tb.me{border-color:rgba(52,211,153,.4);box-shadow:inset 0 1px 0 rgba(52,211,153,.12),0 0 0 1px rgba(52,211,153,.08),0 20px 50px -28px rgba(52,211,153,.45)}
+.leader{background:linear-gradient(120deg,rgba(52,211,153,.12),rgba(34,211,238,.08));border:1px solid rgba(52,211,153,.3);border-radius:12px;box-shadow:inset 0 1px 0 rgba(52,211,153,.12),0 20px 50px -28px rgba(52,211,153,.45)}
+.leader .seed,.path .odds b{background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+.leader .who b{font-weight:600}
+.btn{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.05);border-radius:8px;font-weight:500;color:rgba(255,255,255,.9);transition:border-color .15s ease}
+.btn:hover{border-color:rgba(255,255,255,.25)}
+.btn.primary{background:var(--brand);color:#05070c;border-color:transparent;font-weight:600;box-shadow:0 8px 24px -10px rgba(34,211,238,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+select,input[type=number],.toolbar select,.toolbar input[type=number],.rules select,.side input{background-color:rgba(3,6,12,.6)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:8px!important;color:var(--fg)}
+select:focus,input:focus{border-color:rgba(52,211,153,.6)!important;box-shadow:0 0 0 3px rgba(52,211,153,.15);outline:none}
+select option{background:#0d121c}
+:focus-visible{outline-color:var(--good)}
+nav.tabs{border-bottom:1px solid var(--line)}
+nav.tabs button{font-family:var(--body);font-size:.95rem;font-weight:500;padding:10px 14px}
+nav.tabs button[aria-selected="true"]{color:#fff;border-image:var(--brand) 1;border-bottom-width:2px}
+@media (max-width:520px){nav.tabs button{font-size:.85rem;padding:9px 9px}}
+th{font-family:var(--body);font-size:11px;font-weight:600;color:rgba(255,255,255,.4)}
+tbody tr{transition:background-color .12s ease}
+tbody tr:hover{background-color:rgba(255,255,255,.025)}
+.chip{font-family:var(--body);font-weight:500;border:1px solid var(--line)}
+.chip.live{border-color:rgba(52,211,153,.3)}
+.pill{font-weight:600}
+.pill.eight,.cell.k8{background:var(--brand);color:#05070c}
+.bar{background:var(--brand)}
+.bar.g{background:var(--good)}
+.ladder i{background:var(--brand)}
+.side{background:rgba(255,255,255,.03);border-radius:8px}
+.side.win{border-color:rgba(52,211,153,.6);background:var(--good-soft)}
+.seg button{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+.seg button[aria-checked="true"]{background:var(--brand);color:#05070c;border-color:transparent;font-weight:600}
+.banner{border:1px solid rgba(34,211,238,.25);border-radius:10px}
+.banner.err{border-color:rgba(251,113,133,.3)}
+.bk{background:rgba(255,255,255,.02);border-radius:10px}
+.lg{border-radius:8px;background:rgba(255,255,255,.02)}
+footer{color:rgba(255,255,255,.35)}
 </style>
 
 </head>
@@ -254,7 +298,7 @@ td.flip{box-shadow:inset 0 0 0 2px var(--accent)}
       <div class="stack">
         <div class="panel">
           <h2>Week by week</h2>
-          <p class="sub">Where each team stood after every week. The orange cell is who held seed 8 at that point.</p>
+          <p class="sub">Where each team stood after every week. The highlighted cell is who held seed 8 at that point.</p>
           <div class="scroll"><table class="weekgrid" id="weekGrid"></table></div>
           <div class="legend">
             <span><i class="sw" style="background:var(--good-soft)"></i>In top 7 (number = seed)</span>
