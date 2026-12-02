@@ -188,6 +188,23 @@ td.flip{box-shadow:inset 0 0 0 2px var(--accent)}
 @keyframes flash{from{background:var(--accent-soft)}to{background:transparent}}
 #simTable.flash tbody{animation:flash .8s ease-out}
 .btn:disabled{opacity:.6;cursor:progress}
+.rules select{padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.tidbits{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:20px}
+.tb{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px;min-width:0}
+.tb .eyebrow{color:var(--accent)}
+.tb p{margin:0;line-height:1.45}
+.tb ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.tb.me{border-color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.ladder{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;font-size:.8rem}
+.ladder i{display:block;height:8px;border-radius:2px;background:var(--accent);opacity:.85}
+.bk{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px}
+.bk .bt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.bk .bt.r{text-align:right;align-items:flex-end}
+.bk .bt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-weight:600}
+.bk .bt small{color:var(--muted);font-size:.72rem;font-family:var(--mono)}
+.bk .bp{font-family:var(--mono);font-size:.78rem;text-align:center;color:var(--muted)}
+.bk .bp b{color:var(--fg)}
+.bkh{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 6px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -208,6 +225,7 @@ td.flip{box-shadow:inset 0 0 0 2px var(--accent)}
 
   <nav class="tabs" role="tablist">
     <button role="tab" id="tab-race" aria-selected="true" type="button">The Race</button>
+    <button role="tab" id="tab-champ" aria-selected="false" type="button">Title Odds</button>
     <button role="tab" id="tab-sim" aria-selected="false" type="button">Simulator</button>
     <button role="tab" id="tab-path" aria-selected="false" type="button">Paths to 8th</button>
     <button role="tab" id="tab-swap" aria-selected="false" type="button">Schedule Swap</button>
@@ -216,7 +234,11 @@ td.flip{box-shadow:inset 0 0 0 2px var(--accent)}
 
   <div class="rules">
     <span>Seeds 1–7 by record, points-for breaks ties. Seed 8 goes to the most points-for among everyone else.</span>
-    <label><input type="checkbox" id="divToggle"> Division winners are guaranteed a top-7 seed</label>
+    <label>Division winners <select id="divMode">
+      <option value="off">get nothing extra</option>
+      <option value="top7">are guaranteed a top-7 seed</option>
+      <option value="top3">get the top 3 seeds</option>
+    </select></label>
   </div>
   <div id="swapBanner"></div>
 
@@ -251,6 +273,34 @@ td.flip{box-shadow:inset 0 0 0 2px var(--accent)}
           <h2>Standings</h2>
           <p class="sub">The dashed line is the top-7 cutoff.</p>
           <div class="scroll"><table id="standTable"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-champ" hidden>
+    <div class="leader" id="champLeader"></div>
+    <h2 style="margin-bottom:4px">Storylines</h2>
+    <p class="sub" id="tidbitSub">What the simulations say about the title race.</p>
+    <div class="tidbits" id="tidbits"></div>
+    <div class="grid2">
+      <div class="stack">
+        <div class="panel">
+          <h2>Championship odds</h2>
+          <p class="sub" id="champSub">Every remaining game and the whole playoff bracket, simulated.</p>
+          <div class="scroll"><table id="champTable"></table></div>
+          <p class="note">Each simulation plays out the rest of the regular season, seeds the bracket with the league's rules (and the division setting above), then plays every playoff round with the same weekly scoring model as the Simulator. Your Simulator picks, recent-form setting and number of simulations carry over here.</p>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="toolbar" style="margin-bottom:6px"><label>Path to the title for <select id="champTeam"></select></label></div>
+          <div id="champPath"></div>
+        </div>
+        <div class="panel">
+          <h2>If the season ended today</h2>
+          <p class="sub" id="bracketSub">First-round matchups from the current standings, with each team's chance to win that game.</p>
+          <div id="bracketNow"></div>
         </div>
       </div>
     </div>
@@ -374,8 +424,9 @@ try { const q = new URLSearchParams(location.search).get("league"); if (q && /^\
 let D = null;        // normalized league data
 let picks = {};      // key "week:mid" -> {winner: rid|null, scores:{rid:number}}
 let raceOdds = null; // baseline sim
-let divMode = store.get("divMode") === "1";
-$("#divToggle").checked = divMode;
+// Division winners: "off" (no edge), "top7" (guaranteed a spot in the top 7, seeded by record), "top3" (seeds 1-3)
+let divMode = (v => v === "1" || v === "top7" ? "top7" : v === "top3" ? "top3" : "off")(store.get("divMode"));
+$("#divMode").value = divMode;
 
 // ---------- Data loading ----------
 async function getJSON(path){ const r = await fetch(API + path, {cache:"no-store"}); if(!r.ok) throw new Error(path + " " + r.status); return r.json(); }
@@ -396,7 +447,9 @@ async function loadLive(){
       fetch(`https://api.sleeper.com/schedule/nfl/regular/${league.season}`, {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
   }
-  return {state, league, users, rosters, matchups, projections, schedule, capturedAt:new Date().toISOString()};
+  // real playoff results once the bracket starts (optional)
+  const winners_bracket = await getJSON("/league/"+leagueId+"/winners_bracket").catch(() => null);
+  return {state, league, users, rosters, matchups, projections, schedule, winners_bracket, capturedAt:new Date().toISOString()};
 }
 
 let useLive = (() => { try { return localStorage.getItem("useLive") !== "0"; } catch(e){ return true; } })();
@@ -469,7 +522,8 @@ function normalize(raw, live){
   }
   const me = teams.find(t => (t.owner||"").toLowerCase() === "nickc71493");
   const out = { league, teams, byRid, games, startWeek, lastReg, lastScored, live, capturedAt:raw.capturedAt, meRid: me ? me.rid : teams[0].rid,
-           divisions: [...new Set(teams.map(t=>t.div).filter(Boolean))], lastFinal:lastScored, liveWeek:null, liveOn:false };
+           divisions: [...new Set(teams.map(t=>t.div).filter(Boolean))], lastFinal:lastScored, liveWeek:null, liveOn:false,
+           bracket: Array.isArray(raw.winners_bracket) ? raw.winners_bracket : [] };
   // in-progress week: project final scores, and if switched on, count them as if they hold
   const lw = lastScored + 1;
   const started = (matchups[lw] || []).some(m => (+m.points||0) > 0) || (raw.projections && raw.projections.length);
@@ -491,11 +545,12 @@ function seedTeams(rec, teams){
   const better = (x,y) => { const a=rec[x], b=rec[y]; const wa=a.w+a.t/2, wb=b.w+b.t/2; return wb-wa || b.pf-a.pf; };
   const all = teams.map(t=>t.rid);
   let top = [];
-  if (divMode && D.divisions.length){
+  if (divMode !== "off" && D.divisions.length){
     const winners = D.divisions.map(d => all.filter(r => D.byRid[r].div === d).sort(better)[0]).filter(Boolean).sort(better);
     top = winners.slice(0, SEEDS_BY_RECORD);
     const rest = all.filter(r => !top.includes(r)).sort(better);
     top = top.concat(rest.slice(0, SEEDS_BY_RECORD - top.length));
+    if (divMode === "top7") top.sort(better);
   } else top = all.slice().sort(better).slice(0, SEEDS_BY_RECORD);
   const race = all.filter(r => !top.includes(r)).sort((x,y) => rec[y].pf - rec[x].pf || better(x,y));
   const order = top.concat(race); const seedOf = {}; order.forEach((r,i)=>seedOf[r]=i+1);
@@ -537,9 +592,10 @@ function seedFormat(rec, f){
   const byPF  = (x,y) => rec[y].pf - rec[x].pf;
   let top = [];
   if (f.k > 0){
-    if (divMode && D.divisions.length){
+    if (divMode !== "off" && D.divisions.length){
       const winners = D.divisions.map(d => all.filter(r => D.byRid[r].div === d).sort(byRec)[0]).filter(Boolean).sort(byRec);
       top = winners.slice(0, f.k); top = top.concat(all.filter(r => !top.includes(r)).sort(byRec).slice(0, f.k - top.length));
+      if (divMode === "top7") top.sort(byRec);
     } else top = all.slice().sort(byRec).slice(0, f.k);
   }
   const rule = f.rule === "pf" ? byPF : byMed;
@@ -651,6 +707,13 @@ function simulate(nSims, formW, usePicks, seed){
   const winners = new Array(future.length);
   const G = future.length, idx = {}; rids.forEach((r,i)=>idx[r]=i);
   const simSeed = new Uint8Array(nSims*N), simPF = new Float32Array(nSims*N), simWin = new Uint8Array(nSims*Math.max(1,G)), simSA = new Float32Array(nSims*Math.max(1,G)), simSB = new Float32Array(nSims*Math.max(1,G));
+  // playoff bracket: its own random stream, so the regular-season numbers are exactly what they were before
+  const PO = playoffSetup(), R = PO.R, PT = PLAYOFF_TEAMS;
+  const rnd2 = mulberry32(((seed == null ? 20261117 : seed) ^ 0x5bd1e995) >>> 0);
+  const gauss2 = () => { let u=0,v=0; while(u===0)u=rnd2(); v=rnd2(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+  const simRound = new Uint8Array(nSims*N), simChamp = new Int8Array(nSims).fill(-1), simOpp = new Int8Array(nSims*N*R).fill(-1), simFin = new Int8Array(nSims*2).fill(-1);
+  const border = bracketOrder(PT);
+  rids.forEach(r => out[r].reach = new Array(R+2).fill(0));
   for (let s=0; s<nSims; s++){
     rids.forEach(r => { const b=base[r], x=rec[r]; x.w=b.w; x.l=b.l; x.t=b.t; x.pf=b.pf; });
     for (let i=0;i<future.length;i++){
@@ -670,15 +733,50 @@ function simulate(nSims, formW, usePicks, seed){
     for (let j=0;j<N;j++){ simSeed[s*N+j] = sd.seedOf[rids[j]]; simPF[s*N+j] = rec[rids[j]].pf; }
     for (let i=0;i<G;i++) simWin[s*G+i] = winners[i];
     rids.forEach(r => { const o=out[r], seed=sd.seedOf[r]; o.seed[seed]++; if(seed<=SEEDS_BY_RECORD)o.top++; if(seed===SEEDS_BY_RECORD+1)o.eighth++; o.pf+=rec[r].pf; o.w+=rec[r].w; });
+    // play the bracket
+    let alive = border.map(sn => ({t: idx[sd.order[sn-1]], s: sn}));
+    alive.forEach(x => simRound[s*N+x.t] = 1);
+    for (let r=0; r<R && alive.length>1; r++){
+      if (PO.reseed && r > 0){ const srt = alive.slice().sort((p,q)=>p.s-q.s); alive = []; for (let i=0;i<srt.length/2;i++) alive.push(srt[i], srt[srt.length-1-i]); }
+      if (alive.length === 2){ simFin[2*s] = alive[0].t; simFin[2*s+1] = alive[1].t; }
+      const next = [];
+      for (let i=0;i<alive.length;i+=2){
+        const x = alive[i], y = alive[i+1], mx = models[rids[x.t]], my = models[rids[y.t]];
+        simOpp[(s*N+x.t)*R+r] = y.t; simOpp[(s*N+y.t)*R+r] = x.t;
+        let sx = 0, sy = 0;
+        for (let w=0; w<PO.weeks[r]; w++){ sx += Math.max(30, mx.mu + mx.sd*gauss2()); sy += Math.max(30, my.mu + my.sd*gauss2()); }
+        const ra = rids[x.t], rb = rids[y.t], forced = PO.forced[r+":"+Math.min(ra,rb)+":"+Math.max(ra,rb)];
+        const win = forced ? (forced === ra ? x : y) : (sx > sy ? x : sy > sx ? y : (x.s < y.s ? x : y));
+        simRound[s*N+win.t] = r+2; next.push(win);
+      }
+      alive = next;
+    }
+    if (alive.length === 1) simChamp[s] = alive[0].t;
+    for (let j=0;j<N;j++){ const k = simRound[s*N+j], o = out[rids[j]]; for (let q=1;q<=k;q++) o.reach[q]++; }
     for (let i=0;i<future.length;i++){
       const c = cond[future[i].week+":"+future[i].mid];
       if (winners[i]===1){ c.aw++; rids.forEach(r=>{ if(sd.seedOf[r]<=SEEDS_BY_RECORD+1) c.ai[r]=(c.ai[r]||0)+1; }); }
       else if (winners[i]===2){ c.bw++; rids.forEach(r=>{ if(sd.seedOf[r]<=SEEDS_BY_RECORD+1) c.bi[r]=(c.bi[r]||0)+1; }); }
     }
   }
-  rids.forEach(r => { const o=out[r]; o.seed=o.seed.map(x=>x/nSims); o.top/=nSims; o.eighth/=nSims; o.pf/=nSims; o.w/=nSims; o.make=o.top+o.eighth; });
-  return {out, cond, future, n:nSims, N, G, rids, idx, simSeed, simPF, simWin, simSA, simSB};
+  rids.forEach(r => { const o=out[r]; o.seed=o.seed.map(x=>x/nSims); o.top/=nSims; o.eighth/=nSims; o.pf/=nSims; o.w/=nSims; o.make=o.top+o.eighth;
+    o.reach = o.reach.map(x=>x/nSims); o.champ = o.reach[R+1]; });
+  return {out, cond, future, n:nSims, N, G, rids, idx, simSeed, simPF, simWin, simSA, simSB, R, PO, simRound, simChamp, simOpp, simFin};
 }
+
+// ---------- Playoff bracket ----------
+// Sleeper bracket settings: playoff_round_type 0 = one week per round, 1 = two-week final, 2 = two weeks per round;
+// playoff_seed_type 1 = re-seed every round. Real results from winners_bracket are locked in.
+function playoffSetup(){
+  const s = (D.league && D.league.settings) || {}, rt = +s.playoff_round_type || 0;
+  const R = Math.max(1, Math.round(Math.log2(PLAYOFF_TEAMS)));
+  const weeks = Array.from({length:R}, (_,r) => rt === 2 ? 2 : (rt === 1 && r === R-1 ? 2 : 1));
+  const forced = {};
+  (D.bracket || []).forEach(m => { if (m && m.r && m.w && m.t1 && m.t2 && (m.p == null || m.p === 1 || m.r < R)) forced[(m.r-1)+":"+Math.min(m.t1,m.t2)+":"+Math.max(m.t1,m.t2)] = m.w; });
+  return {R, weeks, reseed: +s.playoff_seed_type === 1, forced, nForced: Object.keys(forced).length, start: s.playoff_week_start || (D.lastReg + 1)};
+}
+// standard bracket order, e.g. 8 -> [1,8,4,5,2,7,3,6]
+function bracketOrder(n){ let o = [1,2]; while (o.length < n){ const m = o.length*2; o = o.flatMap(x => [x, m+1-x]); } return o; }
 
 // ---------- Rendering helpers ----------
 function avatar(t){
@@ -957,6 +1055,180 @@ function renderPaths(res){
   $("#recGrid").innerHTML = rg + "</tbody>";
 }
 
+// ---------- Title odds ----------
+const Phi = z => { const t = 1/(1+0.2316419*Math.abs(z)), d = 0.3989423*Math.exp(-z*z/2);
+  const p = d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return z > 0 ? 1-p : p; };
+function roundName(r, R){ return r === R-1 ? "Final" : r === R-2 ? "Semifinal" : r === R-3 ? "Quarterfinal" : "Round " + (r+1); }
+function roundWeeks(r, PO){ let w = PO.start; for (let k=0;k<r;k++) w += PO.weeks[k]; return PO.weeks[r] > 1 ? `Weeks ${w}–${w+PO.weeks[r]-1}` : `Week ${w}`; }
+const ordinal = n => n + (n%100>=11 && n%100<=13 ? "th" : ({1:"st",2:"nd",3:"rd"}[n%10] || "th"));
+// first-round pairings from the current standings, with a head-to-head win chance from the scoring model
+function bracketNow(PO){
+  const sd = seedTeams(recordThrough(D.lastScored), D.teams), {models} = teamModels(+$("#formW").value || 0.35);
+  const ord = bracketOrder(PLAYOFF_TEAMS), k = PO.weeks[0], out = [];
+  for (let i=0;i<ord.length;i+=2){
+    const A = sd.order[ord[i]-1], B = sd.order[ord[i+1]-1], ma = models[A], mb = models[B];
+    out.push({A, B, sa:ord[i], sb:ord[i+1], pA: Phi(k*(ma.mu-mb.mu)/Math.sqrt(k*(ma.sd**2+mb.sd**2)))});
+  }
+  return out;
+}
+let lastRes = null;
+// per-game tallies of who wins the title, split by the game's result
+function titleByGame(res){
+  const {n, N, G, simWin, simChamp} = res;
+  const nA = new Float64Array(G), nB = new Float64Array(G), cA = [], cB = [];
+  for (let i=0;i<G;i++){ cA.push(new Float64Array(N)); cB.push(new Float64Array(N)); }
+  for (let s=0;s<n;s++){ const ch = simChamp[s];
+    for (let i=0;i<G;i++){ const w = simWin[s*G+i]; if (w===1){ nA[i]++; if (ch>=0) cA[i][ch]++; } else if (w===2){ nB[i]++; if (ch>=0) cB[i][ch]++; } } }
+  return {nA, nB, cA, cB};
+}
+function winOut(res, T){
+  const {n, N, G, idx, simWin, simSeed, simChamp, future} = res, ti = idx[T];
+  const mine = future.map((g,i)=>({g,i})).filter(x => x.g.a===T || x.g.b===T); if (!mine.length) return null;
+  let c = 0, mk = 0, ch = 0;
+  for (let s=0;s<n;s++){ if (!mine.every(({g,i}) => simWin[s*G+i] === (g.a===T?1:2))) continue;
+    c++; if (simSeed[s*N+ti] <= PLAYOFF_TEAMS) mk++; if (simChamp[s] === ti) ch++; }
+  return {c, games: mine.length, make: c ? mk/c : null, champ: c ? ch/c : null};
+}
+function renderChamp(res){
+  const {n, N, G, rids, idx, simSeed, simChamp, simFin, future, R, PO, cond} = res;
+  const o = res.out, PT = PLAYOFF_TEAMS, cur = recordThrough(D.lastScored), wl = D.lastReg - D.lastScored;
+  const nm = r => `<b>${esc(D.byRid[r].name)}</b>`;
+  const nPicked = Object.values(picks).filter(p=>p.winner || (p.scores && Object.keys(p.scores).length)).length;
+  const fmtTxt = PO.weeks.every(w=>w===1) ? "one week per round" : PO.weeks.every(w=>w===2) ? "two weeks per round" : "two-week final";
+  $("#champSub").textContent = `${n.toLocaleString()} simulations of ${wl>0?`weeks ${D.lastScored+1}–${D.lastReg} plus `:""}the ${PT}-team bracket (${PO.reseed?"re-seeded each round":"fixed bracket"}, ${fmtTxt}, starting week ${PO.start}).` +
+    (nPicked ? ` Your ${nPicked} Simulator pick${nPicked===1?"":"s"} are locked in.` : "") + (PO.nForced ? ` Real playoff results so far are locked in.` : "");
+  const rows = rids.slice().sort((a,b) => o[b].champ - o[a].champ || o[b].make - o[a].make || cur[b].pf - cur[a].pf);
+  const maxC = Math.max(0.01, ...rids.map(r=>o[r].champ));
+
+  // leader
+  const fav = rows[0], me = D.meRid, meRank = rows.indexOf(me) + 1;
+  const seedMode = T => { const ti = idx[T], c = new Array(PT+1).fill(0); for (let s=0;s<n;s++){ const v = simSeed[s*N+ti]; if (v<=PT) c[v]++; } let b = 1; for (let k=2;k<=PT;k++) if (c[k]>c[b]) b = k; return c[b] ? b : null; };
+  const fm = seedMode(fav);
+  $("#champLeader").innerHTML = `<div class="seed">${pct(o[fav].champ)}</div>
+    <div class="who"><span class="eyebrow">Title favorite</span><b>${esc(D.byRid[fav].name)}</b><span class="sub" style="margin:0">${esc(D.byRid[fav].owner)} · ${recStr(cur[fav])}${fm?` · usually the ${fm} seed`:""}</span></div>
+    ${fav !== me ? `<div class="margin"><span class="eyebrow">${esc(D.byRid[me].name)}</span><b>${pct(o[me].champ)}</b><span class="sub" style="margin:0">${ordinal(meRank)} best title odds</span></div>` : `<div class="margin"><span class="eyebrow">That's you</span><b>${recStr(cur[me])}</b><span class="sub" style="margin:0">best title odds in the league</span></div>`}`;
+
+  // table
+  let h = `<thead><tr><th>Team</th><th class="c">Now</th><th class="r">Playoffs</th>${Array.from({length:R-1},(_,r)=>`<th class="r">${roundName(r+1,R)}</th>`).join("")}<th class="r">Title</th><th class="r">Title if in</th></tr></thead><tbody>`;
+  rows.forEach(r => { const x = o[r];
+    h += `<tr class="${r===me?"me":""}"><td>${teamCell(D.byRid[r])}</td><td class="c num">${recStr(cur[r])}</td><td class="r pct">${pct(x.make)}</td>` +
+      Array.from({length:R-1},(_,k)=>`<td class="r pct">${pct(x.reach[k+2])}</td>`).join("") +
+      `<td class="r pct"><b>${pct(x.champ)}</b><span class="bar" style="width:${Math.round(x.champ/maxC*48)}px"></span></td><td class="r pct">${x.make>0.001?pct(x.champ/x.make):"—"}</td></tr>`; });
+  $("#champTable").innerHTML = h + "</tbody>";
+
+  // storylines
+  const tb = [], card = (k, body, cls) => tb.push(`<div class="tb ${cls||""}"><span class="eyebrow">${k}</span>${body}</div>`);
+  const T = titleByGame(res);
+  const gname = g => `${nm(g.a)} vs ${nm(g.b)}`;
+  // 1. favorite
+  if (o[fav].champ > 0){ const sec = rows[1];
+    card("The team to beat", `<p>${nm(fav)} wins it all in ${pct(o[fav].champ)} of simulations, about 1 in ${Math.max(1, Math.round(1/o[fav].champ))}.${sec && o[sec].champ>0 ? ` ${nm(sec)} is next at ${pct(o[sec].champ)}${o[fav].champ/o[sec].champ < 1.25 ? ", so this is close to a coin flip at the top" : ""}.` : ""}</p>`); }
+  // 2. most likely final
+  const pairs = {}; for (let s=0;s<n;s++){ const a = simFin[2*s], b = simFin[2*s+1]; if (a<0) continue; const k = Math.min(a,b)+":"+Math.max(a,b); pairs[k] = (pairs[k]||0)+1; }
+  const topPair = Object.entries(pairs).sort((p,q)=>q[1]-p[1])[0];
+  if (topPair){ const [a,b] = topPair[0].split(":").map(Number), ra = rids[a], rb = rids[b];
+    let wa = 0; for (let s=0;s<n;s++){ const x = simFin[2*s], y = simFin[2*s+1]; if (((x===a&&y===b)||(x===b&&y===a)) && simChamp[s]===a) wa++; }
+    card("Most likely title game", `<p>${nm(ra)} vs ${nm(rb)} shows up in ${pct(topPair[1]/n)} of simulations. When it happens, ${wa/topPair[1] >= 0.5 ? nm(ra) : nm(rb)} wins it ${pct(Math.max(wa, topPair[1]-wa)/topPair[1])} of the time.${topPair[1]/n < 0.15 ? " No other final shows up more often, and it's still under 1 in 6, which says how wide open this is." : ""}</p>`); }
+  // 3. destiny
+  if (wl > 0){
+    const own = [], help = [], locked = [], gone = [];
+    rids.forEach(r => { const x = o[r];
+      if (x.make >= 0.999) { locked.push(r); return; } if (x.make < 0.001) { gone.push(r); return; }
+      const w = winOut(res, r); if (!w || w.c < 25) return;
+      if (w.make >= 0.995) own.push(r); else help.push({r, p:w.make}); });
+    const li = [];
+    if (own.length) li.push(`<li>Win out and they're in: ${own.map(nm).join(", ")}</li>`);
+    if (help.length) li.push(`<li>Need help even if they win out: ${help.sort((p,q)=>q.p-p.p).map(x=>`${nm(x.r)} (${pct(x.p)})`).join(", ")}</li>`);
+    if (locked.length) li.push(`<li>In the playoffs in every simulation: ${locked.map(nm).join(", ")}</li>`);
+    if (gone.length) li.push(`<li>Out in every simulation, playing spoiler: ${gone.map(nm).join(", ")}</li>`);
+    if (li.length) card("Who controls their own destiny", `<ul>${li.join("")}</ul>`);
+  }
+  // 4. must-win games
+  const must = [];
+  rids.forEach(r => { let best = null;
+    future.forEach((g,i) => { if (g.a!==r && g.b!==r) return; const c = cond[g.week+":"+g.mid]; if (!c.aw || !c.bw) return;
+      const pa = (c.ai[r]||0)/c.aw, pb = (c.bi[r]||0)/c.bw, pW = g.a===r ? pa : pb, pL = g.a===r ? pb : pa;
+      if (pW - pL >= 0.25 && pL <= 0.2 && (!best || pW-pL > best.d)) best = {r, g, pW, pL, d:pW-pL, opp: g.a===r?g.b:g.a}; });
+    if (best) must.push(best); });
+  if (must.length) card("Must-win games", `<ul>${must.sort((p,q)=>q.d-p.d).slice(0,4).map(m => `<li>${nm(m.r)} in week ${m.g.week} vs ${nm(m.opp)}: ${pct(m.pW)} to make it with a win, ${pct(m.pL)} with a loss</li>`).join("")}</ul>`);
+  // 5. biggest game for the title
+  let gotw = null;
+  future.forEach((g,i) => { if (T.nA[i] < 30 || T.nB[i] < 30) return; let sw = 0; for (let j=0;j<N;j++) sw += Math.abs(T.cA[i][j]/T.nA[i] - T.cB[i][j]/T.nB[i]); sw /= 2;
+    if (!gotw || sw > gotw.sw) gotw = {g, i, sw}; });
+  if (gotw && gotw.sw >= 0.01){ const {g, i} = gotw;
+    const mv = rids.map(r => ({r, a:T.cA[i][idx[r]]/T.nA[i], b:T.cB[i][idx[r]]/T.nB[i]})).filter(x => Math.abs(x.a-x.b) >= 0.01).sort((p,q)=>Math.abs(q.a-q.b)-Math.abs(p.a-p.b)).slice(0,3);
+    card(`Biggest game left: week ${g.week}`, `<p>${gname(g)} moves more championship odds than any other game left (${Math.round(gotw.sw*100)} points of title odds change hands).</p><ul>${mv.map(x=>`<li>${nm(x.r)}: ${pct(x.a)} if ${esc(D.byRid[g.a].name)} wins, ${pct(x.b)} if ${esc(D.byRid[g.b].name)} wins</li>`).join("")}</ul>`); }
+  // 6. dark horse
+  const dh = rids.filter(r => o[r].make >= 0.05 && o[r].make <= 0.8 && o[r].champ > 0).sort((p,q)=>o[q].champ/o[q].make - o[p].champ/o[p].make)[0];
+  if (dh){ const ratio = o[dh].champ/o[dh].make, better = rids.filter(r => o[r].make > o[dh].make && o[r].champ/Math.max(o[r].make,1e-9) < ratio);
+    card("Dark horse", `<p>${nm(dh)} only makes the playoffs ${pct(o[dh].make)} of the time, but when they get in they win the whole thing ${pct(ratio)} of the time.${better.length ? ` That beats ${better.slice(0,3).map(nm).join(", ")}, ${better.length===1?"a safer bet":"safer bets"} to get in.` : ""}</p>`); }
+  // 7. upset alert from today's bracket
+  const bn = bracketNow(PO), up = bn.filter(m => m.pA < 0.5).sort((p,q)=>p.pA-q.pA)[0];
+  if (up) card("Upset alert", `<p>If the season ended today, the ${ordinal(up.sb)} seed ${nm(up.B)} would be a ${pct(1-up.pA)} favorite over the ${ordinal(up.sa)} seed ${nm(up.A)} in round one.</p>`);
+  // 8. hot and cold
+  const form = rids.filter(r => o[r].make >= 0.25).map(r => { const v = Object.entries(realScores(D.byRid[r])).sort((p,q)=>p[0]-q[0]).map(x=>x[1]); if (v.length < 5) return null;
+    const avg = v.reduce((a,b)=>a+b,0)/v.length, l3 = v.slice(-3).reduce((a,b)=>a+b,0)/3; return {r, avg, l3, d:l3-avg}; }).filter(Boolean).sort((p,q)=>q.d-p.d);
+  if (form.length){ const hot = form[0], cold = form[form.length-1], li = [];
+    if (hot.d >= 5) li.push(`<li>Hottest: ${nm(hot.r)} averaging ${fmt(hot.l3)} over the last 3 weeks, ${fmt(hot.d)} above their season average</li>`);
+    if (cold.d <= -5 && cold !== hot) li.push(`<li>Coldest: ${nm(cold.r)} averaging ${fmt(cold.l3)} over the last 3 weeks, ${fmt(-cold.d)} below their season average</li>`);
+    if (li.length) card("Who's peaking", `<ul>${li.join("")}</ul><p class="sub" style="margin:0">Raise the recent-form weight in the Simulator to lean on this more.</p>`); }
+  // 9. spoiler
+  let spoil = null;
+  future.forEach((g,i) => { [g.a, g.b].forEach(r => { if (o[r].make >= 0.02) return; const opp = r===g.a ? g.b : g.a, c = cond[g.week+":"+g.mid]; if (!c.aw || !c.bw) return;
+    const pOW = opp===g.a ? (c.ai[opp]||0)/c.aw : (c.bi[opp]||0)/c.bw, pOL = opp===g.a ? (c.bi[opp]||0)/c.bw : (c.ai[opp]||0)/c.aw;
+    if (pOW - pOL >= 0.1 && (!spoil || pOW-pOL > spoil.d)) spoil = {r, opp, g, pOW, pOL, d:pOW-pOL}; }); });
+  if (spoil) card("Spoiler alert", `<p>${nm(spoil.r)} is playing for pride, but a win over ${nm(spoil.opp)} in week ${spoil.g.week} drops ${esc(D.byRid[spoil.opp].name)}'s playoff odds from ${pct(spoil.pOW)} to ${pct(spoil.pOL)}.</p>`);
+  // 10. title odds by seed
+  const bySeed = new Float64Array(PT+1); for (let s=0;s<n;s++){ const ch = simChamp[s]; if (ch>=0) bySeed[simSeed[s*N+ch]]++; }
+  const mxS = Math.max(...bySeed) || 1;
+  card("Title odds by seed", `<div class="ladder">${Array.from({length:PT},(_,k)=>`<span class="num">#${k+1}</span><i style="width:${Math.max(2,Math.round(bySeed[k+1]/mxS*100))}%"></i><span class="num">${pct(bySeed[k+1]/n)}</span>`).join("")}</div><p class="sub" style="margin:0">Seed 8 is the points-for team, so it's often a strong team with bad luck.</p>`);
+  $("#tidbits").innerHTML = tb.join("");
+  $("#tidbitSub").textContent = `What ${n.toLocaleString()} simulations say about the title race.`;
+
+  // today's bracket
+  const tOdds = r => pct(o[r].champ);
+  let bh = "";
+  bn.forEach((m, i) => { if (i % (bn.length/2) === 0 && bn.length > 2) bh += `<div class="bkh">${i===0?"Top half":"Bottom half"}</div>`;
+    bh += `<div class="bk"><div class="bt"><b>#${m.sa} ${esc(D.byRid[m.A].name)}</b><small>${recStr(cur[m.A])} · title ${tOdds(m.A)}</small></div>
+      <div class="bp"><b>${pct(m.pA)}</b> – <b>${pct(1-m.pA)}</b></div>
+      <div class="bt r"><b>#${m.sb} ${esc(D.byRid[m.B].name)}</b><small>${recStr(cur[m.B])} · title ${tOdds(m.B)}</small></div></div>`; });
+  $("#bracketNow").innerHTML = bh;
+  $("#bracketSub").textContent = (D.lastScored >= D.lastReg ? "The real first-round matchups" : `First-round matchups if the standings after week ${D.lastScored} held`) +
+    `, with each team's chance to win that game from its scoring average and spread.${PO.reseed ? " The bracket re-seeds after each round." : ""}`;
+  lastRes = res;
+  renderChampPath(res);
+}
+function renderChampPath(res){
+  const {n, N, idx, simSeed, simRound, simOpp, R, PO, future, rids} = res, PT = PLAYOFF_TEAMS;
+  const Tm = +$("#champTeam").value, ti = idx[Tm], x = res.out[Tm], t = D.byRid[Tm];
+  if (ti == null) return;
+  const nm = r => `<b>${esc(D.byRid[r].name)}</b>`;
+  let h = `<h2>${esc(t.name)}'s path to the title</h2><p class="sub">Title ${pct(x.champ)} · playoffs ${pct(x.make)}${x.make > 0.001 ? ` · title if they get in ${pct(x.champ/x.make)}` : ""}</p>`;
+  if (x.make < 0.0005){ $("#champPath").innerHTML = h + `<p>They miss the playoffs in every simulation. Their best play is spoiling someone else's run.</p>`; return; }
+  // seed spread
+  const sc = new Array(PT+1).fill(0), made = []; for (let s=0;s<n;s++){ const v = simSeed[s*N+ti]; if (v<=PT) sc[v]++; }
+  const tot = sc.reduce((a,b)=>a+b,0), topSeeds = sc.map((c,k)=>({k,c})).filter(z=>z.k>0 && z.c>0).sort((p,q)=>q.c-p.c).slice(0,3);
+  let rowsH = `<tr><td>Seed</td><td>Most likely ${topSeeds.map(z=>`#${z.k} (${pct(z.c/tot)})`).join(", ")} when they get in</td></tr>`;
+  for (let r=0; r<R; r++){
+    let reach = 0, adv = 0; const opp = {}, oppW = {};
+    for (let s=0;s<n;s++){ if (simRound[s*N+ti] < r+1) continue; reach++; const op = simOpp[(s*N+ti)*R+r]; const won = simRound[s*N+ti] >= r+2;
+      if (won) adv++; if (op >= 0){ opp[op] = (opp[op]||0)+1; if (won) oppW[op] = (oppW[op]||0)+1; } }
+    if (!reach){ rowsH += `<tr><td>${roundWeeks(r,PO)}</td><td><b>${roundName(r,R)}</b>: they never get this far.</td></tr>`; continue; }
+    const likely = Object.entries(opp).sort((p,q)=>q[1]-p[1]).slice(0,2);
+    const oppTxt = likely.map(([j,c]) => `${nm(rids[+j])} (${pct(c/reach)} of the time, they win ${pct((oppW[j]||0)/c)})`).join(" or ");
+    rowsH += `<tr><td>${roundWeeks(r,PO)}</td><td><b>${roundName(r,R)}</b>: get here ${pct(reach/n)}, win ${pct(adv/reach)} once there.<br><span class="mv">Likely opponent: ${oppTxt}</span></td></tr>`;
+  }
+  h += `<table class="wkl"><tbody>${rowsH}</tbody></table>`;
+  const li = [];
+  const w = winOut(res, Tm);
+  if (w && w.c >= 25) li.push(`<li>If they win their last ${w.games} game${w.games===1?"":"s"}: playoffs ${pct(w.make)}, title ${pct(w.champ)} (now ${pct(x.champ)})</li>`);
+  const T = titleByGame(res); let big = null;
+  future.forEach((g,i) => { if (T.nA[i] < 30 || T.nB[i] < 30) return; const a = T.cA[i][ti]/T.nA[i], b = T.cB[i][ti]/T.nB[i]; if (!big || Math.abs(a-b) > big.d) big = {g, a, b, d:Math.abs(a-b)}; });
+  if (big && big.d >= 0.005) li.push(`<li>Biggest game left for their title odds: week ${big.g.week}, ${nm(big.g.a)} vs ${nm(big.g.b)}. ${pct(big.a)} if ${esc(D.byRid[big.g.a].name)} wins, ${pct(big.b)} if ${esc(D.byRid[big.g.b].name)} wins.</li>`);
+  if (li.length) h += `<ul style="margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px">${li.join("")}</ul>`;
+  $("#champPath").innerHTML = h;
+}
+
 let simTimer = null;
 let runCount = 0;
 function runSim(){
@@ -970,6 +1242,7 @@ function runSim(){
       const res = simulate(+$("#nSims").value, +$("#formW").value, true, seed);
       renderSimResults(res);
       renderPaths(res);
+      renderChamp(res);
       $("#simSub").textContent += ` Run #${runCount} at ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"})}.`;
       const tb = $("#simTable"); tb.classList.remove("flash"); void tb.offsetWidth; tb.classList.add("flash");
       $("#simErr").innerHTML = "";
@@ -1062,22 +1335,24 @@ function renderSwap(){
 
 // ---------- Events ----------
 function setTab(which){
-  if (!["race","sim","path","swap","fmt"].includes(which)) which = "race";
-  ["race","sim","path","swap","fmt"].forEach(t => { $("#tab-"+t).setAttribute("aria-selected", t===which); $("#view-"+t).hidden = t!==which; });
+  if (!["race","champ","sim","path","swap","fmt"].includes(which)) which = "race";
+  ["race","champ","sim","path","swap","fmt"].forEach(t => { $("#tab-"+t).setAttribute("aria-selected", t===which); $("#view-"+t).hidden = t!==which; });
   store.set("tab", which);
-  if ((which === "sim" || which === "path") && D) runSim();
+  if ((which === "sim" || which === "path" || which === "champ") && D) runSim();
   if (which === "swap" && D) renderSwap();
   if (which === "fmt" && D) renderFormats();
 }
 $("#tab-race").onclick = () => setTab("race");
 $("#tab-sim").onclick = () => setTab("sim");
+$("#tab-champ").onclick = () => setTab("champ");
 $("#tab-path").onclick = () => setTab("path");
 $("#tab-swap").onclick = () => setTab("swap");
 $("#tab-fmt").onclick = () => setTab("fmt");
 $("#fmtSeg").addEventListener("click", e => { const btn = e.target.closest("[data-fmt]"); if (!btn) return; fmtId = btn.dataset.fmt; try { localStorage.setItem("fmt", fmtId); } catch(err){} renderFormats(); });
 ["#swapA","#swapB"].forEach(s => $(s).onchange = () => { store.set(s, $(s).value); renderSwap(); if (swapGlobal) refreshAll(); });
 $("#swapAll").onchange = e => { swapGlobal = e.target.checked; applyGlobalSwap(); refreshAll(); };
-$("#divToggle").onchange = e => { divMode = e.target.checked; store.set("divMode", divMode?"1":"0"); refreshAll(); };
+$("#divMode").onchange = e => { divMode = e.target.value; store.set("divMode", divMode); refreshAll(); };
+$("#champTeam").onchange = () => { store.set("champTeam", $("#champTeam").value); if (lastRes) renderChampPath(lastRes); };
 $("#runSim").onclick = runSim;
 ["#nSims","#formW","#focusTeam"].forEach(s => $(s).onchange = () => { if (s==="#focusTeam") store.set("focus", $(s).value); runSim(); });
 $("#clearPicks").onclick = () => { picks = {}; savePicks(); renderSlate(); runSim(); };
@@ -1110,7 +1385,7 @@ function raceOddsFocusDefault(){ const sd = seedTeams(recordThrough(D.lastScored
 function refreshAll(){
   raceOdds = simulate(10000, 0.35, false);
   renderRace(); renderSlate();
-  if (!$("#view-sim").hidden || !$("#view-path").hidden) runSim();
+  if (!$("#view-sim").hidden || !$("#view-path").hidden || !$("#view-champ").hidden) runSim();
   if (!$("#view-swap").hidden) renderSwap();
   if (!$("#view-fmt").hidden) renderFormats();
 }
@@ -1133,13 +1408,14 @@ async function boot(force){
   const sel = $("#focusTeam"); const saved = +store.get("focus");
   sel.innerHTML = D.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${t.rid}">${esc(t.name)}</option>`).join("");
   sel.value = D.byRid[saved] ? saved : (raceOddsFocusDefault());
-  const opts = sel.innerHTML; $("#swapA").innerHTML = opts; $("#swapB").innerHTML = opts;
+  const opts = sel.innerHTML; $("#swapA").innerHTML = opts; $("#swapB").innerHTML = opts; $("#champTeam").innerHTML = opts;
+  const ct = +store.get("champTeam"); $("#champTeam").value = D.byRid[ct] ? ct : D.meRid;
   const sa = +store.get("#swapA"), sb = +store.get("#swapB");
   $("#swapA").value = D.byRid[sa] ? sa : D.meRid;
   $("#swapB").value = D.byRid[sb] ? sb : seedTeams(recordThrough(D.lastScored), D.teams).eighth;
   swapSel = {x:+$("#swapA").value, y:+$("#swapB").value}; applyGlobalSwap();
   refreshAll();
-  if (!force && ["sim","path","swap","fmt"].includes(store.get("tab"))) setTab(store.get("tab"));
+  if (!force && ["champ","sim","path","swap","fmt"].includes(store.get("tab"))) setTab(store.get("tab"));
 }
 boot(false);
 })();
