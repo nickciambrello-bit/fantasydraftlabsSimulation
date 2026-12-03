@@ -7,6 +7,7 @@ export * from "./draft/draftRoom";
 export * from "./draft/draftPlan";
 export * from "./projections/scoring";
 export * from "./projections/outlook";
+export * from "./projections/ours";
 export * from "./season/simulateSeason";
 export * from "./season/matchup";
 export * from "./season/waivers";

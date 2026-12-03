@@ -7,3 +7,4 @@ No app code uses this folder. Results: `docs/backtests/dossier-many-leagues.md`.
 - `sim.py`: approach 2, simulated leagues with calibrated opponent bots.
 - `common.py`: shared scoring, dossier values and the bot.
 - `results/`: raw outputs from the 2026-12-03 run.
+- `replay.py --own FILE` adds our own projections (from `packages/projections/scripts/backtest_season.py`); result of the 2026-12-03 run: `results/replay-own-projections.txt`, summary in `docs/projections/README.md`.

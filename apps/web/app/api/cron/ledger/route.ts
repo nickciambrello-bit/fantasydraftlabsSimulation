@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { snapshotLeague, type SnapshotResult } from "@/lib/ledger/snapshot";
 import { scoreLedger } from "@/lib/ledger/score";
+import { snapshotProjections } from "@/lib/ledger/projectionSnapshot";
 
 // Daily job (vercel.json "crons"): save this week's predictions for every
-// connected league, then score every finished week. Needs
+// connected league, then score every finished week, then save the day's
+// projection snapshot (market + ours, see lib/ledger/projectionSnapshot.ts). Needs
 // SUPABASE_SERVICE_ROLE_KEY; protected by CRON_SECRET when that is set
 // (Vercel sends it automatically on scheduled runs).
 
@@ -32,5 +34,6 @@ export async function GET(request: Request) {
     }
   }
   const scoring = await scoreLedger(admin).catch((e) => ({ scored: 0, error: (e as Error).message }));
-  return NextResponse.json({ ranAt: new Date().toISOString(), leagues: leagueIds.length, snapshots, scoring });
+  const projections = await snapshotProjections(admin).catch((e) => ({ saved: 0, error: (e as Error).message }));
+  return NextResponse.json({ ranAt: new Date().toISOString(), leagues: leagueIds.length, snapshots, scoring, projections });
 }

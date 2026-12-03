@@ -7,7 +7,8 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./analogs": "./src/projections/analogData.ts"
+    "./analogs": "./src/projections/analogData.ts",
+    "./our-projections": "./src/projections/ourData.ts"
   },
   "scripts": {
     "test": "vitest run",

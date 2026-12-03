@@ -794,3 +794,19 @@ end $guard$;
 
 -- League rules (Dec 2026): see supabase/league-rules.sql.
 alter table public.league_settings add column if not exists rules jsonb;
+
+-- Projection snapshots (Dec 2026): see supabase/projection-snapshots.sql.
+create table if not exists public.projection_snapshots (
+  id bigint generated always as identity primary key,
+  taken_on date not null,
+  season int not null,
+  kind text not null,
+  week int not null default 0,
+  sleeper_id text not null,
+  source text not null,
+  value jsonb not null,
+  created_at timestamptz not null default now(),
+  unique (taken_on, season, kind, week, sleeper_id, source)
+);
+create index if not exists projection_snapshots_lookup on public.projection_snapshots (season, kind, week, taken_on);
+alter table public.projection_snapshots enable row level security;
