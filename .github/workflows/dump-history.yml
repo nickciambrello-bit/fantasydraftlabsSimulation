@@ -10,6 +10,9 @@ on:
       - "apps/web/scripts/dump-jando-history.ts"
       - ".github/workflows/dump-history.yml"
 
+permissions:
+  contents: write
+
 jobs:
   dump:
     runs-on: ubuntu-latest
@@ -23,6 +26,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @fantasy-labs/web dump:history
+      # Artifacts can't be downloaded from the research sandbox, so the gzipped dump is committed to this branch.
+      - name: Commit dump to this branch
+        run: |
+          mkdir -p research && gzip -c apps/web/backtest-out/jando-history.json > research/jando-history.json.gz
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add research/jando-history.json.gz && git commit -m "Research data: JandO history dump" && git push
       - uses: actions/upload-artifact@v4
         with:
           name: jando-history
