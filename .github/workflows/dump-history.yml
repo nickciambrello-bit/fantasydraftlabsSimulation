@@ -1,0 +1,29 @@
+# Research only: dumps JandO's past drafts, projections, ADP and actual points
+# (needs Sleeper, which GitHub can reach). Attached as artifact "jando-history".
+name: JandO history dump
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "apps/web/scripts/dump-jando-history.ts"
+      - ".github/workflows/dump-history.yml"
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @fantasy-labs/web dump:history
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jando-history
+          path: apps/web/backtest-out/
