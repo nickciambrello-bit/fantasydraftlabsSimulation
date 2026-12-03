@@ -7,3 +7,4 @@ dist
 next-env.d.ts
 .DS_Store
 factcheck-out/
+backtest-out/

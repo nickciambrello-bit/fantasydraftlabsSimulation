@@ -12,7 +12,7 @@
 import { createRng, type Rng } from "../rng";
 import { bestProjectedLineup, type WeeklyPlayer } from "../season/matchup";
 import { SLOT_ELIGIBILITY } from "../season/simulateSeason";
-import { pickForManager, type ManagerProfile, type RankingRow } from "./mockDraftEngine";
+import { pickForManager, pickWeights, PICK_MODEL, type ManagerProfile, type RankingRow } from "./mockDraftEngine";
 
 export type RoomPlayer = RankingRow & {
   id: string;
@@ -123,6 +123,22 @@ export function opponentPick(
   const counts: Record<string, number> = {};
   for (const p of roster) counts[p.position ?? "?"] = (counts[p.position ?? "?"] ?? 0) + 1;
   return pickForManager(considered(available, roster, round, rounds), profile, round, counts, rng) as RoomPlayer;
+}
+
+/** The chance of each player being an opponent's pick (same model as opponentPick), for backtests. */
+export function opponentPickProbabilities(
+  available: readonly RoomPlayer[],
+  roster: readonly RoomPlayer[],
+  profile: ManagerProfile | null,
+  round: number,
+  rounds: number,
+  model = PICK_MODEL
+): Map<string, number> {
+  const counts: Record<string, number> = {};
+  for (const p of roster) counts[p.position ?? "?"] = (counts[p.position ?? "?"] ?? 0) + 1;
+  const { pool, weights } = pickWeights(considered(available, roster, round, rounds), profile, round, counts, model);
+  const total = weights.reduce((a, b) => a + b, 0) || 1;
+  return new Map(pool.map((p, i) => [(p as RoomPlayer).id, weights[i] / total]));
 }
 
 /** Points per game this player adds to a roster right now. */
