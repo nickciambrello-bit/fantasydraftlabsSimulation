@@ -34,6 +34,8 @@ export type ManagerProfile = {
  * - poolSize: how many players at the top of the board a manager considers.
  */
 export const PICK_MODEL = { rankDecay: 8, prefPower: 1, prefSmoothing: 1, relativeToLeague: false, poolSize: 40 };
+/** How far the default board (Sleeper projections) is bent toward the league's positional draft curve: 0 = value order, 1 = curve. */
+export const LEAGUE_CURVE_BLEND = 0;
 const POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"];
 
 export const SOFT_POSITION_CAPS: Record<string, number> = {

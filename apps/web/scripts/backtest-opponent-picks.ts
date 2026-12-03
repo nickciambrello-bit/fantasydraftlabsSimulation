@@ -219,8 +219,8 @@ async function main() {
   const before: Config = { rankDecay: 8, prefPower: 1, prefSmoothing: 1, relativeToLeague: false, poolSize: 40, blend: 0 };
   const configs: Config[] = [];
   for (const blend of [0, 0.5, 0.75, 1])
-    for (const rankDecay of [4, 6, 8, 11, 15, 20, 30])
-      for (const poolSize of [40, 80])
+    for (const rankDecay of [8, 15, 30, 45, 70])
+      for (const poolSize of [40, 80, 120, 160])
         for (const prefPower of [0, 0.5, 1])
           for (const prefSmoothing of [1, 3])
             for (const relativeToLeague of [false, true]) {
