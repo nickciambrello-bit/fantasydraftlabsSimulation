@@ -82,9 +82,9 @@ describe("availability at your next pick", () => {
     const res = availabilityAtNextPick({ available: players, rosters: {}, picks, userTeam: "t5", profiles: {}, rounds: 15, rollouts: 100, seed: 1 });
     expect(res.pick?.overall).toBe(6);
     expect(res.picksBefore).toBe(5);
-    expect(res.chance.get(players[0].id)!).toBeLessThan(0.6);
-    expect(res.chance.get(players[0].id)!).toBeLessThan(res.chance.get(players[30].id)!);
-    expect(res.chance.get(players[150].id)).toBe(1);
+    // The No. 1 player is likelier to be gone than the 60th, and nobody past the considered pool goes.
+    expect(res.chance.get(players[0].id)!).toBeLessThan(res.chance.get(players[60].id)!);
+    expect(res.chance.get(players[players.length - 1].id)).toBe(1);
     // Five picks ahead: on average five players disappear.
     const expectedGone = players.reduce((s, p) => s + (1 - res.chance.get(p.id)!), 0);
     expect(expectedGone).toBeCloseTo(5, 5);
