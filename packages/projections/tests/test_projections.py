@@ -44,7 +44,7 @@ def synthetic(n_seasons=4, per=240, seed=0):
             pos = ["QB", "RB", "WR", "TE"][i % 4]
             r = {f: rng.random() * 10 for f in FEATS}
             r.update(season=s, position=pos, team=f"T{i % 8}", gsis_id=f"p{i}", sleeper_id=str(i), full_name=f"P{i}",
-                     age=25.0, depth_rank=1 + i % 3)
+                     age=25.0, depth_rank=1 + i % 3, use=float(i % 5))
             base = r["targets_pg1"] if pos in ("WR", "TE") else r["carries_pg1"]
             r["y_games"] = float(rng.integers(0, 18))
             for c in OPP:
@@ -66,6 +66,8 @@ class Model(unittest.TestCase):
         self.assertTrue((p["games"] >= 0).all() and (p["games"] <= 17).all())
         self.assertTrue((p["targets"] >= 0).all())
         self.assertTrue(np.isfinite(score(p, 0.5)).all())
+        p2 = SeasonModel(games_shrink=0.5).fit(d[d.season < 2021]).predict(d[d.season == 2021])
+        self.assertTrue((p2["games"] <= 17).all())
 
     def test_shrinkage_pulls_small_samples_to_the_mean(self):
         d = synthetic()

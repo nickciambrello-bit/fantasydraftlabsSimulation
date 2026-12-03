@@ -90,8 +90,9 @@ class SeasonModel:
                 continue
             X = rows.loc[sel, FEATS]
             g = np.clip(self.games[pos].predict(X), 0, 1)
-            g = (1 - self.games_shrink) * g + self.games_shrink * self.means[(pos, "games")] * (rows.loc[sel, "use"].values > 0) \
-                + self.games_shrink * g * (rows.loc[sel, "use"].values <= 0)
+            if self.games_shrink > 0:
+                g = (1 - self.games_shrink) * g + self.games_shrink * self.means[(pos, "games")] * (rows.loc[sel, "use"].values > 0) \
+                    + self.games_shrink * g * (rows.loc[sel, "use"].values <= 0)
             out.loc[sel, "games"] = g * n_games
             for c in OPP:
                 out.loc[sel, c + "_pg"] = np.clip(self.opp[(pos, c)].predict(X), 0, None)
