@@ -40,7 +40,7 @@ def adp_keys(rec, sf):
 class Context:
     """One season under one scoring system: points, ADP order and every dossier value."""
 
-    def __init__(self, season, players, rec, pass_td, sf, yrs_offset=0, prev=None):
+    def __init__(self, season, players, rec, pass_td, sf, yrs_offset=0, prev=None, own=None):
         self.season, self.rec, self.pass_td, self.sf = season, rec, pass_td, sf
         ids = [pid for pid, p in players.items() if p["pos"] in POSITIONS]
         self.ids = ids
@@ -88,6 +88,14 @@ class Context:
                     g = [w[0] + rec * w[1] + (pass_td - 4) * w[2] for w in q["wk"][:17] if w[0] or w[1]]
                     if len(g) >= 4:
                         self.prev_pg[i] = sum(g) / len(g)
+        # Our own projections (packages/projections), made only from earlier seasons: {sleeper_id: [std, rec, pass_td]}
+        # for a full season. Scaled to weeks 1-14 like everything else here.
+        self.own = np.full(n, np.nan)
+        if own:
+            for i, pid in enumerate(ids):
+                t = own.get(pid)
+                if t:
+                    self.own[i] = WEEKS / 17 * (t[0] + rec * t[1] + (pass_td - 4) * t[2])
         self.values = {}
 
     # --- dossier value columns ---
@@ -103,6 +111,26 @@ class Context:
         self.values["proj"] = np.where((self.proj > 0) & (self.proj >= 0.5 * m) | ~self.has_adp | (self.adp > 250), self.proj, m)
         self.values["blend"] = 0.5 * self.values["proj"] + 0.5 * m
         self.values["oracle"] = self.actual.copy()
+        if not np.all(np.isnan(self.own)):
+            own = np.where(np.isnan(self.own), m, self.own)
+            self.values["own"] = own
+            for w in (0.25, 0.5, 0.75):
+                self.values[f"ownblend{int(w * 100)}"] = w * own + (1 - w) * m
+            # Rank blend: reorder players WITHIN a position by a mix of ADP rank and our rank, then price them with the
+            # market's positional curve. Keeps the market's calibrated prices across positions; uses ours only to reorder.
+            for w in (0.25, 0.5):
+                v = np.zeros(len(self.ids))
+                for pos in POSITIONS:
+                    sel = [i for i in range(len(self.ids)) if self.pos[i] == pos and self.has_adp[i]]
+                    if not sel:
+                        continue
+                    ra = np.argsort(np.argsort([self.adp[i] for i in sel]))
+                    ro = np.argsort(np.argsort([-own[i] for i in sel]))
+                    order = np.argsort((1 - w) * ra + w * ro, kind="stable")
+                    c = curve.get(pos, [])
+                    for k, j in enumerate(order):
+                        v[sel[j]] = c[k] if k < len(c) else (c[-1] if c else 0)
+                self.values[f"ownrank{int(w * 100)}"] = v
         for base in ("market", "proj", "blend"):
             v = self.values[base]
             mult = np.ones(len(v))

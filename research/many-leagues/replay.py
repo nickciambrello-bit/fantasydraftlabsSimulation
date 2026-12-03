@@ -6,7 +6,9 @@ their player, they take the best-ADP player left at the same position).
 Every bot is compared with the plain-ADP bot in the same seat of the same
 draft (a paired test), and with the real manager in that seat.
 
-  python research/many-leagues/replay.py DATA_DIR OUT.json [--max-per-season N]
+  python research/many-leagues/replay.py DATA_DIR OUT.json [--max-per-season N] [--own OWN.json]
+
+--own adds our own projections (packages/projections/scripts/backtest_season.py writes the file).
 """
 import json, math, random, sys
 from collections import defaultdict
@@ -22,7 +24,10 @@ STRATS = [
     "market:vorp", "market:need", "market:vona", "market_age:vona", "market_prev:vona", "market_prev_age:vona",
     "blend_age:vona", "proj_age:vona", "proj:need",
     "oracle:need",
+    "own:need", "ownblend25:need", "ownblend50:need", "ownblend75:need",
 ]
+if __import__("os").environ.get("STRATS"):  # e.g. STRATS=adp,market:need,own:need
+    STRATS = __import__("os").environ["STRATS"].split(",")
 SEATS_PER_LEAGUE = 2
 G = {}
 
@@ -91,6 +96,8 @@ def work(args):
         for s in STRATS:
             if s.startswith("market_prev") and np.all(np.isnan(ctx.prev_pg)):
                 continue
+            if s != "adp" and s.split(":")[0] not in ctx.values:
+                continue
             bot = G["bots"].setdefault((ctx_key(d), s, d["teams"], tuple(slots)), Bot(ctx, s, slots, d["teams"], sd=sd))
             ro = replay(d, ctx, slots, r, bot)
             sc = season_score(ctx, ro[r], slots)
@@ -114,8 +121,10 @@ def scatter(drafts, ctxs):
     return {b: (float(np.mean(v)), float(np.std(v)), len(v)) for b, v in sorted(res.items())}
 
 
-def build_contexts(data_dir, seasons):
+def build_contexts(data_dir, seasons, own=None):
+    """own: optional {season: {sleeper_id: [std, rec, pass_td]}} from packages/projections (our projections)."""
     raw = {s: load(data_dir, s) for s in seasons}
+    own = own or {}
     ctxs = {}
     for s in seasons:
         drafts, players = raw[s]
@@ -128,7 +137,7 @@ def build_contexts(data_dir, seasons):
                     offs.append(int(y) - int(players[pid]["yrs"]))
         off = int(np.median(offs)) if offs else 0
         for key in sorted(set(ctx_key(d) for d in drafts)):
-            ctxs[key] = Context(s, players, key[1], key[2], key[3], yrs_offset=off, prev=prev)
+            ctxs[key] = Context(s, players, key[1], key[2], key[3], yrs_offset=off, prev=prev, own=own.get(str(s)))
     # market curves: leave-one-season-out, per scoring
     for key, c in ctxs.items():
         others = [o for k2, o in ctxs.items() if k2[0] != key[0] and k2[1:] == key[1:]]
@@ -142,7 +151,8 @@ def main():
     data_dir, out_path = sys.argv[1], sys.argv[2]
     maxn = int(sys.argv[sys.argv.index("--max-per-season") + 1]) if "--max-per-season" in sys.argv else 10**9
     seasons = [int(x) for x in (sys.argv[sys.argv.index("--seasons") + 1].split(",") if "--seasons" in sys.argv else range(2019, 2026))]
-    raw, ctxs = build_contexts(data_dir, seasons)
+    own = json.load(open(sys.argv[sys.argv.index("--own") + 1])) if "--own" in sys.argv else None
+    raw, ctxs = build_contexts(data_dir, seasons, own)
     alld = [d for s in seasons for d in raw[s][0][:maxn]]
     sc = scatter(alld, ctxs)
     # sd = a + b*adp fitted on the band sds

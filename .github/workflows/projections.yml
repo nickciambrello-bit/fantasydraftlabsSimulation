@@ -1,0 +1,57 @@
+# Rebuilds our own projections (packages/projections) from the latest public
+# NFL data and commits packages/engine/data/our-projections.json when the
+# numbers change. The file holds only our derived numbers (no raw third-party
+# data), so it is fine in this public repo; it credits nflverse.
+#
+# Schedule: every day at 11:00 UTC from June through January (preseason
+# numbers move with rosters and depth charts; in season the next week's
+# projection moves with stats, injury reports and Vegas lines). Also runnable
+# by hand: Actions tab -> Projections -> Run workflow.
+name: Projections
+
+on:
+  schedule:
+    - cron: "0 11 * 6-12,1 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: projections
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: packages/projections/requirements.txt
+      - run: pip install -r packages/projections/requirements.txt
+      - name: Build projections
+        run: python packages/projections/scripts/build.py /tmp/our-projections.json
+      - name: Commit if the numbers changed
+        run: |
+          python - <<'PY'
+          import json, shutil
+          new = json.load(open("/tmp/our-projections.json"))
+          path = "packages/engine/data/our-projections.json"
+          try:
+              old = json.load(open(path))
+          except Exception:
+              old = {}
+          same = all(old.get(k) == new.get(k) for k in ("season", "players", "week", "model"))
+          if not same:
+              shutil.copy("/tmp/our-projections.json", path)
+          print("unchanged" if same else "updated")
+          PY
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add packages/engine/data/our-projections.json
+          git commit -m "Projections: rebuild ($(date -u +%Y-%m-%d))"
+          git pull --rebase && git push

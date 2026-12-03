@@ -1,0 +1,128 @@
+"""nflverse: weekly stats, weekly rosters, depth charts and schedules (free).
+
+This is the StatsSource, RosterSource and ScheduleSource. To swap in a licensed
+feed (Sportradar, Stats Perform, FTN, SportsDataIO...), write a module with the
+same four functions returning the same columns; nothing in the model changes.
+
+Files are downloaded once into a cache folder (FDL_CACHE, default ~/.cache/fdl-proj).
+"""
+from __future__ import annotations
+
+import os
+import urllib.request
+
+import pandas as pd
+
+from .base import SourceInfo, register
+
+INFO = register(SourceInfo(
+    key="nflverse",
+    name="nflverse (nflverse-data releases, nfldata schedules)",
+    url="https://github.com/nflverse/nflverse-data",
+    provides=("weekly player stats", "weekly rosters + player ids (incl. Sleeper ids)", "depth charts", "injury reports",
+              "schedules, Vegas lines, head coaches"),
+    terms=("Open data and MIT-licensed code, free to use; credit nflverse. nflverse notes that the NFL data it serves "
+           "'belong to their respective owners, and are governed by their terms of use', so reselling raw data is a grey area."),
+    terms_url="https://github.com/nflverse/nflverse-data",
+    attribution="Data: nflverse (nflverse.com)",
+    personal_use="yes",
+    public_free_tool="yes",
+    commercial="unclear",
+    show_raw_publicly=False,
+    swap_with=("Sportradar", "SportsDataIO", "Stats Perform", "FTN Data"),
+))
+
+BASE = "https://github.com/nflverse/nflverse-data/releases/download"
+SCHEDULES = "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv"
+CACHE = os.environ.get("FDL_CACHE", os.path.expanduser("~/.cache/fdl-proj"))
+
+STAT_COLS = [
+    "player_id", "player_display_name", "position", "season", "week", "season_type", "team", "opponent_team",
+    "completions", "attempts", "passing_yards", "passing_tds", "passing_interceptions", "sack_fumbles_lost",
+    "passing_2pt_conversions", "carries", "rushing_yards", "rushing_tds", "rushing_fumbles_lost",
+    "rushing_2pt_conversions", "receptions", "targets", "receiving_yards", "receiving_tds",
+    "receiving_fumbles_lost", "receiving_2pt_conversions", "special_teams_tds",
+]
+
+
+def _fetch(url: str, name: str, refresh: bool = False) -> str:
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, name)
+    if refresh or not os.path.exists(path):
+        req = urllib.request.Request(url, headers={"User-Agent": "fdl-projections"})
+        with urllib.request.urlopen(req, timeout=120) as r, open(path + ".tmp", "wb") as f:
+            f.write(r.read())
+        os.replace(path + ".tmp", path)
+    return path
+
+
+def weekly_stats(season: int, refresh: bool = False) -> pd.DataFrame:
+    """One row per player-week (regular season), offensive stat columns only."""
+    p = _fetch(f"{BASE}/stats_player/stats_player_week_{season}.csv", f"stats_week_{season}.csv", refresh)
+    d = pd.read_csv(p, low_memory=False, usecols=lambda c: c in STAT_COLS)
+    d = d[d["season_type"] == "REG"].rename(columns={"player_id": "gsis_id", "player_display_name": "name"})
+    return d.fillna({c: 0 for c in STAT_COLS if c not in ("player_id", "player_display_name", "position", "season_type", "team", "opponent_team")})
+
+
+def weekly_rosters(season: int, refresh: bool = False) -> pd.DataFrame:
+    p = _fetch(f"{BASE}/weekly_rosters/roster_weekly_{season}.csv", f"roster_week_{season}.csv", refresh)
+    cols = ["season", "team", "position", "status", "full_name", "birth_date", "gsis_id", "sleeper_id", "years_exp",
+            "week", "game_type", "rookie_year", "entry_year", "draft_number"]
+    d = pd.read_csv(p, low_memory=False, usecols=lambda c: c in cols)
+    return d[d["game_type"] == "REG"]
+
+
+def depth_chart(season: int, as_of: str | None = None, refresh: bool = False) -> pd.DataFrame:
+    """Offensive depth chart as (team, gsis_id, position, depth_rank), 1 = starter.
+
+    Up to 2024 nflverse publishes one chart per week (we take week 1). From 2025
+    it publishes dated snapshots, so we take the last one on or before `as_of`
+    (a YYYY-MM-DD draft date), which is what a drafter could really have seen.
+    """
+    p = _fetch(f"{BASE}/depth_charts/depth_charts_{season}.csv", f"depth_{season}.csv", refresh)
+    d = pd.read_csv(p, low_memory=False)
+    if "dt" in d.columns:
+        d = d[d["pos_abb"].isin(["QB", "RB", "WR", "TE"])]
+        if as_of:
+            d = d[d["dt"].str[:10] <= as_of]
+        if d.empty:
+            return pd.DataFrame(columns=["team", "gsis_id", "position", "depth_rank"])
+        d = d[d["dt"] == d["dt"].max()]
+        d = d.sort_values(["team", "pos_abb", "pos_rank"]).drop_duplicates(["team", "gsis_id"])
+        d = d.rename(columns={"pos_abb": "position"})
+    else:
+        d = d[(d["week"] == d["week"].min()) & (d["formation"] == "Offense") & d["position"].isin(["QB", "RB", "WR", "TE"])]
+        d = d.rename(columns={"club_code": "team"}).sort_values(["team", "position", "depth_team", "depth_position"])
+        d = d.drop_duplicates(["team", "gsis_id"])
+    d = d.copy()
+    d["depth_rank"] = d.groupby(["team", "position"]).cumcount() + 1
+    return d[["team", "gsis_id", "position", "depth_rank"]]
+
+
+def players(refresh: bool = False) -> pd.DataFrame:
+    p = _fetch(f"{BASE}/players/players.csv", "players.csv", refresh)
+    cols = ["gsis_id", "display_name", "birth_date", "position", "rookie_season", "draft_year", "draft_pick", "draft_round"]
+    return pd.read_csv(p, low_memory=False, usecols=lambda c: c in cols)
+
+
+def schedules(refresh: bool = False) -> pd.DataFrame:
+    p = _fetch(SCHEDULES, "games.csv", refresh)
+    d = pd.read_csv(p, low_memory=False)
+    return d[d["game_type"] == "REG"]
+
+
+def injuries(season: int, refresh: bool = False) -> pd.DataFrame:
+    """Official injury reports (game status + practice status), regular season."""
+    p = _fetch(f"{BASE}/injuries/injuries_{season}.csv", f"injuries_{season}.csv", refresh)
+    d = pd.read_csv(p, low_memory=False)
+    return d[d["game_type"] == "REG"]
+
+
+def season_roster(season: int, refresh: bool = False) -> pd.DataFrame:
+    """Latest roster for a season (updated daily by nflverse, available before week 1). Same columns as weekly_rosters."""
+    p = _fetch(f"{BASE}/rosters/roster_{season}.csv", f"roster_{season}.csv", refresh)
+    cols = ["season", "team", "position", "status", "full_name", "birth_date", "gsis_id", "sleeper_id", "years_exp",
+            "week", "game_type", "rookie_year", "entry_year", "draft_number"]
+    d = pd.read_csv(p, low_memory=False, usecols=lambda c: c in cols)
+    d["week"] = 0  # one row per player: treat as the preseason roster
+    return d
