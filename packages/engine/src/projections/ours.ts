@@ -33,7 +33,21 @@ export type OurPlayerProjection = {
   gsis_id: string;
   season: OurSeasonProjection;
   week?: OurWeekProjection;
+  /** Things ADP misprices (docs/backtests/what-beats-adp.md). */
+  flags?: { rookie: boolean; missed_last_season: boolean };
 };
+
+/** ADP price corrections, measured on 2020-2025 (each season's factor fitted on the other seasons: 0.81-0.86 and 0.90-0.99). */
+export const MARKET_PRICE_FIXES = { missedLastSeason: 0.82, lateRookie: 0.95, lateRookieAfterPick: 84 };
+
+/** Multiplier for a player's market-based value: injury-returners and late-round rookies are overpriced by ADP. */
+export function marketPriceFix(flags: OurPlayerProjection["flags"] | undefined, overallRank: number): number {
+  if (!flags) return 1;
+  let m = 1;
+  if (flags.missed_last_season) m *= MARKET_PRICE_FIXES.missedLastSeason;
+  if (flags.rookie && overallRank > MARKET_PRICE_FIXES.lateRookieAfterPick) m *= MARKET_PRICE_FIXES.lateRookie;
+  return m;
+}
 
 export type OurProjectionFile = {
   generated_at: string;

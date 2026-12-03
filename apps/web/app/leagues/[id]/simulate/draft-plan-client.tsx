@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PLAN_STRATEGIES, runStrategy, summarizeDraftPlan, type DraftPlanResult, type PlanSetup } from "@fantasy-labs/engine";
+import { PLAN_STRATEGIES, runStrategy, strategyTrackRecord, summarizeDraftPlan, type DraftPlanResult, type PlanSetup } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/client";
 import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
 
@@ -273,6 +273,7 @@ export default function DraftPlanClient({ leagueId, rankingSources }: { leagueId
                     <th className="text-right">Avg rank</th>
                     <th className="text-right">Top-3 roster</th>
                     <th className="hidden text-right sm:table-cell">Worst 10%</th>
+                    <th className="text-right" title="Points per season vs best fit in real past seasons (2018-2025), from a similar draft slot">Past seasons</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -286,6 +287,7 @@ export default function DraftPlanClient({ leagueId, rankingSources }: { leagueId
                       <td className="text-right">{fmt(s.finish)}</td>
                       <td className="text-right">{pct(s.top3)}</td>
                       <td className="hidden text-right sm:table-cell">{fmt(s.downside)}</td>
+                      <td className="text-right">{pastSeasons(s.id, realSlot ?? (plan.slot || null), setup?.teams.length ?? 10)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -295,11 +297,24 @@ export default function DraftPlanClient({ leagueId, rankingSources }: { leagueId
               Each strategy fixes the position of your first picks, then takes the best fit for your roster. Every strategy sees the same draft
               orders and opponent picks, so the gaps come from the strategy itself. &quot;There&quot; is how often that player was still on the board at that
               pick. Roster pts/wk is your best lineup plus a little credit for bench depth, from Sleeper&apos;s projections in your scoring.
+              Past seasons is a reality check from real 2018-2025 seasons: points per season vs best fit from a similar slot, and how many of 7
+              seasons it came out ahead. RB-first starts did best from early picks; WR-first and an early QB lagged. One season is mostly luck.
             </p>
           </section>
         </>
       )}
     </div>
+  );
+}
+
+function pastSeasons(id: string, slot: number | null, teams: number) {
+  const t = strategyTrackRecord(id, slot, teams);
+  if (!t || id === "best-fit") return <span className="text-white/30">-</span>;
+  return (
+    <span className={t.pts >= 5 ? "text-emerald-300" : t.pts < 0 ? "text-rose-300" : "text-white/70"}>
+      {t.pts >= 0 ? "+" : ""}
+      {Math.round(t.pts)} <span className="text-xs text-white/40">({t.seasonsAhead}/{t.seasons})</span>
+    </span>
   );
 }
 

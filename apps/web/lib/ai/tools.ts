@@ -21,6 +21,7 @@ import {
   simulateRestOfSeason,
   SLOT_ELIGIBILITY,
   startSitAdvice,
+  strategyTrackRecord,
   summarizeDraftPlan,
   type FaabClaim,
   type LeagueTeam,
@@ -962,7 +963,14 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         otherUploadedRankings: ranking?.all.filter((x) => x !== ranking.name) ?? [],
         keepersAssumed: setup.keepers.map((k) => ({ team: teamName(k.teamId), player: k.player.name, round: k.round, source: k.source })),
         managerHistorySeasons: setup.historySeasons,
-        strategies: plan.strategies.map((s) => ({ strategy: s.label, avgPointsPerWeek: r1(s.mean), worst10pct: r1(s.downside), avgFinishRank: r1(s.finish), top3Pct: Math.round(s.top3 * 100) })),
+        strategies: plan.strategies.map((s) => {
+          const past = s.id === "best-fit" ? null : strategyTrackRecord(s.id, slot, n);
+          return {
+            strategy: s.label, avgPointsPerWeek: r1(s.mean), worst10pct: r1(s.downside), avgFinishRank: r1(s.finish), top3Pct: Math.round(s.top3 * 100),
+            pastSeasonsVsBestFit: past ? `${past.pts >= 0 ? "+" : ""}${Math.round(past.pts)} pts/season, ahead in ${past.seasonsAhead} of ${past.seasons} seasons` : null,
+          };
+        }),
+        pastSeasonsNote: "Reality check from real 2018-2025 seasons (10-team half-PPR, similar draft slot, no waivers): RB-first starts beat best fit most often from early picks; WR-first and an early QB lagged. One season is mostly luck, so it doesn't change the ranking.",
         bestStrategy: plan.best.label,
         picks: plan.rows.map((row) => ({
           pick: `${row.round}.${String(row.overall - (row.round - 1) * n).padStart(2, "0")}`,
