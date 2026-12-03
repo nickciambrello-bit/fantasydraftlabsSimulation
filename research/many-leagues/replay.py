@@ -121,10 +121,11 @@ def scatter(drafts, ctxs):
     return {b: (float(np.mean(v)), float(np.std(v)), len(v)) for b, v in sorted(res.items())}
 
 
-def build_contexts(data_dir, seasons, own=None):
+def build_contexts(data_dir, seasons, own=None, attrs=None):
     """own: optional {season: {sleeper_id: [std, rec, pass_td]}} from packages/projections (our projections)."""
     raw = {s: load(data_dir, s) for s in seasons}
     own = own or {}
+    attrs = attrs or {}
     ctxs = {}
     for s in seasons:
         drafts, players = raw[s]
@@ -137,7 +138,7 @@ def build_contexts(data_dir, seasons, own=None):
                     offs.append(int(y) - int(players[pid]["yrs"]))
         off = int(np.median(offs)) if offs else 0
         for key in sorted(set(ctx_key(d) for d in drafts)):
-            ctxs[key] = Context(s, players, key[1], key[2], key[3], yrs_offset=off, prev=prev, own=own.get(str(s)))
+            ctxs[key] = Context(s, players, key[1], key[2], key[3], yrs_offset=off, prev=prev, own=own.get(str(s)), attrs=attrs.get(str(s)))
     # market curves: leave-one-season-out, per scoring
     for key, c in ctxs.items():
         others = [o for k2, o in ctxs.items() if k2[0] != key[0] and k2[1:] == key[1:]]
@@ -152,7 +153,8 @@ def main():
     maxn = int(sys.argv[sys.argv.index("--max-per-season") + 1]) if "--max-per-season" in sys.argv else 10**9
     seasons = [int(x) for x in (sys.argv[sys.argv.index("--seasons") + 1].split(",") if "--seasons" in sys.argv else range(2019, 2026))]
     own = json.load(open(sys.argv[sys.argv.index("--own") + 1])) if "--own" in sys.argv else None
-    raw, ctxs = build_contexts(data_dir, seasons, own)
+    attrs = json.load(open(sys.argv[sys.argv.index("--attrs") + 1])) if "--attrs" in sys.argv else None
+    raw, ctxs = build_contexts(data_dir, seasons, own, attrs)
     alld = [d for s in seasons for d in raw[s][0][:maxn]]
     sc = scatter(alld, ctxs)
     # sd = a + b*adp fitted on the band sds

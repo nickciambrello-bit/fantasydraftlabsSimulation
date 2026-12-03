@@ -1,0 +1,5730 @@
+{
+"2018": {
+"Todd Gurley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"David Johnson|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Ezekiel Elliott|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Antonio Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Alvin Kamara|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Saquon Barkley|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Melvin Gordon III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Leonard Fournette|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DeAndre Hopkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kareem Hunt|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Odell Beckham Jr.|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Christian McCaffrey|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Julio Jones|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Dalvin Cook|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Michael Thomas|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Keenan Allen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Howard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Davante Adams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Devonta Freeman|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Rob Gronkowski|TE": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Green|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Mixon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Evans|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Stefon Diggs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tyreek Hill|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jerick McKinnon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"T.Y. Hilton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"LeSean McCoy|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Alex Collins|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Royce Freeman|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Travis Kelce|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Doug Baldwin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Adam Thielen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Rodgers|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Amari Cooper|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kenyan Drake|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Derrick Henry|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Larry Fitzgerald|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Lamar Miller|RB": {
+"missed": 0,
+"rookie": 0
+},
+"JuJu Smith-Schuster|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Zach Ertz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jarvis Landry|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jay Ajayi|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Gordon|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Chris Hogan|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Mark Ingram II|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Demaryius Thomas|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Marshawn Lynch|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Golden Tate|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Deshaun Watson|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Brandin Cooks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Allen Robinson II|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Jimmy Graham|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Marquise Goodwin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kerryon Johnson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Tom Brady|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Dion Lewis|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Carlos Hyde|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Marvin Jones Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rex Burkhead|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Greg Olsen|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Russell Wilson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Corey Davis|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jamaal Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Emmanuel Sanders|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Julian Edelman|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Chris Carson|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Cam Newton|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tevin Coleman|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Trey Burton|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Alshon Jeffery|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Drew Brees|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Crabtree|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Evan Engram|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Rashaad Penny|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Will Fuller|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Peyton Barber|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Sony Michel|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Kyle Rudolph|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Delanie Walker|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Sammy Watkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Carson Wentz|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Isaiah Crowell|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jamison Crowder|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Cooper Kupp|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Thompson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Andrew Luck|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Tarik Cohen|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kirk Cousins|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Marlon Mack|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Devin Funchess|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Jones Sr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Reed|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Randall Cobb|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Adrian Peterson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ronald Jones|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Duke Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jordy Nelson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Williams|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Nelson Agholor|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Robert Woods|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jimmy Garoppolo|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Matthew Stafford|QB": {
+"missed": 0,
+"rookie": 0
+},
+"David Njoku|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Pierre Garcon|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Kenny Stills|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Philip Rivers|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Kelvin Benjamin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"James White|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Nick Chubb|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Sterling Shepard|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Matt Ryan|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Ben Roethlisberger|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Corey Clement|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ty Montgomery II|RB": {
+"missed": 1,
+"rookie": 0
+},
+"CJ Anderson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jack Doyle|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Patrick Mahomes|QB": {
+"missed": 1,
+"rookie": 0
+},
+"DJ Moore|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Latavius Murray|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Calvin Ridley|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Allen Hurns|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Keelan Cole Sr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kenny Golladay|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Alfred Morris|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jared Goff|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Bilal Powell|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Lockett|WR": {
+"missed": 0,
+"rookie": 0
+},
+"John Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Cameron Meredith|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Michael Gallup|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Anthony Miller|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Alex Smith|QB": {
+"missed": 0,
+"rookie": 0
+},
+"LeGarrette Blount|RB": {
+"missed": 0,
+"rookie": 0
+},
+"George Kittle|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Marcus Mariota|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Matt Breida|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DeVante Parker|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Wilkins|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Geronimo Allison|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Godwin Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Giovani Bernard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Derek Carr|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Eifert|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Jeremy Hill|RB": {
+"missed": 1,
+"rookie": 0
+},
+"D'Onta Foreman|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Dede Westbrook|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Jonathan Williams|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Eric Ebron|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Rob Kelley|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Dak Prescott|QB": {
+"missed": 0,
+"rookie": 0
+},
+"O.J. Howard|TE": {
+"missed": 0,
+"rookie": 0
+},
+"John Ross|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Devontae Booker|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Gesicki|TE": {
+"missed": 0,
+"rookie": 1
+},
+"James Conner|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jameis Winston|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Ricky Seals-Jones|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Austin Hooper|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Doug Martin|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Austin Ekeler|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Theo Riddick|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Austin Seferian-Jenkins|TE": {
+"missed": 0,
+"rookie": 0
+},
+"John Kelly|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Tyrell Williams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Benjamin Watson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Frank Gore|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Spencer Ware|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Danny Amendola|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Courtland Sutton|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Josh Doctson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nyheim Hines|RB": {
+"missed": 0,
+"rookie": 1
+},
+"TJ Yeldon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyrod Taylor|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Donte Moncrief|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Taywan Taylor|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Christian Kirk|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Case Keenum|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Mitchell Trubisky|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Rishard Matthews|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Eli Manning|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Mohamed Sanu|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Andy Dalton|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Quincy Enunwa|WR": {
+"missed": 1,
+"rookie": 0
+}
+},
+"2019": {
+"Saquon Barkley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Alvin Kamara|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Christian McCaffrey|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ezekiel Elliott|RB": {
+"missed": 0,
+"rookie": 0
+},
+"David Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"James Conner|RB": {
+"missed": 0,
+"rookie": 0
+},
+"LeVeon Bell|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Nick Chubb|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Davante Adams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DeAndre Hopkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Julio Jones|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Thomas|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Dalvin Cook|RB": {
+"missed": 0,
+"rookie": 0
+},
+"JuJu Smith-Schuster|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Odell Beckham Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Todd Gurley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyreek Hill|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Kelce|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Mixon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Patrick Mahomes|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Leonard Fournette|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Mike Evans|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Antonio Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Adam Thielen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Carson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Keenan Allen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Damien Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Jones Sr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Devonta Freeman|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Kerryon Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"David Montgomery|RB": {
+"missed": 0,
+"rookie": 1
+},
+"George Kittle|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Jacobs|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Stefon Diggs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Amari Cooper|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Sony Michel|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Zach Ertz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Mark Ingram II|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Brandin Cooks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Julian Edelman|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Derrick Henry|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Robert Woods|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Godwin Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Lockett|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Marlon Mack|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Cooper Kupp|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Deshaun Watson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Kenny Golladay|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Gordon|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Phillip Lindsay|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Duke Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Miles Sanders|RB": {
+"missed": 0,
+"rookie": 1
+},
+"T.Y. Hilton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Boyd|WR": {
+"missed": 0,
+"rookie": 0
+},
+"O.J. Howard|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Rodgers|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tevin Coleman|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Calvin Ridley|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Evan Engram|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Austin Ekeler|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Williams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"James White|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Hunter Henry|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Dede Westbrook|WR": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Green|WR": {
+"missed": 1,
+"rookie": 0
+},
+"DJ Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Baker Mayfield|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Latavius Murray|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Derrius Guice|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Jarvis Landry|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Matt Ryan|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Alshon Jeffery|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jared Cook|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Carson Wentz|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Allen Robinson II|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tarik Cohen|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Vance McDonald|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Matt Breida|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Drew Brees|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Curtis Samuel|WR": {
+"missed": 0,
+"rookie": 0
+},
+"David Njoku|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tony Pollard|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Darwin Thompson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Jared Goff|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Devin Singletary|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Will Fuller|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Kenyan Drake|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Emmanuel Sanders|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Christian Kirk|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Russell Wilson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Sterling Shepard|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rashaad Penny|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Marvin Jones Jr.|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Cam Newton|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Lamar Jackson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Sammy Watkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Darrell Henderson Jr.|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Geronimo Allison|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Royce Freeman|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Marquez Valdes-Scantling|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Howard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Adrian Peterson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Delanie Walker|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Dante Pettis|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Jackson|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Kareem Hunt|RB": {
+"missed": 0,
+"rookie": 0
+},
+"LeSean McCoy|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jameis Winston|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Corey Davis|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kyler Murray|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Tom Brady|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Larry Fitzgerald|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Justice Hill|RB": {
+"missed": 0,
+"rookie": 1
+},
+"James Washington|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Gallup|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Donte Moncrief|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Ben Roethlisberger|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Philip Rivers|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Austin Hooper|TE": {
+"missed": 0,
+"rookie": 0
+},
+"DeSean Jackson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Eric Ebron|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jaylen Samuels|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Courtland Sutton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Anthony Miller|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Dak Prescott|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Kalen Ballage|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Golden Tate|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Alexander Mattison|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Jamison Crowder|WR": {
+"missed": 1,
+"rookie": 0
+},
+"John Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Mark Andrews|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Kirk Cousins|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Peyton Barber|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyrell Williams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DK Metcalf|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Josh Allen|QB": {
+"missed": 0,
+"rookie": 0
+},
+"T.J. Hockenson|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Mecole Hardman Jr.|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Dion Lewis|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mitchell Trubisky|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Damien Harris|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Keke Coutee|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Frank Gore|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Carlos Hyde|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Deebo Samuel Sr.|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Ito Smith|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Malcolm Brown|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Marquise Goodwin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Greg Olsen|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Ronald Jones|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Nyheim Hines|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Trey Burton|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jimmy Garoppolo|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Giovani Bernard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dare Ogunbowale|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Jordan Reed|TE": {
+"missed": 0,
+"rookie": 0
+},
+"CJ Anderson|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Tre'Quan Smith|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Ty Montgomery II|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jimmy Graham|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Sam Darnold|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Miles Boykin|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Cole Beasley|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Derek Carr|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Matthew Stafford|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Mohamed Sanu|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Demaryius Thomas|WR": {
+"missed": 0,
+"rookie": 0
+}
+},
+"2020": {
+"Christian McCaffrey|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Saquon Barkley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ezekiel Elliott|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Alvin Kamara|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Clyde Edwards-Helaire|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Dalvin Cook|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Derrick Henry|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Thomas|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Jacobs|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Davante Adams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Mixon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Nick Chubb|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kenyan Drake|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyreek Hill|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Miles Sanders|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Austin Ekeler|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Julio Jones|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Jones Sr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Patrick Mahomes|QB": {
+"missed": 0,
+"rookie": 0
+},
+"DeAndre Hopkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Kelce|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Lamar Jackson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Godwin Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"James Conner|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Carson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"George Kittle|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Kenny Golladay|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Evans|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Leonard Fournette|RB": {
+"missed": 0,
+"rookie": 0
+},
+"David Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Adam Thielen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Todd Gurley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"LeVeon Bell|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Allen Robinson II|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jonathan Taylor|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Odell Beckham Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Amari Cooper|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DJ Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Melvin Gordon III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Cooper Kupp|WR": {
+"missed": 0,
+"rookie": 0
+},
+"JuJu Smith-Schuster|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Mark Ingram II|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Calvin Ridley|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Devin Singletary|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mark Andrews|TE": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Robert Woods|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DK Metcalf|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Raheem Mostert|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DJ Chark|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Keenan Allen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Terry McLaurin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Lockett|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Zach Ertz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Cam Akers|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Dak Prescott|QB": {
+"missed": 0,
+"rookie": 0
+},
+"David Montgomery|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kareem Hunt|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Ronald Jones|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Courtland Sutton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"T.Y. Hilton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kyler Murray|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Russell Wilson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"D'Andre Swift|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Stefon Diggs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Darren Waller|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Deshaun Watson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"DeVante Parker|WR": {
+"missed": 0,
+"rookie": 0
+},
+"J.K. Dobbins|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Marlon Mack|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Gallup|WR": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Green|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Evan Engram|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Rob Gronkowski|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Will Fuller|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Howard|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Phillip Lindsay|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Boyd|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brandin Cooks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kerryon Johnson|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Matt Ryan|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Antonio Gibson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Julian Edelman|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Hayden Hurst|TE": {
+"missed": 0,
+"rookie": 0
+},
+"James White|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Deebo Samuel Sr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jarvis Landry|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Rodgers|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Zack Moss|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Drew Brees|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tevin Coleman|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Marvin Jones Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Alexander Mattison|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Allen|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Matt Breida|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Diontae Johnson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Hunter Henry|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Higbee|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Christian Kirk|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Mecole Hardman Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Emmanuel Sanders|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Latavius Murray|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tom Brady|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tarik Cohen|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Carson Wentz|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Sony Michel|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Damien Harris|RB": {
+"missed": 1,
+"rookie": 0
+},
+"CeeDee Lamb|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Darius Slayton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chase Edmonds|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jamison Crowder|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jerry Jeudy|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Matthew Stafford|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Adrian Peterson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Reagor|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Henry Ruggs III|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Darrell Henderson Jr.|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Noah Fant|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Boston Scott|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Sterling Shepard|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jared Cook|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tony Pollard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Daniel Jones|QB": {
+"missed": 0,
+"rookie": 0
+},
+"AJ Dillon|RB": {
+"missed": 0,
+"rookie": 1
+},
+"DeSean Jackson|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Cam Newton|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Ke'Shawn Vaughn|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Allen Lazard|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Preston Williams|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Ben Roethlisberger|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Austin Hooper|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Bryce Love|RB": {
+"missed": 1,
+"rookie": 0
+},
+"John Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Jackson|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Anthony Miller|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Jefferson|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Duke Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Gesicki|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Sammy Watkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Baker Mayfield|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Golden Tate|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Burrow|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Jerick McKinnon|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Jared Goff|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Nyheim Hines|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Thompson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Anthony McFarland Jr.|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Darrel Williams|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Parris Campbell|WR": {
+"missed": 1,
+"rookie": 0
+},
+"T.J. Hockenson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jonnu Smith|TE": {
+"missed": 0,
+"rookie": 0
+},
+"N'Keal Harry|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Brandon Aiyuk|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Chris Herndon|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Eric Ebron|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Rashaad Penny|RB": {
+"missed": 1,
+"rookie": 0
+},
+"LeSean McCoy|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Gardner Minshew II|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Williams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Benny Snell Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Joshua Kelley|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Ryan Tannehill|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Blake Jarwin|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Pittman Jr.|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Carlos Hyde|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kirk Cousins|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Curtis Samuel|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Larry Fitzgerald|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Philip Rivers|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Jack Doyle|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Drew Lock|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Alshon Jeffery|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Breshad Perriman|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chase Claypool|WR": {
+"missed": 0,
+"rookie": 1
+}
+},
+"2021": {
+"Christian McCaffrey|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Dalvin Cook|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Alvin Kamara|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Derrick Henry|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ezekiel Elliott|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Jones Sr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Davante Adams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nick Chubb|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Kelce|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Saquon Barkley|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Austin Ekeler|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyreek Hill|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jonathan Taylor|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Najee Harris|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Antonio Gibson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Stefon Diggs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Mixon|RB": {
+"missed": 1,
+"rookie": 0
+},
+"DeAndre Hopkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Clyde Edwards-Helaire|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Calvin Ridley|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DK Metcalf|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Patrick Mahomes|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Darren Waller|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Jefferson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Carson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"David Montgomery|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Jacobs|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Keenan Allen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"George Kittle|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Terry McLaurin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"James Robinson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"CeeDee Lamb|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Allen Robinson II|WR": {
+"missed": 0,
+"rookie": 0
+},
+"D'Andre Swift|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Allen|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Darrell Henderson Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Miles Sanders|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Evans|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Robert Woods|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kyler Murray|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Davis|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Myles Gaskin|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Amari Cooper|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kyle Pitts Sr.|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Julio Jones|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Chris Godwin Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Cooper Kupp|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kareem Hunt|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Lamar Jackson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Diontae Johnson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Raheem Mostert|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Tyler Lockett|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Adam Thielen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Mark Andrews|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Damien Harris|RB": {
+"missed": 0,
+"rookie": 0
+},
+"T.J. Hockenson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Brandon Aiyuk|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Javonte Williams|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Chase Edmonds|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dak Prescott|QB": {
+"missed": 1,
+"rookie": 0
+},
+"DJ Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Herbert|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Chase Claypool|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Thomas|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Tee Higgins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Rodgers|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Trey Sermon|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Gus Edwards|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Russell Wilson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Jerry Jeudy|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Logan Thomas|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Odell Beckham Jr.|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Melvin Gordon III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ronald Jones|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kenny Golladay|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Tom Brady|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Carter|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Zack Moss|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ja'Marr Chase|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Noah Fant|TE": {
+"missed": 0,
+"rookie": 0
+},
+"AJ Dillon|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Antonio Brown|WR": {
+"missed": 1,
+"rookie": 0
+},
+"DeVonta Smith|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Courtland Sutton|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Matthew Stafford|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Leonard Fournette|RB": {
+"missed": 0,
+"rookie": 0
+},
+"James Conner|RB": {
+"missed": 0,
+"rookie": 0
+},
+"JuJu Smith-Schuster|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Dallas Goedert|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Deebo Samuel Sr.|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Devin Singletary|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ryan Tannehill|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Robert Tonyan|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Laviska Shenault Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Boyd|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Hurts|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Jamaal Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Pittman Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"David Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kenyan Drake|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DJ Chark|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tony Pollard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Corey Davis|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Gesicki|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Brandin Cooks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Phillip Lindsay|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jaylen Waddle|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Tyler Higbee|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Alexander Mattison|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mecole Hardman Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Burrow|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Will Fuller|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Darnell Mooney|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Marquez Callaway|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Sony Michel|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Trey Lance|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Latavius Murray|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Rob Gronkowski|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Williams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nyheim Hines|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jarvis Landry|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Henry Ruggs III|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Matt Ryan|QB": {
+"missed": 0,
+"rookie": 0
+},
+"J.D. McKissic|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Giovani Bernard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Trevor Lawrence|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Rashaad Penny|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Tevin Coleman|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Jonnu Smith|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Curtis Samuel|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Marvin Jones Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Fields|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Elijah Moore|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Chuba Hubbard|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Rhamondre Stevenson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Jakobi Meyers|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Russell Gage Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Irv Smith Jr.|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Gallup|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Baker Mayfield|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Jameis Winston|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Mac Jones|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Darrel Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Deshaun Watson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Ty Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ben Roethlisberger|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Bryan Edwards|WR": {
+"missed": 1,
+"rookie": 0
+},
+"James White|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Gerald Everett|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Evan Engram|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Kirk Cousins|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Adam Trautman|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tyrell Williams|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Xavier Jones|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Nelson Agholor|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Cole Beasley|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Devontae Booker|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jared Cook|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Malcolm Brown|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Marlon Mack|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Tua Tagovailoa|QB": {
+"missed": 0,
+"rookie": 0
+},
+"DeVante Parker|WR": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Green|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Marquez Valdes-Scantling|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Hunter Henry|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Zach Ertz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Randall Cobb|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Reagor|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rondale Moore|WR": {
+"missed": 0,
+"rookie": 1
+},
+"T.Y. Hilton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Terrace Marshall Jr.|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Amon-Ra St. Brown|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Tony Jones|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Pat Freiermuth|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Darrynton Evans|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Jerick McKinnon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Salvon Ahmed|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Damien Williams|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Mark Ingram II|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Jackson|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Carson Wentz|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Ryan Fitzpatrick|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Zach Wilson|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Tarik Cohen|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Tre'Quan Smith|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Carlos Hyde|RB": {
+"missed": 0,
+"rookie": 0
+}
+},
+"2022": {
+"Jonathan Taylor|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Christian McCaffrey|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Derrick Henry|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Justin Jefferson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Dalvin Cook|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Cooper Kupp|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Najee Harris|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ja'Marr Chase|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Mixon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"D'Andre Swift|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Alvin Kamara|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Davante Adams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Stefon Diggs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nick Chubb|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Saquon Barkley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Jones Sr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Kelce|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Javonte Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"CeeDee Lamb|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Leonard Fournette|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Deebo Samuel Sr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Allen|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Mark Andrews|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tyreek Hill|WR": {
+"missed": 0,
+"rookie": 0
+},
+"James Conner|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Evans|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Ezekiel Elliott|RB": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Pittman Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Keenan Allen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Cam Akers|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Kyle Pitts Sr.|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tee Higgins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Herbert|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Etienne Jr.|RB": {
+"missed": 1,
+"rookie": 0
+},
+"J.K. Dobbins|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Mike Williams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Patrick Mahomes|QB": {
+"missed": 0,
+"rookie": 0
+},
+"David Montgomery|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jaylen Waddle|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DJ Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Elijah Mitchell|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Terry McLaurin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Breece Hall|RB": {
+"missed": 0,
+"rookie": 1
+},
+"George Kittle|TE": {
+"missed": 0,
+"rookie": 0
+},
+"AJ Dillon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DK Metcalf|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Thomas|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Courtland Sutton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Lamar Jackson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Diontae Johnson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Darren Waller|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Clyde Edwards-Helaire|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Damien Harris|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Godwin Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kyler Murray|QB": {
+"missed": 0,
+"rookie": 0
+},
+"DeAndre Hopkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brandin Cooks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Hurts|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Allen Robinson II|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rashaad Penny|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dalton Schultz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Miles Sanders|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jerry Jeudy|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Gabe Davis|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kareem Hunt|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Chase Edmonds|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Russell Wilson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tony Pollard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Adam Thielen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"T.J. Hockenson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Darnell Mooney|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Devin Singletary|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Amon-Ra St. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rhamondre Stevenson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dameon Pierce|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Dallas Goedert|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Dak Prescott|QB": {
+"missed": 0,
+"rookie": 0
+},
+"JuJu Smith-Schuster|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Tom Brady|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Melvin Gordon III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Rashod Bateman|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Matthew Stafford|QB": {
+"missed": 0,
+"rookie": 0
+},
+"DeVonta Smith|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Cordarrelle Patterson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Elijah Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Trey Lance|QB": {
+"missed": 1,
+"rookie": 0
+},
+"James Cook III|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Zach Ertz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Rodgers|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Brandon Aiyuk|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Allen Lazard|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Alexander Mattison|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Nyheim Hines|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Allgeier|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Christian Kirk|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Robert Woods|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Antonio Gibson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Derek Carr|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Lockett|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kirk Cousins|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Kadarius Toney|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Isiah Pacheco|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Pat Freiermuth|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Olave|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Drake London|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Michael Carter|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Cole Kmet|TE": {
+"missed": 0,
+"rookie": 0
+},
+"George Pickens|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Julio Jones|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Romeo Doubs|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Josh Jacobs|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Fields|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Darrell Henderson Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Raheem Mostert|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Dawson Knox|TE": {
+"missed": 0,
+"rookie": 0
+}
+},
+"2023": {
+"Justin Jefferson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Christian McCaffrey|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Austin Ekeler|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyreek Hill|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Kelce|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Ja'Marr Chase|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nick Chubb|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Bijan Robinson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Cooper Kupp|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Saquon Barkley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Stefon Diggs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Derrick Henry|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tony Pollard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"CeeDee Lamb|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Amon-Ra St. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Davante Adams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Garrett Wilson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Patrick Mahomes|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Jacobs|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jaylen Waddle|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Olave|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jonathan Taylor|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Allen|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Rhamondre Stevenson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Hurts|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Najee Harris|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Etienne Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tee Higgins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DeVonta Smith|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Mixon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Breece Hall|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Amari Cooper|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Mark Andrews|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Deebo Samuel Sr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DK Metcalf|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Jones Sr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Lamar Jackson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Calvin Ridley|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Jahmyr Gibbs|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Kenneth Walker III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Burrow|QB": {
+"missed": 0,
+"rookie": 0
+},
+"DJ Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Keenan Allen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Herbert|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Jerry Jeudy|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Miles Sanders|RB": {
+"missed": 0,
+"rookie": 0
+},
+"J.K. Dobbins|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Justin Fields|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Cam Akers|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Christian Watson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Alexander Mattison|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dameon Pierce|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Terry McLaurin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"T.J. Hockenson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"DeAndre Hopkins|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Trevor Lawrence|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Drake London|WR": {
+"missed": 0,
+"rookie": 0
+},
+"James Conner|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Brandon Aiyuk|WR": {
+"missed": 0,
+"rookie": 0
+},
+"George Kittle|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Isiah Pacheco|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Williams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"David Montgomery|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Lockett|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rachaad White|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Christian Kirk|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Javonte Williams|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Alvin Kamara|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Evans|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Godwin Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"D'Andre Swift|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Darren Waller|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Deshaun Watson|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Diontae Johnson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"James Cook III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kyle Pitts Sr.|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Pittman Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"George Pickens|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Dak Prescott|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Jahan Dotson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brian Robinson Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tua Tagovailoa|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Dallas Goedert|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Gabe Davis|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rashaad Penny|RB": {
+"missed": 1,
+"rookie": 0
+},
+"AJ Dillon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Addison|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Antonio Gibson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jamaal Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jaxon Smith-Njigba|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Kirk Cousins|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Treylon Burks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brandin Cooks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Courtland Sutton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Samaje Perine|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Daniel Jones|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Quentin Johnston|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Damien Harris|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Zach Charbonnet|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Kadarius Toney|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Khalil Herbert|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Pat Freiermuth|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Elijah Mitchell|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Aaron Rodgers|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Elijah Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Geno Smith|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Zay Flowers|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Rashod Bateman|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Michael Thomas|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Evan Engram|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Allgeier|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Raheem Mostert|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dalton Schultz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"JuJu Smith-Schuster|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jameson Williams|WR": {
+"missed": 1,
+"rookie": 0
+},
+"De'Von Achane|RB": {
+"missed": 0,
+"rookie": 1
+},
+"David Njoku|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Odell Beckham Jr.|WR": {
+"missed": 1,
+"rookie": 0
+},
+"D'Onta Foreman|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Allen Lazard|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jerick McKinnon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jared Goff|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Skyy Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Devin Singletary|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Darnell Mooney|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Cordarrelle Patterson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Adam Thielen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nico Collins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Russell Wilson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Clyde Edwards-Helaire|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jaylen Warren|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dawson Knox|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Cole Kmet|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jakobi Meyers|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Anthony Richardson Sr.|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Zamir White|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Boyd|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rondale Moore|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Tank Bigsby|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Kyler Murray|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Gus Edwards|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Hunter Renfrow|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Zay Jones|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Romeo Doubs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Derek Carr|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Dalton Kincaid|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Tyler Higbee|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Gerald Everett|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Chuba Hubbard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Roschon Johnson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Michael Gallup|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Matthew Stafford|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Sam LaPorta|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Brock Purdy|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Greg Dulcich|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Donovan Peoples-Jones|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Love|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Jerome Ford|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kenny Pickett|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Gesicki|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Marquez Valdes-Scantling|WR": {
+"missed": 0,
+"rookie": 0
+},
+"K.J. Osborn|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Wan'Dale Robinson|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Chase Claypool|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Joshua Kelley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Allen Robinson II|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jalin Hyatt|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Justyn Ross|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Zack Moss|RB": {
+"missed": 0,
+"rookie": 0
+}
+},
+"2024": {
+"Christian McCaffrey|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Bijan Robinson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"CeeDee Lamb|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tyreek Hill|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Breece Hall|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ja'Marr Chase|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Amon-Ra St. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Jefferson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jahmyr Gibbs|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Saquon Barkley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jonathan Taylor|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Derrick Henry|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Garrett Wilson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kyren Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Puka Nacua|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Marvin Harrison Jr.|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Travis Etienne Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Deebo Samuel Sr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Jacobs|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Davante Adams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Isiah Pacheco|RB": {
+"missed": 0,
+"rookie": 0
+},
+"De'Von Achane|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Cooper Kupp|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Drake London|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Olave|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kenneth Walker III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Allen|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Mixon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Evans|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rachaad White|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jaylen Waddle|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nico Collins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"James Cook III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Kelce|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Sam LaPorta|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Hurts|QB": {
+"missed": 0,
+"rookie": 0
+},
+"DK Metcalf|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Patrick Mahomes|QB": {
+"missed": 0,
+"rookie": 0
+},
+"DJ Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DeVonta Smith|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brandon Aiyuk|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Lamar Jackson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Jones Sr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"C.J. Stroud|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Stefon Diggs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"James Conner|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Pittman Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Alvin Kamara|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tank Dell|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tee Higgins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Amari Cooper|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Mark Andrews|TE": {
+"missed": 0,
+"rookie": 0
+},
+"David Montgomery|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Malik Nabers|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Christian Kirk|WR": {
+"missed": 0,
+"rookie": 0
+},
+"George Pickens|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Najee Harris|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dak Prescott|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Zay Flowers|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nick Chubb|RB": {
+"missed": 1,
+"rookie": 0
+},
+"D'Andre Swift|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Trey McBride|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Brock Purdy|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Keenan Allen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rhamondre Stevenson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jayden Reed|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rashee Rice|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Anthony Richardson Sr.|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Zamir White|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dalton Kincaid|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Raheem Mostert|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kyler Murray|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Terry McLaurin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Godwin Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"George Kittle|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Calvin Ridley|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Zack Moss|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tony Pollard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Love|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Xavier Worthy|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Joe Burrow|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Keon Coleman|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Jaylen Warren|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jonathon Brooks|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Christian Watson|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Kyle Pitts Sr.|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Gus Edwards|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ladd McConkey|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Austin Ekeler|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Evan Engram|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tua Tagovailoa|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyjae Spears|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Brian Robinson Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DeAndre Hopkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jared Goff|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Chase Brown|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jake Ferguson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jaxon Smith-Njigba|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jerome Ford|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jameson Williams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Romeo Doubs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Courtland Sutton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Trey Benson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"David Njoku|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Herbert|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Khalil Shakir|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Blake Corum|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Diontae Johnson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brock Bowers|TE": {
+"missed": 0,
+"rookie": 1
+},
+"T.J. Hockenson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Devin Singletary|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Lockett|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Curtis Samuel|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Caleb Williams|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Tyler Allgeier|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Rico Dowdle|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Zach Charbonnet|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Rodgers|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Jayden Daniels|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Brandin Cooks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Javonte Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Williams|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Pat Freiermuth|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Matthew Stafford|QB": {
+"missed": 0,
+"rookie": 0
+},
+"J.K. Dobbins|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Chuba Hubbard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Addison|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jerry Jeudy|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jaleel McLaughlin|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Rashid Shaheed|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kirk Cousins|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Taysom Hill|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Ezekiel Elliott|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Trevor Lawrence|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Dallas Goedert|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Rome Odunze|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Adam Thielen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Ty Chandler|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Brian Thomas Jr.|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Dalton Schultz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Bucky Irving|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Antonio Gibson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Luke Musgrave|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Adonai Mitchell|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Dontayvion Wicks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Deshaun Watson|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Geno Smith|QB": {
+"missed": 0,
+"rookie": 0
+},
+"MarShawn Lloyd|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Jaylen Wright|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Jakobi Meyers|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Will Levis|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Ray Davis|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Gabe Davis|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Wilson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Isaiah Likely|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Marvin Mims Jr.|WR": {
+"missed": 0,
+"rookie": 0
+}
+},
+"2025": {
+"Ja'Marr Chase|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Bijan Robinson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Saquon Barkley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jahmyr Gibbs|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Jefferson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"CeeDee Lamb|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Christian McCaffrey|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Derrick Henry|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Amon-Ra St. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Ashton Jeanty|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Malik Nabers|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nico Collins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Jacobs|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Puka Nacua|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brian Thomas Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"De'Von Achane|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Drake London|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jonathan Taylor|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Bucky Irving|RB": {
+"missed": 0,
+"rookie": 0
+},
+"A.J. Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brock Bowers|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Chase Brown|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Lamar Jackson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Allen|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Kyren Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ladd McConkey|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Trey McBride|TE": {
+"missed": 0,
+"rookie": 0
+},
+"James Cook III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Omarion Hampton|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Jayden Daniels|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyreek Hill|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tee Higgins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jaxon Smith-Njigba|WR": {
+"missed": 0,
+"rookie": 0
+},
+"George Kittle|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Hurts|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Alvin Kamara|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Breece Hall|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Burrow|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Marvin Harrison Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kenneth Walker III|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Evans|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Terry McLaurin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Garrett Wilson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Chuba Hubbard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Davante Adams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"TreVeyon Henderson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"James Conner|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DK Metcalf|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Patrick Mahomes II|QB": {
+"missed": 0,
+"rookie": 0
+},
+"RJ Harvey|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Sam LaPorta|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Courtland Sutton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"DJ Moore|WR": {
+"missed": 0,
+"rookie": 0
+},
+"David Montgomery|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DeVonta Smith|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Xavier Worthy|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tony Pollard|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Isiah Pacheco|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Tetairoa McMillan|WR": {
+"missed": 0,
+"rookie": 1
+},
+"George Pickens|WR": {
+"missed": 0,
+"rookie": 0
+},
+"D'Andre Swift|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jameson Williams|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Kelce|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Zay Flowers|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Calvin Ridley|WR": {
+"missed": 0,
+"rookie": 0
+},
+"T.J. Hockenson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Aaron Jones Sr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Baker Mayfield|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Jaylen Waddle|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Bo Nix|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Travis Hunter|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Rashee Rice|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Mark Andrews|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tyrone Tracy Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kaleb Johnson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Chris Olave|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Jerry Jeudy|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rome Odunze|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Ricky Pearsall|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Emeka Egbuka|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Jaylen Warren|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Evan Engram|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Deebo Samuel Sr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Mason|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Stefon Diggs|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Matthew Golden|WR": {
+"missed": 0,
+"rookie": 1
+},
+"David Njoku|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Dak Prescott|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Travis Etienne Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jakobi Meyers|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kyler Murray|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Warren|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Zach Charbonnet|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Joe Mixon|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tucker Kraft|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Addison|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brock Purdy|QB": {
+"missed": 0,
+"rookie": 0
+},
+"J.K. Dobbins|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jacory Croskey-Merritt|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Brian Robinson Jr.|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Cooper Kupp|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jared Goff|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Jauan Jennings|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Quinshon Judkins|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Cam Skattebo|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Chris Godwin Jr.|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Khalil Shakir|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tank Bigsby|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Justin Herbert|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Braelon Allen|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Javonte Williams|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Caleb Williams|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Colston Loveland|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Justin Fields|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Rhamondre Stevenson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jayden Reed|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Nick Chubb|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Drake Maye|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Pittman Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Najee Harris|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jake Ferguson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Josh Downs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Dalton Kincaid|TE": {
+"missed": 0,
+"rookie": 0
+},
+"C.J. Stroud|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Keon Coleman|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Love|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Kyle Pitts Sr.|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jaydon Blue|RB": {
+"missed": 0,
+"rookie": 1
+},
+"J.J. McCarthy|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Dallas Goedert|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Ollie Gordon II|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Rashid Shaheed|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Keenan Allen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jerome Ford|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jonnu Smith|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Trey Benson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jayden Higgins|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Bhayshul Tuten|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Brandon Aiyuk|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Darnell Mooney|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Marvin Mims Jr.|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rachaad White|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ray Davis|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Dylan Sampson|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Luther Burden III|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Christian Kirk|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Hunter Henry|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Trevor Lawrence|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Kareem Hunt|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Zach Ertz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tua Tagovailoa|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Cam Ward|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Chig Okonkwo|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tyjae Spears|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Allgeier|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Michael Penix Jr.|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Adam Thielen|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Rico Dowdle|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Woody Marks|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Xavier Legette|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Tre' Harris|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Cedric Tillman|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Aaron Rodgers|QB": {
+"missed": 0,
+"rookie": 0
+},
+"DeAndre Hopkins|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Matthew Stafford|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Isaac TeSlaa|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Bryce Young|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Rashod Bateman|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Sam Darnold|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Will Shipley|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kyle Monangai|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Dont'e Thornton Jr.|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Geno Smith|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Chris Rodriguez Jr.|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Brenton Strange|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Isaac Guerendo|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DeMario Douglas|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Isaiah Likely|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Wan'Dale Robinson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Cade Otton|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Romeo Doubs|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Kyle Williams|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Keaton Mitchell|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Mason Taylor|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Jaylen Wright|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Spencer Rattler|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Elijah Arroyo|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Pat Freiermuth|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Blake Corum|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Justice Hill|RB": {
+"missed": 0,
+"rookie": 0
+},
+"DJ Giddens|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Dalton Schultz|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Mike Gesicki|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Shedeur Sanders|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Darren Waller|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Jaxson Dart|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Jack Bech|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Dameon Pierce|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Kendre Miller|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Tahj Brooks|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Tory Horton|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Roschon Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Anthony Richardson Sr.|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Kirk Cousins|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Elic Ayomanor|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Alec Pierce|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Olamide Zaccheaus|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Brashard Smith|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Miles Sanders|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Pat Bryant|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Raheem Mostert|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Ray-Ray McCloud III|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Russell Wilson|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Jarquez Hunter|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Troy Franklin|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Daniel Jones|QB": {
+"missed": 0,
+"rookie": 0
+},
+"Sean Tucker|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Coker|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jaylin Lane|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Antonio Gibson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Quentin Johnston|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Devin Singletary|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Lockett|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Efton Chism III|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Ja'Tavion Sanders|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Emanuel Wilson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Jaylin Noel|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Joe Flacco|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Michael Wilson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Erick All Jr.|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Jalen McMillan|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Roman Wilson|WR": {
+"missed": 1,
+"rookie": 0
+},
+"Jalen Royals|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Darius Slayton|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Harold Fannin Jr.|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Andrei Iosivas|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Dyami Brown|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Juwan Johnson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Terrance Ferguson|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Theo Johnson|TE": {
+"missed": 0,
+"rookie": 0
+},
+"AJ Dillon|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Adonai Mitchell|WR": {
+"missed": 0,
+"rookie": 0
+},
+"MarShawn Lloyd|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Cole Kmet|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Samaje Perine|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Shough|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Devin Neal|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Jordan James|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Trevor Etienne|RB": {
+"missed": 0,
+"rookie": 1
+},
+"Malik Washington|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Calvin Austin III|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Elijah Mitchell|RB": {
+"missed": 1,
+"rookie": 0
+},
+"Jimmy Garoppolo|QB": {
+"missed": 1,
+"rookie": 0
+},
+"Dillon Gabriel|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Tyler Higbee|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Isaiah Bond|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Dontayvion Wicks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Ty Johnson|RB": {
+"missed": 0,
+"rookie": 0
+},
+"Tre Tucker|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jaleel McLaughlin|RB": {
+"missed": 0,
+"rookie": 0
+},
+"KeAndre Lambert-Smith|WR": {
+"missed": 0,
+"rookie": 1
+},
+"Kayshon Boutte|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Noah Gray|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Tyler Conklin|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Milroe|QB": {
+"missed": 0,
+"rookie": 1
+},
+"Brandin Cooks|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jalen Tolbert|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Oronde Gadsden II|TE": {
+"missed": 0,
+"rookie": 1
+},
+"Christian Watson|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Jordan Whittington|WR": {
+"missed": 0,
+"rookie": 0
+},
+"Ben Sinnott|TE": {
+"missed": 1,
+"rookie": 0
+},
+"Noah Fant|TE": {
+"missed": 0,
+"rookie": 0
+},
+"Moliki Matavao|TE": {
+"missed": 0,
+"rookie": 1
+}
+}
+}

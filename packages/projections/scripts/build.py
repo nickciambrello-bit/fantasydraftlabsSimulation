@@ -87,6 +87,9 @@ def main():
     now = season_preds(rows, season)
     rng = apply_ranges(now["proj_half"], now["position"], ranges)
 
+    # Draft-day flags the market misprices (docs/backtests/what-beats-adp.md): veterans coming off a season
+    # of under 10 games are priced ~18% too high by ADP; rookies taken after round 7 ~5%.
+    fl = cur.set_index("gsis_id")[["g1", "rookie"]]
     out_players = {}
     for i, p in now.iterrows():
         if p["proj_half"] < 5:
@@ -97,6 +100,8 @@ def main():
             "season": {"games": r2(p["games"]), "line": [r2(p["proj_std"]), r2(p["receptions"]), r2(p["passing_tds"])],
                        "half": r2(p["proj_half"]), "p10": r2(rng.at[i, "p10"]), "p50": r2(rng.at[i, "p50"]), "p90": r2(rng.at[i, "p90"]),
                        "opp_per_game": {"pass_att": r2(p["attempts_pg"]), "carries": r2(p["carries_pg"]), "targets": r2(p["targets_pg"])}},
+            "flags": {"rookie": bool(fl.at[p["gsis_id"], "rookie"] == 1) if p["gsis_id"] in fl.index else False,
+                      "missed_last_season": bool(fl.at[p["gsis_id"], "rookie"] != 1 and fl.at[p["gsis_id"], "g1"] < 10) if p["gsis_id"] in fl.index else False},
         }
 
     week_info = None
