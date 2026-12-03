@@ -20,6 +20,10 @@ export type DraftRoomSetup = {
   slots: string[];
   teams: { id: string; name: string }[];
   userTeam: string | null;
+  /** The drafter's Sleeper user id (finds their slot in drafts outside the league, like Sleeper mocks). */
+  userSleeperId: string | null;
+  /** Sleeper league id the setup was built from. */
+  sleeperLeagueId: string;
   players: RoomPlayer[];
   keepers: { teamId: string; round: number; source: "saved" | "projected"; player: RoomPlayer }[];
   /** Row per team (same order as `teams`): chance of each draft slot, from the season sim + Royal Rumble. */
@@ -243,6 +247,8 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
     slots,
     teams,
     userTeam,
+    userSleeperId: sleeperUser?.user_id ?? null,
+    sleeperLeagueId: input.sleeperLeagueId,
     players,
     keepers,
     slotOdds,

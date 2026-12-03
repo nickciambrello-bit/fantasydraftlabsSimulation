@@ -72,3 +72,29 @@ describe("draft room", () => {
     expect(again.results[0].player.id).toBe(rec.results[0].player.id);
   });
 });
+
+describe("availability at your next pick", () => {
+  it("top players are gone, deep players are there, and it stops at your pick", async () => {
+    const { availabilityAtNextPick } = await import("../src");
+    const players = pool();
+    const teams = Array.from({ length: 12 }, (_, i) => `t${i}`);
+    const picks = snakePicks(teams, 15);
+    const res = availabilityAtNextPick({ available: players, rosters: {}, picks, userTeam: "t5", profiles: {}, rounds: 15, rollouts: 100, seed: 1 });
+    expect(res.pick?.overall).toBe(6);
+    expect(res.picksBefore).toBe(5);
+    expect(res.chance.get(players[0].id)!).toBeLessThan(0.6);
+    expect(res.chance.get(players[0].id)!).toBeLessThan(res.chance.get(players[30].id)!);
+    expect(res.chance.get(players[150].id)).toBe(1);
+    // Five picks ahead: on average five players disappear.
+    const expectedGone = players.reduce((s, p) => s + (1 - res.chance.get(p.id)!), 0);
+    expect(expectedGone).toBeCloseTo(5, 5);
+  });
+
+  it("is certain when you're on the clock and empty when you have no picks left", async () => {
+    const { availabilityAtNextPick } = await import("../src");
+    const players = pool();
+    const picks = snakePicks(["a", "b"], 2);
+    expect(availabilityAtNextPick({ available: players, rosters: {}, picks, userTeam: "a", profiles: {}, rounds: 2 }).chance.get(players[0].id)).toBe(1);
+    expect(availabilityAtNextPick({ available: players, rosters: {}, picks, userTeam: "z", profiles: {}, rounds: 2 }).pick).toBeNull();
+  });
+});

@@ -321,3 +321,60 @@ export function snakePicks(bySlot: readonly string[], rounds: number, ownerOf: (
   }
   return picks;
 }
+
+export type AvailabilityInput = {
+  /** Players still on the board, best market rank first. */
+  available: readonly RoomPlayer[];
+  /** Every team's roster so far (keepers included), by team id. */
+  rosters: Record<string, readonly RoomPlayer[]>;
+  /** The picks still to be made, starting with the one on the clock (keeper picks already removed). */
+  picks: readonly RoomPick[];
+  userTeam: string;
+  profiles: Record<string, ManagerProfile | null>;
+  rounds: number;
+  rollouts?: number;
+  seed?: number | string;
+};
+
+export type Availability = {
+  /** Your next pick, or null when you have none left. */
+  pick: RoomPick | null;
+  /** Picks other teams make before it. */
+  picksBefore: number;
+  /** Player id -> chance he's still on the board when your pick comes up. */
+  chance: Map<string, number>;
+};
+
+/**
+ * Chance each player is still there at your next pick: the opponents ahead of
+ * you pick with their real habits, many times over. Used on draft day while
+ * you wait for your turn.
+ */
+export function availabilityAtNextPick(input: AvailabilityInput): Availability {
+  const rollouts = input.rollouts ?? 200;
+  const { picks, userTeam, profiles, rounds } = input;
+  const at = picks.findIndex((p) => p.teamId === userTeam);
+  const chance = new Map<string, number>();
+  if (at < 0) return { pick: null, picksBefore: 0, chance };
+  const ahead = picks.slice(0, at);
+  if (!ahead.length) {
+    for (const p of input.available) chance.set(p.id, 1);
+    return { pick: picks[at], picksBefore: 0, chance };
+  }
+  const gone = new Map<string, number>();
+  for (let r = 0; r < rollouts; r++) {
+    const rng = createRng(`${input.seed ?? "avail"}|${r}`);
+    const available = [...input.available];
+    const rosters: Record<string, RoomPlayer[]> = {};
+    for (const pick of ahead) {
+      if (!available.length) break;
+      const roster = (rosters[pick.teamId] ??= [...(input.rosters[pick.teamId] ?? [])]);
+      const chosen = opponentPick(available, roster, profiles[pick.teamId] ?? null, pick.round, rounds, rng);
+      roster.push(chosen);
+      available.splice(available.indexOf(chosen), 1);
+      gone.set(chosen.id, (gone.get(chosen.id) ?? 0) + 1);
+    }
+  }
+  for (const p of input.available) chance.set(p.id, 1 - (gone.get(p.id) ?? 0) / rollouts);
+  return { pick: picks[at], picksBefore: ahead.length, chance };
+}
