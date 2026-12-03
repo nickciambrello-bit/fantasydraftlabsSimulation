@@ -4,13 +4,9 @@
 # committed to the branch that ran it.
 name: Many-league crawl
 
+# Manual only (Actions tab -> Many-league crawl -> Run workflow); takes ~2 hours.
 on:
   workflow_dispatch:
-  push:
-    branches: ["claude/**"]
-    paths:
-      - "research/many-leagues/crawl.py"
-      - ".github/workflows/crawl-leagues.yml"
 
 permissions:
   contents: write
