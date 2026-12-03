@@ -98,3 +98,24 @@ describe("availability at your next pick", () => {
     expect(availabilityAtNextPick({ available: players, rosters: {}, picks, userTeam: "z", profiles: {}, rounds: 2 }).pick).toBeNull();
   });
 });
+
+describe("league positional draft curve", () => {
+  it("averages where the k-th player at each position went, and re-orders the board toward it", async () => {
+    const { positionPickCurve, leagueMarketOrder } = await import("../src");
+    const curve = positionPickCurve([
+      ["RB", "WR", "RB", "QB"],
+      ["WR", "RB", "RB", "WR"],
+    ]);
+    expect(curve.RB).toEqual([1.5, 3]);
+    expect(curve.QB).toEqual([4]);
+    // By value a QB is first, but this league takes QBs late.
+    const board = [
+      { rank: 1, name: "q", position: "QB", sleeper_player_id: null },
+      { rank: 2, name: "r", position: "RB", sleeper_player_id: null },
+      { rank: 3, name: "w", position: "WR", sleeper_player_id: null },
+    ];
+    expect(leagueMarketOrder(board, curve, 1).map((p) => p.name)).toEqual(["r", "w", "q"]);
+    expect(leagueMarketOrder(board, curve, 0).map((p) => p.name)).toEqual(["q", "r", "w"]);
+    expect(leagueMarketOrder(board, curve, 1).map((p) => p.rank)).toEqual([1, 2, 3]);
+  });
+});

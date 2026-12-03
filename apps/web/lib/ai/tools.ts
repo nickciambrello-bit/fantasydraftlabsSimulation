@@ -37,6 +37,7 @@ import { loadClaims } from "@/lib/faabClaims";
 import { normalizePlayerName } from "@/lib/players";
 import { buildKeeperRankings, keeperCostRound, loadSeasonModel, makeNextSeasonValue } from "@/lib/seasonModel";
 import { fetchSavedRules } from "@/lib/leagueRules";
+import { loadManagerTendencies } from "@/lib/managerTendencies";
 import {
   buildManagerNameLookup,
   deriveScoringType,
@@ -972,6 +973,36 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           pivot: row.pivot,
         })),
         draftsSimulatedPerStrategy: plan.runs,
+      };
+    })
+  );
+
+  server.registerTool(
+    "manager_tendencies",
+    {
+      title: "Manager tendencies",
+      description:
+        "How each manager in the league has drafted and traded in the league's past seasons (up to 5): position mix by round (rounds 1-3, 4-8, 9+) against the league's mix, the round they usually take their first QB/TE/K/DEF, how often they draft rookies, every keeper they've kept, and their trades this season and last (draft picks bought vs sold). 'standouts' lists the habits that differ most from the league. These are the same habits the app's mock draft, draft plan and Draft day use to predict opponents' picks. Leave team empty for every manager.",
+      inputSchema: {
+        league_id: leagueId,
+        team: z.string().optional().describe("Only this team (name, Sleeper username or roster id). Leave empty for every manager."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; team?: string }) => {
+      const { id } = await resolveLeague(ctx, a.league_id);
+      const { tendencies, seasons } = await loadManagerTendencies(id);
+      let list = tendencies;
+      if (a.team) {
+        const [users, rosters] = await Promise.all([fetchSleeperUsers(id), fetchSleeperRosters(id)]);
+        const names = buildManagerNameLookup(users, rosters);
+        const r = findRoster(rosters, users, names, a.team, {});
+        list = tendencies.filter((t) => t.owner === r.owner_id);
+      }
+      return {
+        historySeasons: seasons,
+        note: "Shares are of each manager's non-keeper picks; 'league' is every manager combined. Small samples (one or two drafts) are noisy.",
+        managers: list.map(({ owner: _owner, ...t }) => t),
       };
     })
   );

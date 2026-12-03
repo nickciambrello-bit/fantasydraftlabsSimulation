@@ -30,15 +30,15 @@ export type ManagerProfile = {
  * - rankDecay: how fast interest drops down the market order (smaller = more chalk);
  * - prefPower: how strongly a manager's position habits bend that order (0 = ignore);
  * - prefSmoothing: pseudo-picks added to every position, so thin history counts less;
- * - relativeToLeague: measure habits against the league's own mix instead of raw counts.
+ * - relativeToLeague: measure habits against the league's own mix instead of raw counts;
+ * - poolSize: how many players at the top of the board a manager considers.
  */
-export const PICK_MODEL = { rankDecay: 8, prefPower: 1, prefSmoothing: 1, relativeToLeague: false };
+export const PICK_MODEL = { rankDecay: 8, prefPower: 1, prefSmoothing: 1, relativeToLeague: false, poolSize: 40 };
 const POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"];
 
 export const SOFT_POSITION_CAPS: Record<string, number> = {
   QB: 3, RB: 7, WR: 7, TE: 3, K: 2, DEF: 2,
 };
-const CONSIDERATION_POOL_SIZE = 40;
 
 export function roundBucket(round: number): "early" | "mid" | "late" {
   if (round <= 3) return "early";
@@ -66,7 +66,7 @@ export function pickWeights(
   draftedCounts: Record<string, number>,
   model = PICK_MODEL
 ): { pool: RankingRow[]; weights: number[] } {
-  const pool = available.slice(0, CONSIDERATION_POOL_SIZE);
+  const pool = available.slice(0, model.poolSize ?? 40);
   const bucket = roundBucket(round);
   const counts = profile ? profile[bucket] : {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -106,4 +106,63 @@ export function pickForManager(
     if (r <= 0) return pool[i];
   }
   return pool[pool.length - 1];
+}
+
+/**
+ * The league's own positional draft curve: for each position, the average
+ * overall pick (counting non-keeper picks only) at which the 1st, 2nd, 3rd...
+ * player at that position went in the league's past drafts. Input: each past
+ * draft's non-keeper picks in order, as positions.
+ */
+export function positionPickCurve(drafts: readonly (readonly (string | null)[])[]): Record<string, number[]> {
+  const sums: Record<string, { total: number; n: number }[]> = {};
+  for (const picks of drafts) {
+    const seen: Record<string, number> = {};
+    picks.forEach((pos, i) => {
+      if (!pos) return;
+      const k = seen[pos] ?? 0;
+      seen[pos] = k + 1;
+      const list = (sums[pos] ??= []);
+      list[k] ??= { total: 0, n: 0 };
+      list[k].total += i + 1;
+      list[k].n += 1;
+    });
+  }
+  const out: Record<string, number[]> = {};
+  for (const [pos, list] of Object.entries(sums)) {
+    const curve: number[] = [];
+    for (const x of list) {
+      const v = x.total / x.n;
+      // Keep the curve rising even where only a few drafts went that deep.
+      curve.push(Math.max(v, (curve[curve.length - 1] ?? 0) + 0.5));
+    }
+    out[pos] = curve;
+  }
+  return out;
+}
+
+/**
+ * Re-orders a board (best value first) toward how this league actually
+ * drafts: each player's spot is a blend of his value rank and the pick at
+ * which the league usually takes that position rank (the 5th-best QB goes
+ * where the league's 5th QB usually goes). blend 0 = value order, 1 = curve.
+ * Returns new player objects with `rank` renumbered.
+ */
+export function leagueMarketOrder<T extends RankingRow>(players: readonly T[], curve: Record<string, number[]>, blend: number): T[] {
+  if (blend <= 0 || !Object.keys(curve).length) return players.map((p, i) => ({ ...p, rank: i + 1 }));
+  const seen: Record<string, number> = {};
+  const scored = players.map((p, i) => {
+    const pos = p.position ?? "?";
+    const k = seen[pos] ?? 0;
+    seen[pos] = k + 1;
+    const c = curve[pos];
+    let expected = i + 1;
+    if (c?.length) {
+      const last = c[c.length - 1];
+      expected = k < c.length ? c[k] : last + (k - c.length + 1) * Math.max(1, last / c.length);
+    } else expected = players.length + i;
+    return { p, key: blend * expected + (1 - blend) * (i + 1), i };
+  });
+  scored.sort((a, b) => a.key - b.key || a.i - b.i);
+  return scored.map((s, i) => ({ ...s.p, rank: i + 1 }));
 }
