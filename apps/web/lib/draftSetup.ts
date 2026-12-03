@@ -4,7 +4,7 @@
 // manager's drafting habits. Supabase-free so the AI connector can use it too;
 // the API route passes in saved keepers and uploaded rankings.
 
-import { replacementLevels, simulateRestOfSeason, type ManagerProfile, type RoomPlayer } from "@fantasy-labs/engine";
+import { LEAGUE_CURVE_BLEND, leagueMarketOrder, positionPickCurve, replacementLevels, simulateRestOfSeason, type ManagerProfile, type RoomPlayer } from "@fantasy-labs/engine";
 import { buildKeeperRankings, loadSeasonModel } from "@/lib/seasonModel";
 import type { LeagueRules } from "@/lib/leagueRules";
 import { fetchLeagueSeasonChain, fetchSleeperDraftDetail, fetchSleeperDrafts, fetchSleeperDraftPicks, fetchSleeperRosters } from "@/lib/sleeper";
@@ -47,6 +47,8 @@ function bucket(round: number): "early" | "mid" | "late" {
 /** Each current manager's drafting habits (positions by early/mid/late rounds) from the league's past Sleeper drafts. */
 async function draftProfiles(sleeperLeagueId: string, ownerToTeam: Map<string, string>, names: Record<string, string>) {
   const profiles: Record<string, ManagerProfile> = {};
+  const baseline: NonNullable<ManagerProfile["baseline"]> = { early: {}, mid: {}, late: {} };
+  const drafts: (string | null)[][] = [];
   let seasons = 0;
   try {
     const chain = await fetchLeagueSeasonChain(sleeperLeagueId, 5);
@@ -60,8 +62,11 @@ async function draftProfiles(sleeperLeagueId: string, ownerToTeam: Map<string, s
       if (!picks.length) continue;
       seasons += 1;
       const owner = new Map(rosters.map((r) => [r.roster_id, r.owner_id]));
+      drafts.push([...picks].sort((a, b) => a.pick_no - b.pick_no).filter((p) => !p.is_keeper).map((p) => p.metadata?.position ?? null));
       for (const pick of picks) {
         if (pick.is_keeper) continue;
+        const bpos = pick.metadata?.position;
+        if (bpos) baseline[bucket(pick.round)][bpos] = (baseline[bucket(pick.round)][bpos] ?? 0) + 1;
         const ownerId = owner.get(pick.roster_id);
         const teamId = ownerId ? ownerToTeam.get(ownerId) : undefined;
         const pos = pick.metadata?.position;
@@ -74,7 +79,8 @@ async function draftProfiles(sleeperLeagueId: string, ownerToTeam: Map<string, s
   } catch {
     // No history: opponents follow the market order.
   }
-  return { profiles, seasons };
+  for (const p of Object.values(profiles)) p.baseline = baseline;
+  return { profiles, seasons, curve: positionPickCurve(drafts) };
 }
 
 export type RankingEntry = { rank: number | null; adp: number | null; player_name_clean: string; position: string | null; team: string | null; sleeper_player_id: string | null };
@@ -182,6 +188,8 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
     if (!p || !DRAFTABLE.has(p.position) || weekly <= 0.5) continue;
     all.push({ id, sleeper_player_id: id, name: p.name, position: p.position, team: p.team, weekly: Math.round(weekly * 10) / 10, value: Math.round(model.nextSeasonValue(id)), rank: 0 });
   }
+  const teamNames = Object.fromEntries(teams.map((t) => [t.id, t.name]));
+  const { profiles, seasons, curve } = await draftProfiles(input.sleeperLeagueId, ownerToTeam, teamNames);
   const replacement = replacementLevels(all, slots, n);
   const marketScore = (p: RoomPlayer) => (p.weekly - (replacement[p.position ?? ""] ?? 0)) * (p.position === "K" || p.position === "DEF" ? 0.35 : 1);
   all.sort((a, b) => marketScore(b) - marketScore(a));
@@ -219,7 +227,11 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
     }
   }
   const keptIds = new Set(keepers.map((k) => k.player.id));
-  const players = pool.filter((p) => !keptIds.has(p.id));
+  let players = pool.filter((p) => !keptIds.has(p.id));
+  // Without uploaded rankings, bend the value order toward where this league
+  // actually drafts each position (its past drafts, keepers left out), as
+  // tuned in docs/backtests/opponent-picks.md.
+  if (!rankingInfo) players = leagueMarketOrder(players, curve, LEAGUE_CURVE_BLEND);
   players.forEach((p, i) => (p.rank = i + 1));
 
   // Sleeper's own draft order, once next year's draft is set up.
@@ -237,8 +249,6 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
     // Use the simulated order.
   }
 
-  const teamNames = Object.fromEntries(teams.map((t) => [t.id, t.name]));
-  const { profiles, seasons } = await draftProfiles(input.sleeperLeagueId, ownerToTeam, teamNames);
 
   const setup: DraftRoomSetup = {
     leagueName: input.leagueName ?? model.sleeperLeague.name,

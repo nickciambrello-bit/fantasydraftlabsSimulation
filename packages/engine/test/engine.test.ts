@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  PICK_MODEL,
   buildPickOrder,
   createRng,
   pickForManager,
@@ -84,7 +85,7 @@ describe("draft engines", () => {
     const rng = createRng(3);
     for (let i = 0; i < 200; i++) {
       const pick = pickForManager(rankings, profiles[0], 1, {}, rng);
-      expect(pick.rank).toBeLessThanOrEqual(40);
+      expect(pick.rank).toBeLessThanOrEqual(PICK_MODEL.poolSize);
     }
   });
 

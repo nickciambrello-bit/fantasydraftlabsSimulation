@@ -1,0 +1,32 @@
+# Opponent-pick backtest: scores the draft model against JandO's real drafts
+# (needs Sleeper, which GitHub can reach). The report is attached to the run
+# as an artifact named "opponent-picks".
+name: Opponent-pick backtest
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "apps/web/scripts/backtest-opponent-picks.ts"
+      - "packages/engine/src/draft/**"
+      - ".github/workflows/backtest-picks.yml"
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Replay JandO's drafts
+        run: pnpm --filter @fantasy-labs/web backtest:picks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opponent-picks
+          path: apps/web/backtest-out/
