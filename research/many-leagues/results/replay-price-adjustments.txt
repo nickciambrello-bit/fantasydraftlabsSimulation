@@ -1,0 +1,7 @@
+8404 team-seasons from real drafts
+adp                      vs ADP   +0.0  CI naive [+0.0,+0.0]  CI season [+0.0,+0.0]  beats ADP 0.00  rank% 0.69  {'2022': 0.0, '2023': 0.0, '2024': 0.0, '2025': 0.0}
+market:need              vs ADP  +27.5  CI naive [+24.4,+30.7]  CI season [+4.4,+52.5]  beats ADP 0.57  rank% 0.73  {'2022': 8.0, '2023': 29.8, '2024': 31.6, '2025': 44.4}
+mktadj:need              vs ADP  +29.1  CI naive [+25.9,+32.2]  CI season [+9.2,+49.6]  beats ADP 0.57  rank% 0.73  {'2022': 12.2, '2023': 42.5, '2024': 33.3, '2025': 29.4}
+ownrank25:need           vs ADP  +31.6  CI naive [+28.3,+34.9]  CI season [-11.8,+72.8]  beats ADP 0.58  rank% 0.74  {'2022': 25.8, '2023': 23.2, '2024': 67.9, '2025': 5.1}
+ownrank25adj:need        vs ADP  +31.4  CI naive [+28.1,+34.8]  CI season [-20.1,+80.0]  beats ADP 0.58  rank% 0.74  {'2022': 25.2, '2023': 31.0, '2024': 70.1, '2025': -6.5}
+real                     vs ADP -135.9  CI naive [-140.9,-130.9]  CI season [-184.1,-86.8]  beats ADP 0.24  rank% 0.50  {'2022': -176.2, '2023': -116.8, '2024': -107.7, '2025': -141.2}

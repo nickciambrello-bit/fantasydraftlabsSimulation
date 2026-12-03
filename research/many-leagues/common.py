@@ -40,7 +40,7 @@ def adp_keys(rec, sf):
 class Context:
     """One season under one scoring system: points, ADP order and every dossier value."""
 
-    def __init__(self, season, players, rec, pass_td, sf, yrs_offset=0, prev=None, own=None):
+    def __init__(self, season, players, rec, pass_td, sf, yrs_offset=0, prev=None, own=None, attrs=None):
         self.season, self.rec, self.pass_td, self.sf = season, rec, pass_td, sf
         ids = [pid for pid, p in players.items() if p["pos"] in POSITIONS]
         self.ids = ids
@@ -96,6 +96,18 @@ class Context:
                 t = own.get(pid)
                 if t:
                     self.own[i] = WEEKS / 17 * (t[0] + rec * t[1] + (pass_td - 4) * t[2])
+        # Draft-day player flags + price factors fitted on OTHER seasons (research/many-leagues/patterns.md):
+        # missed = veteran who played < 10 games last season; rookie.
+        self.price_mult = np.ones(n)
+        if attrs:
+            for i, pid in enumerate(ids):
+                a = attrs.get(pid)
+                if not a:
+                    continue
+                if a["missed"]:
+                    self.price_mult[i] *= a["f_missed"]
+                if a["rookie"] and self.adp[i] > 84:
+                    self.price_mult[i] *= a["f_rookie"]
         self.values = {}
 
     # --- dossier value columns ---
@@ -108,6 +120,7 @@ class Context:
             for k, i in enumerate(sel):
                 m[i] = c[k] if k < len(c) else (c[-1] if c else 0)
         self.values["market"] = m
+        self.values["mktadj"] = m * self.price_mult
         self.values["proj"] = np.where((self.proj > 0) & (self.proj >= 0.5 * m) | ~self.has_adp | (self.adp > 250), self.proj, m)
         self.values["blend"] = 0.5 * self.values["proj"] + 0.5 * m
         self.values["oracle"] = self.actual.copy()
@@ -131,6 +144,7 @@ class Context:
                     for k, j in enumerate(order):
                         v[sel[j]] = c[k] if k < len(c) else (c[-1] if c else 0)
                 self.values[f"ownrank{int(w * 100)}"] = v
+                self.values[f"ownrank{int(w * 100)}adj"] = v * self.price_mult
         for base in ("market", "proj", "blend"):
             v = self.values[base]
             mult = np.ones(len(v))
