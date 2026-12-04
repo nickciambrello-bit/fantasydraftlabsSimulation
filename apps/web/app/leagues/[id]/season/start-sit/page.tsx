@@ -1,7 +1,8 @@
 import Link from "next/link";
 import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
-import { bestProjectedLineup, startSitAdvice, type WeeklyPlayer } from "@fantasy-labs/engine";
+import { bestProjectedLineup, startSitAdvice, swapStyle, type WeeklyPlayer } from "@fantasy-labs/engine";
+import { stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
 import { createClient } from "@/lib/supabase/server";
 import { logPredictions } from "@/lib/ledger/log";
 import { startSitPredictions } from "@/lib/ledger/predictions";
@@ -182,6 +183,7 @@ export default async function StartSitPage({
             ? ` Starting by projection alone gives ${fmt(advice.projectedLineupWinPct)}%. The changes below raise it.`
             : " The lineup that maximizes projected points is also the one most likely to win."}
         </p>
+        <p className="mt-2 text-sm text-white/80">{stanceAdvice(advice.stance, advice.projectedLineupWinPct)}</p>
         {lineupDiffers && (
           <p className="mt-2 rounded-md bg-amber-500/15 px-3 py-2 text-sm text-amber-200">
             Your lineup in Sleeper doesn&apos;t match this one yet.
@@ -197,6 +199,7 @@ export default async function StartSitPage({
               <li key={`${c.out.id}-${c.in.id}`} className="rounded-lg bg-emerald-500/10 px-3 py-2">
                 Start <b>{byId.get(c.in.id)?.name}</b> over {byId.get(c.out.id)?.name} at {c.slot}: {signed(c.winDelta)}% win chance
                 {c.projectionDelta < 0 && ` even though he projects ${fmt(-c.projectionDelta)} fewer points`}.
+                <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-xs text-white/70">{STYLE_LABEL[swapStyle(c.out, c.in)]}</span>
               </li>
             ))}
           </ul>
@@ -232,7 +235,7 @@ export default async function StartSitPage({
             {closeCalls.map((c) => (
               <li key={`${c.out.id}-${c.in.id}`}>
                 {byId.get(c.in.id)?.name} instead of {byId.get(c.out.id)?.name}: {signed(c.winDelta)}% win chance
-                <span className="text-white/40"> ({signed(c.projectionDelta)} projected)</span>
+                <span className="text-white/40"> ({signed(c.projectionDelta)} projected, {STYLE_LABEL[swapStyle(c.out, c.in)]})</span>
               </li>
             ))}
           </ul>

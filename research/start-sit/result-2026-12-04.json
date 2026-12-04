@@ -1,0 +1,89 @@
+{
+  "2024": {
+    "teamWeeks": 45588,
+    "lineupsDiffer": 419,
+    "winsMaxLineup": 213,
+    "winsWinLineup": 204,
+    "flippedToWin": 17,
+    "flippedToLoss": 26,
+    "extraWinsPer100Differing": -2.15,
+    "se": 1.56,
+    "pointsPerDifferingWeek": -0.12,
+    "predictedGainPct": 1.47
+  },
+  "2025": {
+    "teamWeeks": 42626,
+    "lineupsDiffer": 364,
+    "winsMaxLineup": 168,
+    "winsWinLineup": 170,
+    "flippedToWin": 16,
+    "flippedToLoss": 14,
+    "extraWinsPer100Differing": 0.55,
+    "se": 1.51,
+    "pointsPerDifferingWeek": -0.08,
+    "predictedGainPct": 1.47
+  },
+  "sims": 2000,
+  "all": {
+    "teamWeeks": 88214,
+    "lineupsDiffer": 783,
+    "winsMaxLineup": 381,
+    "winsWinLineup": 374,
+    "flippedToWin": 33,
+    "flippedToLoss": 40,
+    "extraWinsPer100Differing": -0.89,
+    "se": 1.09,
+    "pointsPerDifferingWeek": -0.1,
+    "predictedGainPct": 1.47
+  },
+  "underdog": {
+    "teamWeeks": 19297,
+    "lineupsDiffer": 180,
+    "winsMaxLineup": 49,
+    "winsWinLineup": 49,
+    "flippedToWin": 7,
+    "flippedToLoss": 7,
+    "extraWinsPer100Differing": 0,
+    "se": 2.08,
+    "pointsPerDifferingWeek": 0.33,
+    "predictedGainPct": 1.4
+  },
+  "close": {
+    "teamWeeks": 36531,
+    "lineupsDiffer": 300,
+    "winsMaxLineup": 128,
+    "winsWinLineup": 125,
+    "flippedToWin": 14,
+    "flippedToLoss": 17,
+    "extraWinsPer100Differing": -1,
+    "se": 1.86,
+    "pointsPerDifferingWeek": -0.37,
+    "predictedGainPct": 1.63
+  },
+  "favored": {
+    "teamWeeks": 32386,
+    "lineupsDiffer": 303,
+    "winsMaxLineup": 204,
+    "winsWinLineup": 200,
+    "flippedToWin": 12,
+    "flippedToLoss": 16,
+    "extraWinsPer100Differing": -1.32,
+    "se": 1.75,
+    "pointsPerDifferingWeek": -0.1,
+    "predictedGainPct": 1.36
+  },
+  "changeStyles": {
+    "close:better": 106,
+    "underdog:upside": 35,
+    "favored:safer": 28,
+    "underdog:worse": 99,
+    "favored:worse": 150,
+    "close:worse": 138,
+    "close:safer": 22,
+    "favored:better": 106,
+    "close:upside": 34,
+    "underdog:better": 37,
+    "favored:upside": 19,
+    "underdog:safer": 9
+  }
+}

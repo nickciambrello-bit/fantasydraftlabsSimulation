@@ -22,8 +22,9 @@ describe("league navigation", () => {
     expect(tab("/live-draft/xyz")).toBe("draft:Draft day");
   });
 
-  it("gives Season three tabs, with Track record under none of them", () => {
-    expect(SUB_TABS.season.map((t) => t.label)).toEqual(["Lineup", "Waivers", "Trades"]);
+  it("gives Season four tabs, with Track record under none of them", () => {
+    expect(SUB_TABS.season.map((t) => t.label)).toEqual(["Lineup", "Waivers", "Playoff plan", "Trades"]);
+    expect(tab("/season/playoff-plan")).toBe("season:Playoff plan");
     expect(tab("/season/start-sit")).toBe("season:Lineup");
     expect(tab("/season/trade")).toBe("season:Trades");
     expect(tab("/season/track-record")).toBe("season:none");

@@ -94,24 +94,58 @@ export async function fetchSleeperPlayersLite(): Promise<SleeperPlayerLite[]> {
   return players;
 }
 
-let birthDates: { at: number; map: Map<string, string> } | null = null;
+type RawPlayer = {
+  position?: string;
+  birth_date?: string | null;
+  full_name?: string;
+  team?: string | null;
+  depth_chart_order?: number | null;
+  depth_chart_position?: string | null;
+  injury_status?: string | null;
+};
+let playersDb: { at: number; raw: Record<string, RawPlayer> } | null = null;
 
 /**
- * Birth dates by Sleeper player id (fantasy positions only), for age curves.
- * Sleeper's player database is several MB, too big for Next's fetch cache,
- * so it is kept in memory for 12 hours per server instance.
+ * Sleeper's full player database. It is several MB, too big for Next's fetch
+ * cache, so it is kept in memory for 12 hours per server instance.
  */
-export async function fetchPlayerBirthDates(): Promise<Map<string, string>> {
-  if (birthDates && Date.now() - birthDates.at < 12 * 3600e3) return birthDates.map;
+async function sleeperPlayersDb(): Promise<Record<string, RawPlayer>> {
+  if (playersDb && Date.now() - playersDb.at < 12 * 3600e3) return playersDb.raw;
   const res = await fetch("https://api.sleeper.app/v1/players/nfl", { cache: "no-store" });
   if (!res.ok) throw new Error("Could not load Sleeper's player database.");
-  const raw = (await res.json()) as Record<string, { position?: string; birth_date?: string | null }>;
+  const raw = (await res.json()) as Record<string, RawPlayer>;
+  playersDb = { at: Date.now(), raw };
+  return raw;
+}
+
+/** Birth dates by Sleeper player id (fantasy positions only), for age curves. */
+export async function fetchPlayerBirthDates(): Promise<Map<string, string>> {
+  const raw = await sleeperPlayersDb();
   const map = new Map<string, string>();
   for (const [id, p] of Object.entries(raw)) {
     if (p?.birth_date && p.position && FANTASY_POSITIONS.has(p.position)) map.set(id, p.birth_date);
   }
-  birthDates = { at: Date.now(), map };
   return map;
+}
+
+export type DepthChartRow = { id: string; name: string; team: string | null; position: string; depthOrder: number | null; injuryStatus: string | null };
+
+/** Every running back on an NFL team with his place on Sleeper's depth chart (1 = starter), for handcuffs. */
+export async function fetchRbDepthChart(): Promise<DepthChartRow[]> {
+  const raw = await sleeperPlayersDb();
+  const rows: DepthChartRow[] = [];
+  for (const [id, p] of Object.entries(raw)) {
+    if (p?.position !== "RB" || !p.team) continue;
+    rows.push({
+      id,
+      name: p.full_name ?? id,
+      team: p.team,
+      position: "RB",
+      depthOrder: p.depth_chart_position === "RB" && typeof p.depth_chart_order === "number" ? p.depth_chart_order : null,
+      injuryStatus: p.injury_status ?? null,
+    });
+  }
+  return rows;
 }
 
 // Builds a lookup from normalized name (+ position, when available) to a

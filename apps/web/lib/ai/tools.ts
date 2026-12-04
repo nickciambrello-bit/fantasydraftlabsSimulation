@@ -22,6 +22,7 @@ import {
   SLOT_ELIGIBILITY,
   startSitAdvice,
   strategyTrackRecord,
+  swapStyle,
   summarizeDraftPlan,
   type FaabClaim,
   type LeagueTeam,
@@ -32,6 +33,7 @@ import {
   weekRange,
 } from "@fantasy-labs/engine";
 import { buildDraftRoomSetup } from "@/lib/draftSetup";
+import { buildPlayoffPlan, stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
 import { logPredictions } from "@/lib/ledger/log";
 import { outlookPredictions, startSitPredictions, tradePrediction, waiverPredictions } from "@/lib/ledger/predictions";
 import { loadLedger, summarizeLedger } from "@/lib/ledger/report";
@@ -280,7 +282,7 @@ const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper f
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
 The person signed in with their Fantasy Draft Labs account; tools only reach leagues they connected in the app (call my_leagues to see them). If they have none, send them to the app to connect a Sleeper league.
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
-Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning).
+Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents.
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
 Each league's rules (keeper count and cost, undrafted penalty, keeper years, draft order and lottery, playoff seeding) come from its League rules page in the app; JandO's are: 1 keeper kept at the round he was drafted (undrafted: next-season ADP round + 2) for one year, snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
 
@@ -401,7 +403,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     {
       title: "Start/sit advice",
       description:
-        "Simulates the team's matchup 6,000 times and returns the lineup most likely to WIN (not just the highest projection), the win chance, recommended changes, close calls and the bench. Same engine as the app's Start/Sit page.",
+        "Simulates the team's matchup 6,000 times and returns the lineup most likely to WIN (not just the highest projection), the win chance, whether the team is the underdog / favored / close (and so should lean on ceiling or floor), recommended changes labeled 'more upside' or 'safer floor', close calls and the bench. Same engine as the app's Start/Sit page.",
       inputSchema: { league_id: leagueId, team, week: z.number().int().optional().describe("NFL week. Defaults to the current week.") },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -446,6 +448,8 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         opponentProjectedScore: r1(advice.oppMean),
         likelyRange10to90: advice.myRange.map(r1),
         winPctStartingByProjectionAlone: r1(advice.projectedLineupWinPct),
+        stance: advice.stance,
+        strategy: stanceAdvice(advice.stance, advice.projectedLineupWinPct),
         sleeperLineupMatchesAdvice: current.size === 0 ? null : ![...starterIds].some((x) => !current.has(x)),
         recommendedLineup: advice.lineup.map((s) => {
           const p = s.player ? byId.get(s.player.id) : null;
@@ -457,16 +461,17 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           slot: c.slot,
           winPctGain: r1(c.winDelta),
           projectionDifference: r1(c.projectionDelta),
+          kindOfSwap: STYLE_LABEL[swapStyle(c.out, c.in)],
         })),
         closeCalls: advice.alternatives
           .filter((x) => x.winDelta > -3)
           .slice(0, 6)
-          .map((c) => ({ start: nameOf(c.in.id), insteadOf: nameOf(c.out.id), winPctChange: r1(c.winDelta), projectionChange: r1(c.projectionDelta) })),
+          .map((c) => ({ start: nameOf(c.in.id), insteadOf: nameOf(c.out.id), winPctChange: r1(c.winDelta), projectionChange: r1(c.projectionDelta), kindOfSwap: STYLE_LABEL[swapStyle(c.out, c.in)] })),
         bench: roster
           .filter((p) => !starterIds.has(p.id))
           .sort((x, y) => y.projection - x.projection)
           .map((p) => ({ player: p.name, position: p.position, ...weekOutlook(p, scoring), note: p.note ?? p.status ?? undefined })),
-        method: `${WEEK_METHOD} Each player's week is simulated 6,000 times from that range. Opponent uses the lineup set in Sleeper, or their best projected lineup. Out/IR/suspended = 0.`,
+        method: `${WEEK_METHOD} Each player's week is simulated 6,000 times from that range. Opponent uses the lineup set in Sleeper, or their best projected lineup. Out/IR/suspended = 0. The lineup maximizes the chance to WIN, not projected points: as an underdog it can trade a little projection for ceiling, as a favorite for floor (only when the gain beats simulation noise). It differs from the highest-projected lineup in under 1% of weeks, and on 88,000 real team-weeks (2024-25) those differences won about as often as the highest-projected lineup: treat floor vs ceiling as a tie-breaker.`,
       };
     })
   );
@@ -550,7 +555,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     {
       title: "Waiver pickups and FAAB bids",
       description:
-        "Ranks free agents by projected starting-lineup points they add to the team over the next weeks (after the cheapest drop), with FAAB bid suggestions based on what winning claims in this league paid for similar players. Same engine as the app's Waivers page.",
+        "Ranks free agents by projected starting-lineup points they add to the team over the next weeks (after the cheapest drop), with FAAB bid suggestions based on what winning claims in this league paid for similar players. Same engine as the app's Waivers page. For the fantasy playoffs (handcuffs, DEF/K streamers, blocking pickups), use playoff_plan.",
       inputSchema: {
         league_id: leagueId,
         team,
@@ -670,6 +675,28 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         }),
         method:
           "Points added to the best starting lineup each week (Sleeper's weekly projections in league scoring, blended with our own model for the current week; thisWeek has the floor / median / ceiling), minus the drop that costs least. Bids: what winning claims in this league paid for comparable players (same position, similar projected rank, recent weeks weigh more). 'Sure win' = $1 more than any other team has left.",
+      };
+    })
+  );
+
+  server.registerTool(
+    "playoff_plan",
+    {
+      title: "Playoff waiver plan",
+      description:
+        "Waiver moves for the fantasy playoffs: free agents ranked by points they add to the team's lineup in the playoff weeks only (soft playoff matchups rise), DEF and K streamers for each playoff week vs what the team has, backup RBs (handcuffs) behind the team's starting RBs and whether they're available, and 'blocking' pickups: free agents the team's likely playoff opponents would start against it, weighted by the chance of meeting each opponent in each round. Also the chance of facing each team by round.",
+      inputSchema: { league_id: leagueId, team },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; team?: string }) => {
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
+      const { rosters, users, names } = await loadLeagueBasics(id);
+      const me = findRoster(rosters, users, names, a.team, d);
+      const plan = await buildPlayoffPlan(id, me.roster_id, await fetchSavedRules(ctx.supabase, L.id));
+      return {
+        ...plan,
+        method:
+          "Playoff weeks use Sleeper's projections for those weeks (league scoring), which already account for the opponent. Pickups: points added to the best starting lineup in the playoff weeks, after the cheapest drop. Handcuffs: next RB on Sleeper's depth chart behind each RB the team starts in the playoffs (his projection assumes the starter plays; it jumps if the starter is out). Blocking: for each free agent, the points he'd add to each other team's lineup in the weeks it could play this team, times the chance they meet in that round (2,000 simulated seasons, same seeding rules as season_outlook). A $0 FAAB bid still works when no one else bids; free agents can be added after waivers clear. Nothing here changes Sleeper.",
       };
     })
   );
