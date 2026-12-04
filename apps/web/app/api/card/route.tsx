@@ -21,7 +21,6 @@ const C = {
   line: "rgba(255,255,255,0.10)",
   panel: "rgba(255,255,255,0.05)",
 };
-const GRADE: Record<string, string> = { A: C.accent, B: "#6ee7b7", C: C.muted, D: "#fda4af", F: C.bad };
 
 const fonts = Promise.all([
   fetch(new URL("./Inter-Regular.otf", import.meta.url)).then((r) => r.arrayBuffer()),
@@ -29,7 +28,7 @@ const fonts = Promise.all([
   fetch(new URL("./InterDisplay-Black.otf", import.meta.url)).then((r) => r.arrayBuffer()),
 ]);
 
-function Frame({ league, kicker, title, children, foot }: { league: string; kicker: string; title: string; children: React.ReactNode; foot?: string }) {
+function Frame({ league, kicker, title, children, foot = "— Monte" }: { league: string; kicker: string; title: string; children: React.ReactNode; foot?: string }) {
   return (
     <div
       style={{
@@ -59,125 +58,19 @@ function Frame({ league, kicker, title, children, foot }: { league: string; kick
   );
 }
 
-function Awards({ p }: { p: Extract<CardPayload, { k: "awards" }> }) {
-  return (
-    <Frame league={p.L} kicker={`Week ${p.w}`} title="The weekly awards" foot="Real scores from Sleeper">
-      {p.a.map((a, i) => (
-        <div key={i} style={{ display: "flex", flexDirection: "column", padding: "20px 28px", marginBottom: 16, borderRadius: 22, backgroundColor: C.panel, border: `2px solid ${C.line}` }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <span style={{ fontSize: 26, fontWeight: 700, color: a.t === "Basement" || a.t === "Bench blunder" ? C.bad : C.accent, textTransform: "uppercase", letterSpacing: 2 }}>{a.t}</span>
-            <span style={{ fontSize: 26, color: C.muted }}>{a.s}</span>
-          </div>
-          <div style={{ display: "flex", fontSize: 44, fontWeight: 700, marginTop: 4 }}>{a.n}</div>
-        </div>
-      ))}
-    </Frame>
-  );
-}
+const HOT = new Set(["Fraud watch", "Free fall", "Rock bottom", "Crime scene", "Trade autopsy", "Toilet bowl", "Can't set a lineup"]);
 
-function Power({ p }: { p: Extract<CardPayload, { k: "power" }> }) {
-  const rows = p.r.slice(0, 12);
-  const size = rows.length > 10 ? 34 : 38;
+function Story({ p }: { p: Extract<CardPayload, { k: "story" }> }) {
+  const color = HOT.has(p.label) ? C.bad : C.accent;
+  const size = p.h.length > 90 ? 54 : p.h.length > 55 ? 64 : 76;
   return (
-    <Frame league={p.L} kicker={`After week ${p.w}`} title="Power rankings" foot={p.odds ? "Ranked by title odds, 3,000 simulated seasons" : "Ranked by record, then points"}>
-      {rows.map((r, i) => (
-        <div key={i} style={{ display: "flex", alignItems: "center", padding: "11px 8px", borderBottom: `2px solid ${C.line}`, fontSize: size }}>
-          <span style={{ display: "flex", width: 64, fontFamily: "InterDisplay", color: i < 3 ? C.accent : C.muted }}>{i + 1}</span>
-          <span style={{ display: "flex", width: 74, fontSize: 26, color: r.m ? (r.m > 0 ? C.accent : C.bad) : C.subtle }}>{r.m ? `${r.m > 0 ? "▲" : "▼"}${Math.abs(r.m)}` : "–"}</span>
-          <span style={{ display: "flex", flex: 1, fontWeight: 700 }}>{r.n}</span>
-          <span style={{ display: "flex", width: 120, justifyContent: "flex-end", color: C.muted }}>{r.rec}</span>
-          {p.odds && <span style={{ display: "flex", width: 150, justifyContent: "flex-end", color: C.fg }}>{r.o === null ? "" : r.o < 0.1 ? "<0.1%" : `${r.o < 10 ? r.o.toFixed(1) : Math.round(r.o)}%`}</span>}
-        </div>
-      ))}
-    </Frame>
-  );
-}
-
-function SwingBox({ label, color, s }: { label: string; color: string; s: { n: string; from: number; to: number } }) {
-  const d = s.to - s.from;
-  return (
-    <div style={{ display: "flex", flexDirection: "column", padding: "34px 40px", marginBottom: 28, borderRadius: 28, backgroundColor: C.panel, border: `3px solid ${color}` }}>
-      <span style={{ display: "flex", fontSize: 30, fontWeight: 700, color, letterSpacing: 3, textTransform: "uppercase" }}>{label}</span>
-      <span style={{ display: "flex", fontSize: 58, fontWeight: 700, marginTop: 8 }}>{s.n}</span>
-      <div style={{ display: "flex", alignItems: "baseline", marginTop: 18 }}>
-        <span style={{ fontSize: 40, color: C.muted }}>{fmtPct(s.from)}</span>
-        <span style={{ fontSize: 40, color: C.muted, margin: "0 22px" }}>→</span>
-        <span style={{ fontFamily: "InterDisplay", fontSize: 96, color }}>{fmtPct(s.to)}</span>
+    <Frame league={p.L} kicker="Monte's take" title={p.label}>
+      <div style={{ display: "flex", flexDirection: "column", padding: "36px 40px", borderRadius: 28, backgroundColor: C.panel, borderLeft: `10px solid ${color}` }}>
+        <span style={{ display: "flex", fontWeight: 700, fontSize: size, lineHeight: 1.15 }}>{p.h}</span>
       </div>
-      <span style={{ display: "flex", fontSize: 30, color: C.muted, marginTop: 6 }}>{`Title odds ${d >= 0 ? "+" : "−"}${Math.abs(Math.round(d * 10) / 10)} points this week`}</span>
-    </div>
-  );
-}
-const fmtPct = (n: number) => (n < 0.1 ? "<0.1%" : `${n < 10 ? n.toFixed(1) : Math.round(n)}%`);
-
-function Swing({ p }: { p: Extract<CardPayload, { k: "swing" }> }) {
-  return (
-    <Frame league={p.L} kicker={`Week ${p.w}`} title="Stock up, stock down" foot="Title odds, 3,000 simulated seasons">
-      {p.up && <SwingBox label="Stock up" color={C.accent} s={p.up} />}
-      {p.down && <SwingBox label="Stock down" color={C.bad} s={p.down} />}
-    </Frame>
-  );
-}
-
-function Trade({ p }: { p: Extract<CardPayload, { k: "trade" }> }) {
-  return (
-    <Frame league={p.L} kicker={p.when} title="Trade report card" foot="Graded on real points since the trade">
-      {p.sides.map((s, i) => (
-        <div key={i} style={{ display: "flex", alignItems: "center", padding: "28px 32px", marginBottom: 22, borderRadius: 26, backgroundColor: C.panel, border: `2px solid ${C.line}` }}>
-          <div
-            style={{
-              display: "flex",
-              width: 170,
-              height: 170,
-              borderRadius: 24,
-              alignItems: "center",
-              justifyContent: "center",
-              fontFamily: "InterDisplay",
-              fontSize: s.g ? 130 : 40,
-              color: s.g ? GRADE[s.g] : C.muted,
-              border: `4px solid ${s.g ? GRADE[s.g] : C.line}`,
-            }}
-          >
-            {s.g ?? "TBD"}
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", marginLeft: 34, flex: 1 }}>
-            <span style={{ display: "flex", fontSize: 44, fontWeight: 700 }}>{s.n}</span>
-            <span style={{ display: "flex", fontSize: 28, color: C.muted, marginTop: 6 }}>{`Got: ${s.got.join(", ") || "nothing"}`}</span>
-            <span style={{ display: "flex", fontSize: 28, color: C.subtle, marginTop: 6 }}>{`${s.sh}% of the value so far`}</span>
-          </div>
-        </div>
-      ))}
-      <div style={{ display: "flex", fontSize: 30, color: C.muted, marginTop: 8 }}>{p.sum}</div>
-    </Frame>
-  );
-}
-
-function GameSide({ s, align }: { s: { n: string; rec: string; p: number | null }; align: "flex-start" | "flex-end" }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: align, width: 400 }}>
-      <span style={{ display: "flex", fontSize: 48, fontWeight: 700, textAlign: align === "flex-end" ? "right" : "left" }}>{s.n}</span>
-      <span style={{ display: "flex", fontSize: 30, color: C.muted, marginTop: 6 }}>{s.rec}</span>
-      {s.p !== null && <span style={{ display: "flex", fontFamily: "InterDisplay", fontSize: 110, marginTop: 14, color: s.p >= 50 ? C.accent : C.cyan }}>{`${Math.round(s.p)}%`}</span>}
-    </div>
-  );
-}
-
-function Game({ p }: { p: Extract<CardPayload, { k: "game" }> }) {
-  return (
-    <Frame league={p.L} kicker={`Week ${p.w}`} title="Game of the week" foot={p.a.p !== null ? "Win odds: 6,000 simulated games" : ""}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginTop: 30 }}>
-        <GameSide s={p.a} align="flex-start" />
-        <span style={{ display: "flex", fontFamily: "InterDisplay", fontSize: 54, color: C.subtle, marginTop: 4 }}>vs</span>
-        <GameSide s={p.b} align="flex-end" />
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", marginTop: 70, padding: "32px 36px", borderRadius: 26, backgroundColor: C.panel, border: `2px solid ${C.line}` }}>
-        <span style={{ display: "flex", fontSize: 26, color: C.accent, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" }}>The history</span>
-        <span style={{ display: "flex", fontSize: 40, fontWeight: 700, marginTop: 10 }}>{p.h2h}</span>
-        <span style={{ display: "flex", fontSize: 32, color: C.muted, marginTop: 16 }}>{p.hook}</span>
-      </div>
-      {(p.facts ?? []).map((f, i) => (
-        <div key={i} style={{ display: "flex", fontSize: 32, color: C.fg, marginTop: i ? 14 : 34, paddingLeft: 8 }}>
-          <span style={{ color: C.accent, marginRight: 16 }}>•</span>
+      {p.f.map((f, i) => (
+        <div key={i} style={{ display: "flex", fontSize: 40, color: C.fg, marginTop: i ? 22 : 44, paddingLeft: 8, lineHeight: 1.3 }}>
+          <span style={{ color, marginRight: 18 }}>•</span>
           <span style={{ display: "flex", flex: 1 }}>{f}</span>
         </div>
       ))}
@@ -185,9 +78,39 @@ function Game({ p }: { p: Extract<CardPayload, { k: "game" }> }) {
   );
 }
 
+function RivalSide({ s, align }: { s: { n: string; rec: string; pf: number }; align: "flex-start" | "flex-end" }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: align, width: 410 }}>
+      <span style={{ display: "flex", fontSize: 50, fontWeight: 700, textAlign: align === "flex-end" ? "right" : "left" }}>{s.n}</span>
+      <span style={{ display: "flex", fontFamily: "InterDisplay", fontSize: 88, marginTop: 10, color: C.accent }}>{s.rec}</span>
+      <span style={{ display: "flex", fontSize: 30, color: C.muted, marginTop: 4 }}>{`${s.pf} points`}</span>
+    </div>
+  );
+}
+
+function Rivalry({ p }: { p: Extract<CardPayload, { k: "rivalry" }> }) {
+  return (
+    <Frame league={p.L} kicker={`Week ${p.w}`} title="Game of the week">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginTop: 20 }}>
+        <RivalSide s={p.a} align="flex-start" />
+        <span style={{ display: "flex", fontFamily: "InterDisplay", fontSize: 54, color: C.subtle, marginTop: 4 }}>vs</span>
+        <RivalSide s={p.b} align="flex-end" />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", marginTop: 60, padding: "32px 36px", borderRadius: 26, backgroundColor: C.panel, border: `2px solid ${C.line}` }}>
+        <span style={{ display: "flex", fontSize: 26, color: C.accent, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" }}>The history</span>
+        {p.lines.map((l, i) => (
+          <span key={i} style={{ display: "flex", fontSize: i ? 32 : 42, fontWeight: i ? 400 : 700, color: i ? C.muted : C.fg, marginTop: i ? 14 : 10 }}>
+            {l}
+          </span>
+        ))}
+      </div>
+    </Frame>
+  );
+}
+
 function Roast({ p }: { p: Extract<CardPayload, { k: "roast" }> }) {
   return (
-    <Frame league={p.L} kicker="Roast of the week" title={p.n} foot="Every number is real">
+    <Frame league={p.L} kicker="Monte roasts" title={p.n}>
       {p.lines.map((l, i) => (
         <div key={i} style={{ display: "flex", padding: "26px 30px", marginBottom: 20, borderRadius: 24, backgroundColor: C.panel, borderLeft: `8px solid ${i === 0 ? C.bad : C.warn}` }}>
           <span style={{ display: "flex", fontSize: p.lines.length === 1 ? 52 : l.length > 150 ? 32 : 38, lineHeight: 1.3 }}>{l}</span>
@@ -199,16 +122,10 @@ function Roast({ p }: { p: Extract<CardPayload, { k: "roast" }> }) {
 
 function Card({ p }: { p: CardPayload }) {
   switch (p.k) {
-    case "awards":
-      return <Awards p={p} />;
-    case "power":
-      return <Power p={p} />;
-    case "swing":
-      return <Swing p={p} />;
-    case "trade":
-      return <Trade p={p} />;
-    case "game":
-      return <Game p={p} />;
+    case "story":
+      return <Story p={p} />;
+    case "rivalry":
+      return <Rivalry p={p} />;
     case "roast":
       return <Roast p={p} />;
   }

@@ -50,7 +50,6 @@ import { buildTradeContext, counterOffers, tradeWorth } from "@/lib/tradeTools";
 import { loadTradeSetup } from "@/lib/tradeSetup";
 import { loadTradeHistory } from "@/lib/tradeHistory";
 import { loadBanter } from "@/lib/banter/load";
-import { recordOf } from "@/lib/banter/stats";
 import { liveDraftAdvice } from "@/lib/liveCoach";
 import {
   buildManagerNameLookup,
@@ -295,7 +294,7 @@ const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper f
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
 The person signed in with their Fantasy Draft Labs account; tools only reach leagues they connected in the app (call my_leagues to see them). If they have none, send them to the app to connect a Sleeper league.
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
-Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). injury_report lists injured players across the league (status, body part, latest NFL practice report, starters at risk); injury fields elsewhere carry the same summary. Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. For trash talk, recaps and videos, league_storylines has weekly awards, power rankings, roasts, head-to-head history and share-card pictures. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
+Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). injury_report lists injured players across the league (status, body part, latest NFL practice report, starters at risk); injury fields elsewhere carry the same summary. Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. For trash talk, recaps and videos, league_storylines hands you the league's best storylines (plain facts only) plus share-card pictures; the monte prompt gives you the voice. In trash talk, never quote odds, projections, grades or percentages: only records, points, scores, streaks, bench points and trades. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
 Each league's rules (keeper count and cost, undrafted penalty, keeper years, draft order and lottery, playoff seeding) come from its League rules page in the app; JandO's are: 1 keeper kept at the round he was drafted (undrafted: next-season ADP round + 2) for one year, snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
 
@@ -1416,90 +1415,72 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
   server.registerTool(
     "league_storylines",
     {
-      title: "League storylines and trash-talk material",
+      title: "League storylines for trash talk (Monte)",
       description:
-        "Everything for trash talk, recaps, hype posts and videos about the league: last week's awards (top score, beatdown, photo finish, robbed, stole one, bench blunder, basement, player and dud of the week), power rankings with title-odds movement since last week, stock up / stock down, the game of the week with all-time head-to-head, every matchup's head-to-head history, this season's trades with grades, roast lines for every team (hottest first), season stats (record, points, streak, schedule luck, points left on the bench) and share-card picture links with captions ready for the group chat. Every number is a real Sleeper result or the app's existing odds.",
+        "The league's best trash-talk material right now, already ranked: fraud watch (high in the standings, low in points), cursed teams (lots of points, bad record), the manager leaving the most points on the bench, win and losing streaks, team names their season is making fun of, trade autopsies (what each side's players have actually scored since), trade-shy managers, the season's lowest score, last week's robbery and blowout, and the toilet bowl. Plus every matchup this week with its all-time head-to-head, plain standings (record, points for and against, streak, bench points, season high and low), last week's scores, roast lines per team, and share-card picture links with captions. Plain facts only: no odds, projections or grades. Use it with the monte prompt for group-chat posts, video scripts and recaps.",
       inputSchema: {
         league_id: leagueId,
-        week: z.number().int().optional().describe("Week for the awards. Defaults to the last week played."),
+        week: z.number().int().optional().describe("The week to talk about. Defaults to the last week played."),
         team: z.string().optional().describe("Focus team for roasts (name, Sleeper username or roster id). Leave empty for every team."),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     run(async (a: { league_id?: string; week?: number; team?: string }) => {
       const { id } = await resolveLeague(ctx, a.league_id);
-      const b = await loadBanter(id, { supabase: ctx.supabase, week: a.week });
+      const b = await loadBanter(id, { week: a.week });
       let roasts = b.roasts;
       if (a.team) {
         const [users, rosters] = await Promise.all([fetchSleeperUsers(id), fetchSleeperRosters(id)]);
         const r = findRoster(rosters, users, buildManagerNameLookup(users, rosters), a.team, {});
         roasts = roasts.filter((x) => x.rosterId === r.roster_id);
       }
-      const card = (c: (typeof b.cards)[number]) => ({ title: c.title, imageUrl: `${ctx.origin}${c.imagePath}`, caption: c.caption });
+      const keep = new Set(roasts.map((r) => `roast-${r.rosterId}`));
       return {
         league: b.league,
         season: b.season,
-        awardsWeek: b.week,
-        currentWeek: b.currentWeek,
-        awards: b.awards.map(({ title, team, stat, line }) => ({ title, team, stat, line })),
-        powerRankings: b.power.map((p) => ({ rank: p.rank, team: p.team, record: p.record, pointsFor: p.pointsFor, titlePct: p.titlePct, titleOddsChange: p.titleMove, placesMoved: p.rankMove })),
-        stockUp: b.swings.up && { team: b.swings.up.team, titlePct: b.swings.up.titlePct, change: b.swings.up.titleMove },
-        stockDown: b.swings.down && { team: b.swings.down.team, titlePct: b.swings.down.titlePct, change: b.swings.down.titleMove },
-        gameOfTheWeek: b.game && { week: b.game.week, teams: [b.game.a, b.game.b], headToHead: b.game.headToHeadText, hook: b.game.hook },
-        matchupHistory: b.rivalries,
-        trades: b.trades.map((t) => ({
-          week: t.week,
-          summary: t.summary,
-          sides: t.sides.map((s) => ({ team: s.team, grade: s.grade, sharePct: Math.round(s.share), got: [...s.players.map((p) => p.name), ...s.picks.map((p) => `${p.season} round ${p.round}${p.became ? ` (became ${p.became})` : ""}`)] })),
-        })),
-        roasts: roasts.map((r) => ({ team: r.team, lines: r.lines.slice(0, 5).map((l) => l.text) })),
-        seasonStats: b.lines
-          .sort((x, y) => y.wins - x.wins || y.pointsFor - x.pointsFor)
-          .map((l) => ({
-            team: l.team,
-            record: recordOf(l),
-            pointsFor: l.pointsFor,
-            pointsAgainst: l.pointsAgainst,
-            streak: l.streak > 0 ? `won ${l.streak}` : l.streak < 0 ? `lost ${-l.streak}` : "none",
-            scheduleLuckWins: l.luck,
-            benchPointsLeft: l.benchLeft,
-            bestWeek: l.best,
-            worstWeek: l.worst,
-            last3WeeksPoints: l.last3,
-          })),
-        shareCards: b.cards.filter((c) => !c.id.startsWith("roast-") || roasts.some((r) => c.id === `roast-${r.rosterId}`)).map(card),
+        weekJustPlayed: b.week,
+        upcomingWeek: b.currentWeek,
+        storylines: b.storylines.map(({ label, headline, facts, teams }) => ({ label, headline, facts, teams })),
+        matchupsThisWeek: b.rivalries.map((r) => ({ teams: [`${r.a.team} (${r.a.record})`, `${r.b.team} (${r.b.record})`], history: r.lines })),
+        lastWeekScores: b.results.map((r) => `${r.winner} ${r.winnerPoints.toFixed(1)}, ${r.loser} ${r.loserPoints.toFixed(1)}`),
+        standings: b.standings,
+        roasts: roasts.map((r) => ({ team: r.team, lines: r.lines })),
+        shareCards: b.cards.filter((c) => !c.id.startsWith("roast-") || keep.has(c.id)).map((c) => ({ title: c.title, imageUrl: `${ctx.origin}${c.imagePath}`, caption: c.caption })),
         guidance:
-          "Use this for fun league content: trash talk, recaps, video scripts, group-chat posts. Keep it about fantasy football (lineups, trades, luck, results), never personal. Use the real numbers; don't invent stats. scheduleLuckWins = actual wins minus the wins the team's weekly scores would earn on average against everyone (+ lucky, - unlucky). titlePct comes from the app's daily simulation snapshot (3,000 seasons) and titleOddsChange compares with last week's. shareCards are 1080x1350 pictures anyone can open, with captions ready to paste.",
+          "Everything here is a plain fact from Sleeper: records, points, scores, streaks, bench points (points the team's benched players scored beyond its starters, with the best possible lineup) and trades (points each traded player has scored in his new team's lineup since). Don't add odds, projections, grades or percentages, and don't invent stats. Keep it about fantasy football, never personal. shareCards are 1080x1350 pictures anyone can open, with captions ready to paste.",
       };
     })
   );
 
   server.registerPrompt(
-    "trash_talk",
+    "monte",
     {
-      title: "Trash talk for the group chat",
-      description: "Writes league trash talk from real results: a short video script, a group-chat post, or a weekly recap.",
+      title: "Monte: league trash talk",
+      description: "Monte, the league's stat-nerd roast master, writes trash talk from real results: a group-chat drop, a 60-second video script, matchup hype, a comeback for a roasted friend, or a season roast.",
       argsSchema: {
-        format: z.string().optional().describe("video (60-second script, default), post (group-chat message) or recap (weekly newsletter)"),
-        target: z.string().optional().describe("A team to roast, if any"),
+        format: z.string().optional().describe("drop (group-chat post, default), video (60-second script), hype (one matchup), comeback (defend a team that got roasted) or season (end-of-season roast)"),
+        target: z.string().optional().describe("A team to focus on, if any"),
         week: z.string().optional().describe("Week number; defaults to the last week played"),
       },
     },
     (args: { format?: string; target?: string; week?: string }) => {
-      const format = (args.format ?? "video").toLowerCase();
-      const ask =
-        format.startsWith("post")
-          ? "Write a punchy group-chat post (under 120 words) that I can paste with the matching share card."
-          : format.startsWith("recap")
-            ? "Write a weekly league recap newsletter: awards, power rankings with who moved, the game of the week preview and one roast. Short sections, big energy."
-            : "Write a 60-second trash-talk video script: a cold open hook, 4-6 quick beats (each with on-screen text and a voiceover line), and a closer that sets up next week. Note which share card to show on screen for each beat.";
+      const f = (args.format ?? "drop").toLowerCase();
+      const job = f.startsWith("video")
+        ? "Write a 60-second video script: a cold-open hook, 4 to 6 quick beats (each with on-screen text and a voiceover line, and which share card to show), and a closer that sets up next week."
+        : f.startsWith("hype")
+          ? `Write a hype post for ${args.target ? `${args.target}'s matchup` : "the game of the week"}: the all-time history, the records, who's hot and who's not, and a prediction you'd bet your keeper on (said as a joke, no numbers).`
+          : f.startsWith("come")
+            ? `Write a comeback for ${args.target ?? "my team"}: take every roast in the data about them and flip it, Monte-style, with the facts that make them look good.`
+            : f.startsWith("season")
+              ? "Write an end-of-season roast: one award per team, each backed by a real stat from the season."
+              : "Write a group-chat drop: 4 or 5 short punches, one storyline each, with an emoji to lead each one. Under 120 words.";
       return {
         messages: [
           {
             role: "user" as const,
             content: {
               type: "text" as const,
-              text: `Call league_storylines${args.week ? ` for week ${args.week}` : ""}${args.target ? ` with team "${args.target}"` : ""} for my league. ${ask}${args.target ? ` Make ${args.target} the main target.` : ""} Use only the real numbers it returns, keep it about fantasy football and not personal, and make it funny enough that the league actually reads it.`,
+              text: `You're Monte: a stat nerd with a roast comic's timing. You've watched every game this league has played and you remember all of it. Call league_storylines${args.week ? ` for week ${args.week}` : ""}${args.target ? ` with team "${args.target}"` : ""} for my league, pick the best 3 to 5 storylines (fraud watch, name checks, trade autopsies and bench disasters usually hit hardest), and turn each into a joke the facts set up. Rules: only plain facts it gives you (records, points, scores, streaks, bench points, trades, head-to-head). Never use odds, projections, grades or percentages. Round points to whole numbers unless a decimal is funnier. Short sentences, confident, petty, never mean about anything but fantasy football. ${job}${args.target ? ` Make ${args.target} the star (or the victim).` : ""}`,
             },
           },
         ],

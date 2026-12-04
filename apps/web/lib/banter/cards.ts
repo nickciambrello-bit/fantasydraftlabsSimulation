@@ -3,14 +3,11 @@
 // make one (no league data is looked up when the picture is drawn, so the
 // link works for anyone it's sent to and loads fast). Edge-safe: WebCrypto only.
 
-export type CardKind = "awards" | "power" | "swing" | "trade" | "game" | "roast";
+export type CardKind = "story" | "rivalry" | "roast";
 
 export type CardPayload =
-  | { k: "awards"; L: string; w: number; a: { t: string; n: string; s: string }[] }
-  | { k: "power"; L: string; w: number; odds: boolean; r: { n: string; rec: string; o: number | null; m: number | null }[] }
-  | { k: "swing"; L: string; w: number; up: { n: string; from: number; to: number } | null; down: { n: string; from: number; to: number } | null }
-  | { k: "trade"; L: string; when: string; sides: { n: string; g: string | null; got: string[]; sh: number }[]; sum: string }
-  | { k: "game"; L: string; w: number; a: { n: string; rec: string; p: number | null }; b: { n: string; rec: string; p: number | null }; h2h: string; hook: string; facts?: string[] }
+  | { k: "story"; L: string; label: string; h: string; f: string[] }
+  | { k: "rivalry"; L: string; w: number; a: { n: string; rec: string; pf: number }; b: { n: string; rec: string; pf: number }; lines: string[] }
   | { k: "roast"; L: string; n: string; lines: string[] };
 
 export type ShareCard = {
