@@ -33,6 +33,13 @@ export type SideWorth = {
   worth: number;
   /** Players this team would have to drop to fit its roster. */
   dropped: string[];
+  /**
+   * Market value this side gets minus what it gives, in this-season starter
+   * points: each player at the most a contender would gain from him (this
+   * season's lineup + keeper value), each pick at the going rate. Zero = a
+   * fair price; this is what counter-offers even out.
+   */
+  market: number;
 };
 
 export type TradeContext = {
@@ -50,6 +57,8 @@ export type TradeContext = {
   /** In the title race (title odds 5% or more)? */
   contender: (teamId: string) => boolean;
   rate: number;
+  /** Market price of a player (this-season starter points): the most any contender other than `owner` would gain from adding him. */
+  marketValue: (playerId: string, owner: string) => number;
 };
 
 /** Out of the race, a point this season is worth a quarter of a point next year to the team. */
@@ -78,9 +87,9 @@ export function buildTradeContext(input: {
   };
   const size = slots.filter((s) => s !== "IR" && s !== "TAXI").length;
   const pickValue = (id: string) => {
-    const [round, from] = id.split("-").map(Number);
-    const o = outlooks.get(String(from));
-    return o ? expectedPickValue(o.slotOdds, round, keepers) : 0;
+    const [round, from] = id.split("-");
+    const o = outlooks.get(from);
+    return o ? expectedPickValue(o.slotOdds, Number(round), keepers) : 0;
   };
   const keeperValue = (teamId: string, players: { id: string }[]) => {
     const o = outlooks.get(teamId);
@@ -94,17 +103,58 @@ export function buildTradeContext(input: {
     }
     return best;
   };
+  const rate = input.rate ?? DEFAULT_PICK_RATE;
+  const contender = (id: string) => (outlooks.get(id)?.champPct ?? 0) >= 5;
+  const limit: RosterLimit = { size: size || 99, valueOf: rosOf };
+  // The price a seller can get: a player goes to whichever contender gains the
+  // most from him (his lineup points this season, after any roster drop, plus
+  // keeper value next year at the going rate). With several contenders
+  // bidding, that's roughly what JandO's deadline deals paid.
+  const market = new Map<string, number>();
+  const baseLineup = new Map<string, number>();
+  const baseKeeper = new Map<string, number>();
+  const marketValue = (playerId: string, owner: string) => {
+    const key = `${playerId}|${owner}`;
+    if (market.has(key)) return market.get(key)!;
+    const player = teams.find((t) => t.id === owner)?.players.find((p) => p.id === playerId);
+    let best = 0;
+    if (player) {
+      for (const buyer of teams) {
+        if (buyer.id === owner || !contender(buyer.id)) continue;
+        if (!baseLineup.has(buyer.id)) baseLineup.set(buyer.id, lineupPoints(buyer.players, weeks, slots));
+        if (!baseKeeper.has(buyer.id)) baseKeeper.set(buyer.id, keeperValue(buyer.id, buyer.players));
+        const { teams: after } = applyTradeWithDrops(teams, { teamA: buyer.id, teamB: owner, aGives: [], bGives: [playerId] }, limit);
+        const got = after.find((t) => t.id === buyer.id)!;
+        const gain = lineupPoints(got.players, weeks, slots) - baseLineup.get(buyer.id)! + (keeperValue(buyer.id, got.players) - baseKeeper.get(buyer.id)!) / rate;
+        best = Math.max(best, gain);
+      }
+      // Never below what he's worth to the owner (a contender won't sell a starter for less than he adds to its own lineup).
+      const own = teams.find((t) => t.id === owner)!;
+      const without = own.players.filter((p) => p.id !== playerId);
+      const lineupLoss = lineupPoints(own.players, weeks, slots) - lineupPoints(without, weeks, slots);
+      const keeperLoss = keeperValue(owner, own.players) - keeperValue(owner, without);
+      best = Math.max(best, lineupLoss * (contender(owner) ? 1 : SELLER_NOW_WEIGHT) + keeperLoss / rate);
+    }
+    market.set(key, best);
+    return best;
+  };
   return {
     teams,
     weeks,
     slots,
-    limit: { size: size || 99, valueOf: rosOf },
+    limit,
     pickValue,
     pickOwner: input.pickOwner,
     keeperValue,
-    contender: (id) => (outlooks.get(id)?.champPct ?? 0) >= 5,
-    rate: input.rate ?? DEFAULT_PICK_RATE,
+    contender,
+    rate,
+    marketValue,
   };
+}
+
+/** Market value of everything in a list of players and picks (this-season starter points). */
+function marketOf(ctx: TradeContext, owner: string, players: string[], picks: string[]): number {
+  return players.reduce((s, id) => s + ctx.marketValue(id, owner), 0) + picks.reduce((s, id) => s + ctx.pickValue(id), 0) / ctx.rate;
 }
 
 /** What a trade is worth to each side. */
@@ -122,66 +172,94 @@ export function tradeWorth(ctx: TradeContext, trade: FullTrade, cache = new Map<
     const pickDelta = picksIn.reduce((s, p) => s + ctx.pickValue(p), 0) - picksOut.reduce((s, p) => s + ctx.pickValue(p), 0);
     const future = pickDelta + keeperDelta;
     const weight = ctx.contender(id) ? 1 : SELLER_NOW_WEIGHT;
-    return { now: nowDelta, future, worth: nowDelta * weight + future / ctx.rate, dropped: dropped[id] ?? [] };
+    return { now: nowDelta, future, worth: nowDelta * weight + future / ctx.rate, dropped: dropped[id] ?? [], market: 0 };
   };
-  return { a: side(trade.teamA, trade.bPicks, trade.aPicks), b: side(trade.teamB, trade.aPicks, trade.bPicks) };
+  const aGets = marketOf(ctx, trade.teamB, trade.bGives, trade.bPicks);
+  const bGets = marketOf(ctx, trade.teamA, trade.aGives, trade.aPicks);
+  const a = side(trade.teamA, trade.bPicks, trade.aPicks);
+  const b = side(trade.teamB, trade.aPicks, trade.bPicks);
+  a.market = aGets - bGets;
+  b.market = bGets - aGets;
+  return { a, b };
 }
 
 export type CounterOffer = {
   /** Which side adds something: "a" (the asking team) or "b". */
   from: "a" | "b";
-  /** The player id or pick id added. */
+  /** The player id or pick id added (for a swap, the better pick the adding side gives). */
   item: string;
-  kind: "player" | "pick";
+  /** "swap": the adding side's `item` pick for the other side's `swapFor` pick. */
+  kind: "player" | "pick" | "swap";
+  swapFor?: string;
   trade: FullTrade;
   worth: { a: SideWorth; b: SideWorth };
 };
 
-/** A trade is "fair" when the two sides' worth is within this many points. */
+/** A trade is "fair" when the market values of the two sides are within this many points. */
 export const FAIR_GAP = 4;
 
+/** Is this trade a fair price? Within FAIR_GAP points or 10% of the bigger side. */
+export function isFair(w: { a: SideWorth }, size = 0): boolean {
+  return Math.abs(w.a.market) <= Math.max(FAIR_GAP, 0.1 * size);
+}
+
 /**
- * Counter-offers that even out a lopsided trade: the side that comes out
- * ahead adds one more player or pick. Ranked by how even the result is,
- * keeping the side that adds no worse than break-even where possible.
+ * Counter-offers that bring a lopsided trade to a fair price: the side getting
+ * more adds one player, one pick, or swaps one of its picks for a later one of
+ * the other side's (the way most of JandO's deadline deals were done). Ranked
+ * by how close to a fair price the result is (the best of each kind first).
  */
 export function counterOffers(ctx: TradeContext, trade: FullTrade, limit = 3): CounterOffer[] {
   const cache = new Map<string, number>();
   const base = tradeWorth(ctx, trade, cache);
-  const gap = base.a.worth - base.b.worth;
+  const gap = base.a.market;
   if (Math.abs(gap) <= FAIR_GAP) return [];
   const from: "a" | "b" = gap > 0 ? "a" : "b";
   const teamId = from === "a" ? trade.teamA : trade.teamB;
+  const otherId = from === "a" ? trade.teamB : trade.teamA;
   const team = ctx.teams.find((t) => t.id === teamId)!;
   const used = new Set([...trade.aGives, ...trade.bGives]);
   const usedPicks = new Set([...trade.aPicks, ...trade.bPicks]);
   const players = team.players
-    .filter((p) => !used.has(p.id))
+    .filter((p) => !used.has(p.id) && p.position !== "K" && p.position !== "DEF")
     .sort((x, y) => ctx.limit.valueOf(y.id) - ctx.limit.valueOf(x.id))
     .slice(0, 15)
     .map((p) => ({ item: p.id, kind: "player" as const }));
-  const picks = [...ctx.pickOwner.entries()]
-    .filter(([id, owner]) => owner === teamId && !usedPicks.has(id))
-    .map(([id]) => ({ item: id, kind: "pick" as const }));
+  const picksOf = (owner: string) => [...ctx.pickOwner.entries()].filter(([id, o]) => o === owner && !usedPicks.has(id)).map(([id]) => id);
+  const myPicks = picksOf(teamId);
+  const theirPicks = picksOf(otherId);
+  const picks = myPicks.map((id) => ({ item: id, kind: "pick" as const }));
+  const swaps = myPicks.flatMap((mine) =>
+    theirPicks.filter((theirs) => ctx.pickValue(theirs) < ctx.pickValue(mine)).map((theirs) => ({ item: mine, kind: "swap" as const, swapFor: theirs }))
+  );
   const options: CounterOffer[] = [];
-  for (const c of [...players, ...picks]) {
-    const t: FullTrade =
-      c.kind === "player"
-        ? from === "a"
-          ? { ...trade, aGives: [...trade.aGives, c.item] }
-          : { ...trade, bGives: [...trade.bGives, c.item] }
-        : from === "a"
-          ? { ...trade, aPicks: [...trade.aPicks, c.item] }
-          : { ...trade, bPicks: [...trade.bPicks, c.item] };
+  for (const c of [...players, ...picks, ...swaps]) {
+    let t: FullTrade;
+    if (c.kind === "player") t = from === "a" ? { ...trade, aGives: [...trade.aGives, c.item] } : { ...trade, bGives: [...trade.bGives, c.item] };
+    else if (c.kind === "pick") t = from === "a" ? { ...trade, aPicks: [...trade.aPicks, c.item] } : { ...trade, bPicks: [...trade.bPicks, c.item] };
+    else
+      t =
+        from === "a"
+          ? { ...trade, aPicks: [...trade.aPicks, c.item], bPicks: [...trade.bPicks, c.swapFor!] }
+          : { ...trade, bPicks: [...trade.bPicks, c.item], aPicks: [...trade.aPicks, c.swapFor!] };
     const w = tradeWorth(ctx, t, cache);
-    options.push({ from, item: c.item, kind: c.kind, trade: t, worth: w });
+    options.push({ from, item: c.item, kind: c.kind, swapFor: "swapFor" in c ? c.swapFor : undefined, trade: t, worth: w });
   }
   const adder = (o: CounterOffer) => (from === "a" ? o.worth.a.worth : o.worth.b.worth);
-  const newGap = (o: CounterOffer) => Math.abs(o.worth.a.worth - o.worth.b.worth);
-  return options
+  const newGap = (o: CounterOffer) => Math.abs(o.worth.a.market);
+  // Closest to a fair price first; between equally close ones, the one that still leaves the adding side better off.
+  const ranked = options
     .filter((o) => newGap(o) < Math.abs(gap))
-    .sort((x, y) => Number(adder(y) >= 0) - Number(adder(x) >= 0) || newGap(x) - newGap(y))
-    .slice(0, limit);
+    .sort((x, y) => Math.round(newGap(x)) - Math.round(newGap(y)) || Number(adder(y) >= 0) - Number(adder(x) >= 0));
+  // One suggestion per kind first (a pick, a swap, a player), then the rest.
+  const out: CounterOffer[] = [];
+  for (const kind of ["pick", "swap", "player"] as const) {
+    const o = ranked.find((x) => x.kind === kind);
+    if (o) out.push(o);
+  }
+  out.sort((x, y) => newGap(x) - newGap(y));
+  for (const o of ranked) if (!out.includes(o)) out.push(o);
+  return out.slice(0, limit);
 }
 
 export type TradeIdea = { trade: FullTrade; worth: { a: SideWorth; b: SideWorth }; score: number };
@@ -222,7 +300,7 @@ export function findTrades(ctx: TradeContext, me: string, options: { perPartner?
     for (const x of myTop) for (const y of theirTop) candidates.push(t([x], [y]));
     for (const [x1, x2] of pairs(myTop.slice(0, 7))) for (const y of theirTop.slice(0, 6)) candidates.push(t([x1, x2], [y]));
     for (const x of myTop.slice(0, 6)) for (const [y1, y2] of pairs(theirTop.slice(0, 7))) candidates.push(t([x], [y1, y2]));
-    const pickSets = (ps: string[]) => [...ps.map((p) => [p]), ...pairs(ps.slice(0, 5))];
+    const pickSets = (ps: string[]) => [...ps.map((p) => [p]), ...pairs(ps.slice(0, 6))];
     // Picks for players: you buy from a team out of the race, or sell to a contender.
     if (!ctx.contender(partner.id)) for (const y of theirTop.slice(0, 6)) for (const ps of pickSets(myPicks)) candidates.push(t([], [y], ps, []));
     if (ctx.contender(partner.id)) for (const x of myTop.slice(0, 6)) for (const ps of pickSets(theirPicks)) candidates.push(t([x], [], [], ps));
@@ -231,6 +309,9 @@ export function findTrades(ctx: TradeContext, me: string, options: { perPartner?
     for (const c of candidates) {
       const w = tradeWorth(ctx, c, cache);
       if (w.a.worth < minGain || w.b.worth < minGain) continue;
+      // Only fair prices: a team out of the race shouldn't sell a star for a late pick.
+      const size = marketOf(ctx, c.teamA, c.aGives, c.aPicks) + marketOf(ctx, c.teamB, c.bGives, c.bPicks);
+      if (Math.abs(w.a.market) > Math.max(FAIR_GAP * 2, 0.15 * size)) continue;
       scored.push({ trade: c, worth: w, score: w.a.worth + 0.5 * w.b.worth });
     }
     scored.sort((x, y) => y.score - x.score);

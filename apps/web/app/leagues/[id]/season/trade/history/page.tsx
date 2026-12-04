@@ -63,7 +63,9 @@ export default async function TradeHistoryPage({ params, searchParams }: { param
       <p className="mb-5 text-sm text-fg-muted">
         Every completed trade in the last three seasons, re-graded every week. A team&apos;s <strong>score</strong> is what it has gotten out of the
         trade so far: points the players it got scored in its starting lineup since the trade (this season and later ones, so keepers keep
-        counting), plus its traded picks. A pick counts at what a pick in that round is typically worth in this league until it&apos;s used,
+        counting), plus its traded picks, plus the games the trade swung (each week we re-score the matchup without the trade: a regular-season
+        win it added counts 25 points, a playoff win on the way to the title 50). A team that missed the playoffs that season was selling, so
+        its points from the trade that season count a quarter. A pick counts at what a pick in that round is typically worth in this league until it&apos;s used,
         then as the points the player taken with it scores. Grades compare each team&apos;s share with an even split: A = way ahead, C = about
         even, F = way behind.
       </p>
@@ -106,6 +108,19 @@ export default async function TradeHistoryPage({ params, searchParams }: { param
                           ))}
                           {s.players.length + s.picks.length === 0 && <li>nothing</li>}
                         </ul>
+                        {(s.winsAdded !== 0 || s.playoffWinsAdded !== 0 || s.context.length > 0) && (
+                          <p className="mt-1 text-xs text-fg-subtle">
+                            {[
+                              s.winsAdded !== 0 && `${s.winsAdded > 0 ? "+" : ""}${s.winsAdded} regular-season win${Math.abs(s.winsAdded) === 1 ? "" : "s"}`,
+                              s.playoffWinsAdded !== 0 && `${s.playoffWinsAdded > 0 ? "+" : ""}${s.playoffWinsAdded} playoff win${Math.abs(s.playoffWinsAdded) === 1 ? "" : "s"}`,
+                              s.titleSwing > 0 && "won it the title",
+                              s.titleSwing < 0 && "cost it the title",
+                              ...s.context,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                        )}
                       </div>
                     ))}
                   </div>

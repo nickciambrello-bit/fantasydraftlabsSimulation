@@ -8,7 +8,7 @@
 // is recalculated every week, so a trade can go from "won" to "lost".
 
 import { buildManagerNameLookup, fetchLeagueSeasonChain, fetchSleeperDraftDetail, fetchSleeperDraftPicks, fetchSleeperDrafts, fetchSleeperRosters, fetchSleeperUsers, type SleeperDraftPick } from "./sleeper";
-import { fetchMatchups, fetchTransactions, type SleeperMatchup } from "./sleeperSeason";
+import { fetchMatchups, fetchTransactions, fetchWinnersBracket, type BracketMatch, type SleeperMatchup } from "./sleeperSeason";
 import { fetchPlayerNames } from "./players";
 
 export type RawTrade = {
@@ -26,6 +26,22 @@ export type SeasonWeeks = { season: number; weeks: SleeperMatchup[][] };
 export type DraftInfo = { picks: SleeperDraftPick[]; slotOf: Map<number, number> };
 
 export type Grade = "A" | "B" | "C" | "D" | "F";
+
+/** How a finished (or running) season played out: who made the playoffs and the title-path games. */
+export type SeasonOutcome = {
+  playoffStart: number;
+  /** Teams in the winners' bracket (empty until the regular season ends). */
+  playoffTeams: Set<number>;
+  /** Winners'-bracket games on the way to the title, by week. */
+  titleGames: { week: number; t1: number; t2: number; final: boolean }[];
+};
+
+/** Grade credit for a regular-season win the trade added (in starter points). */
+export const WIN_VALUE = 25;
+/** ...and for a playoff win on the way to the title. */
+export const PLAYOFF_WIN_VALUE = 50;
+/** A team that missed the playoffs was selling: its trade-season points count this much. */
+export const SELLER_SEASON_WEIGHT = 0.25;
 
 export type HistoryPick = {
   season: number;
@@ -50,6 +66,13 @@ export type HistorySide = {
   /** This side's share of everything the trade has produced, 0-100. */
   share: number;
   grade: Grade | null;
+  /** Games the trade won (or lost) for this team: regular season and on the way to the title. */
+  winsAdded: number;
+  playoffWinsAdded: number;
+  /** The trade decided the title game in this team's favor (or against it, -1). */
+  titleSwing: number;
+  /** Plain-words context the grade used, e.g. "missed the 2025 playoffs, so 2025 points count a quarter". */
+  context: string[];
 };
 
 export type GradePoint = { label: string; season: number; week: number; grades: (Grade | null)[]; shares: number[] };
@@ -154,7 +177,8 @@ export function gradeTrade(
   drafts: Map<number, DraftInfo>,
   roundValue: (round: number) => number,
   teamName: (rosterId: number) => string,
-  player: (id: string) => { name: string; position: string }
+  player: (id: string) => { name: string; position: string },
+  outcomes: Map<number, SeasonOutcome> = new Map()
 ): HistoryTradeRow {
   const week = t.leg ?? 1;
   const ordered = [...seasons].sort((a, b) => a.season - b.season).filter((s) => s.season >= season);
@@ -195,19 +219,146 @@ export function gradeTrade(
     return { value: actual + est * (1 - done), estimated: done < 1 };
   };
 
-  /** Value of each side through (season S, week W), inclusive. */
-  const valueThrough = (S: number, W: number) =>
-    rids.map((rid) => {
-      let v = 0;
-      for (const [id, r] of Object.entries(t.adds ?? {})) {
-        if (r !== rid) continue;
-        for (const s of ordered) {
-          if (s.season > S) break;
-          v += pointsFor(s.weeks, rid, id, s.season === season ? week : 1, s.season === S ? W : Infinity);
+  // ---- What the trade did to winning, week by week.
+  const adds = Object.entries(t.adds ?? {});
+  const gotPlayers = (rid: number) => adds.filter(([, r]) => r === rid).map(([id]) => id);
+  const gavePlayers = (rid: number) => adds.filter(([, r]) => r !== rid).map(([id]) => id);
+  /** Players this side has from the trade in a season: the ones it got, plus players drafted with picks it got. */
+  const tradeIds = (rid: number, yr: number) => [
+    ...gotPlayers(rid),
+    ...pickRefs.filter((p) => p.owner === rid && p.used && p.used.roster_id === rid && yr >= p.season).map((p) => p.used!.player_id),
+  ];
+  /** Players it would have had without the trade: the ones it gave, plus players taken with picks it gave. */
+  const lostIds = (rid: number, yr: number) => [
+    ...gavePlayers(rid),
+    ...pickRefs.filter((p) => p.owner !== rid && p.used && yr >= p.season).map((p) => p.used!.player_id),
+  ];
+  const posOf = (id: string) => player(id).position;
+
+  /** A player's average points per game in a season (any roster), to pick subs without hindsight. */
+  const avgCache = new Map<string, number>();
+  const seasonAvg = (yr: number, id: string) => {
+    const key = `${yr}|${id}`;
+    if (avgCache.has(key)) return avgCache.get(key)!;
+    let tot = 0;
+    let n = 0;
+    for (const ms of ordered.find((x) => x.season === yr)?.weeks ?? [])
+      for (const m of ms) {
+        const v = m.players_points?.[id];
+        if (v !== undefined && v !== 0) {
+          tot += v;
+          n += 1;
         }
       }
+    const avg = n ? tot / n : 0;
+    avgCache.set(key, avg);
+    return avg;
+  };
+  const FLEX = new Set(["RB", "WR", "TE"]);
+  const fits = (sub: string, slotPlayer: string) => posOf(sub) === posOf(slotPlayer) || (FLEX.has(posOf(sub)) && FLEX.has(posOf(slotPlayer)));
+
+  /**
+   * A team's score that week without the trade. Each starter it had from the
+   * trade is replaced: first by a player it gave up in the trade (same
+   * position, else RB/WR/TE for RB/WR/TE), else by its best bench player at
+   * that position by season average. Subs are chosen without knowing that
+   * week's scores, and score what they really scored that week.
+   */
+  const withoutTrade = (rid: number, yr: number, ms: SleeperMatchup[]) => {
+    const m = ms.find((x) => x.roster_id === rid);
+    if (!m) return null;
+    const actual = m.points ?? 0;
+    const mine = new Set(tradeIds(rid, yr));
+    const started = (m.starters ?? []).filter((id) => mine.has(id));
+    if (started.length === 0) return { actual, without: actual };
+    const anyPts = (id: string) => {
+      for (const x of ms) if (x.players_points && id in x.players_points) return x.players_points[id] ?? 0;
+      return 0;
+    };
+    const byAvg = (ids: string[]) => [...ids].sort((x, y) => seasonAvg(yr, y) - seasonAvg(yr, x));
+    const lost = byAvg(lostIds(rid, yr));
+    const bench = byAvg((m.players ?? []).filter((id) => !(m.starters ?? []).includes(id) && !mine.has(id)));
+    const usedSubs = new Set<string>();
+    let without = actual;
+    for (const id of byAvg(started)) {
+      without -= m.players_points?.[id] ?? 0;
+      const sub =
+        lost.find((x) => !usedSubs.has(x) && posOf(x) === posOf(id)) ??
+        lost.find((x) => !usedSubs.has(x) && fits(x, id)) ??
+        bench.find((x) => !usedSubs.has(x) && posOf(x) === posOf(id));
+      if (sub) {
+        usedSubs.add(sub);
+        without += lost.includes(sub) ? anyPts(sub) : m.players_points?.[sub] ?? 0;
+      }
+    }
+    return { actual, without };
+  };
+  const result = (a: number, b: number) => (a > b ? 1 : a < b ? 0 : 0.5);
+  /** Per clock step and side: [regular-season wins added, playoff wins added, title swing]. */
+  const swing = clock.map((c) => {
+    const out = rids.map(() => [0, 0, 0]);
+    const ms = c.s.weeks[c.week - 1] ?? [];
+    const o = outcomes.get(c.season);
+    const playoffStart = o?.playoffStart ?? 15;
+    rids.forEach((rid, i) => {
+      const me = withoutTrade(rid, c.season, ms);
+      if (!me || me.actual === me.without) return;
+      let oppId: number | undefined;
+      let titleGame: { final: boolean } | undefined;
+      if (c.week < playoffStart) {
+        const m = ms.find((x) => x.roster_id === rid);
+        oppId = m?.matchup_id == null ? undefined : ms.find((x) => x.matchup_id === m.matchup_id && x.roster_id !== rid)?.roster_id;
+      } else {
+        const g = o?.titleGames.find((x) => x.week === c.week && (x.t1 === rid || x.t2 === rid));
+        if (!g) return;
+        oppId = g.t1 === rid ? g.t2 : g.t1;
+        titleGame = g;
+      }
+      if (oppId === undefined) return;
+      const opp = rids.includes(oppId) ? withoutTrade(oppId, c.season, ms) : null;
+      const oppActual = ms.find((x) => x.roster_id === oppId)?.points ?? 0;
+      const flip = result(me.actual, oppActual) - result(me.without, opp ? opp.without : oppActual);
+      if (!titleGame) out[i][0] = flip;
+      else {
+        out[i][1] = flip;
+        if (titleGame.final) out[i][2] = flip;
+      }
+    });
+    return out;
+  });
+
+  /** Did this team miss the playoffs in the trade's season (so it was selling)? */
+  const missedPlayoffs = (rid: number) => {
+    const o = outcomes.get(season);
+    const s0 = ordered.find((x) => x.season === season);
+    // Sleeper shows a projected bracket mid-season; only trust it once the regular season is over.
+    const settled = !!o && !!s0 && playedWeeks(s0) >= o.playoffStart;
+    return settled && o!.playoffTeams.size > 0 && !o!.playoffTeams.has(rid);
+  };
+  const madePlayoffs = (rid: number) => {
+    const o = outcomes.get(season);
+    const s0 = ordered.find((x) => x.season === season);
+    return !!o && !!s0 && playedWeeks(s0) >= o.playoffStart && o.playoffTeams.has(rid);
+  };
+
+  /** Value of each side through (season S, week W), inclusive: points (in context), wins and picks. */
+  const valueThrough = (S: number, W: number) =>
+    rids.map((rid, i) => {
+      let v = 0;
+      const sellerWeight = missedPlayoffs(rid) ? SELLER_SEASON_WEIGHT : 1;
+      for (const id of gotPlayers(rid)) {
+        for (const s of ordered) {
+          if (s.season > S) break;
+          const pts = pointsFor(s.weeks, rid, id, s.season === season ? week : 1, s.season === S ? W : Infinity);
+          v += s.season === season ? pts * sellerWeight : pts;
+        }
+      }
+      clock.forEach((c, k) => {
+        if (!after(S, W, c.season, c.week)) return;
+        v += swing[k][i][0] * WIN_VALUE + swing[k][i][1] * PLAYOFF_WIN_VALUE;
+      });
       for (const p of pickRefs) if (p.owner === rid) v += pickValue(p, S, W).value;
-      return v;
+      return Math.max(0, v);
     });
 
   const shares = (vals: number[]) => {
@@ -244,7 +395,26 @@ export function gradeTrade(
         return { season: p.season, round: p.round, fromTeam: teamName(p.origRid), became, value: round1(value), estimated };
       });
     const starterPoints = round1(players.reduce((s, p) => s + p.starterPoints, 0));
-    return { rosterId: rid, team: teamName(rid), players, picks, starterPoints, value: round1(nowVals[i]), share: nowShares[i], grade: nowGrades[i] };
+    const winsAdded = swing.reduce((a, w) => a + w[i][0], 0);
+    const playoffWinsAdded = swing.reduce((a, w) => a + w[i][1], 0);
+    const titleSwing = swing.reduce((a, w) => a + w[i][2], 0);
+    const context: string[] = [];
+    if (missedPlayoffs(rid) && players.length > 0) context.push(`missed the ${season} playoffs, so its ${season} points from the trade count a quarter`);
+    if (madePlayoffs(rid) && players.length > 0) context.push(`made the ${season} playoffs`);
+    return {
+      rosterId: rid,
+      team: teamName(rid),
+      players,
+      picks,
+      starterPoints,
+      value: round1(nowVals[i]),
+      share: nowShares[i],
+      grade: nowGrades[i],
+      winsAdded,
+      playoffWinsAdded,
+      titleSwing,
+      context,
+    };
   });
 
   const timeline = clock.map((c) => ({ season: c.season, week: c.week, shares: shares(valueThrough(c.season, c.week)) }));
@@ -271,6 +441,17 @@ export function gradeTrade(
     if (total < MIN_GRADE_VALUE) summary = "Too early to grade.";
     else if (best.grade === "C") summary = `About even so far${pending ? ", with picks still to be used" : ""}.`;
     else summary = `${best.team} is winning it so far (${Math.round(best.share)}% of the value)${pending ? "; unused picks count at their typical value" : ""}.`;
+    const wins = sides
+      .map((sd) => {
+        const bits: string[] = [];
+        if (sd.winsAdded) bits.push(`${sd.winsAdded > 0 ? "+" : ""}${sd.winsAdded} win${Math.abs(sd.winsAdded) === 1 ? "" : "s"}`);
+        if (sd.playoffWinsAdded) bits.push(`${sd.playoffWinsAdded > 0 ? "+" : ""}${sd.playoffWinsAdded} playoff win${Math.abs(sd.playoffWinsAdded) === 1 ? "" : "s"}`);
+        if (sd.titleSwing > 0) bits.push("won it the title");
+        if (sd.titleSwing < 0) bits.push("cost it the title");
+        return bits.length ? `${sd.team}: ${bits.join(", ")}` : "";
+      })
+      .filter(Boolean);
+    if (wins.length) summary += ` Games it swung: ${wins.join("; ")}.`;
     const first = checkpoints[0];
     if (first && checkpoints.length > 1 && first.grades.join() !== nowGrades.join()) {
       const i = sides.indexOf(best);
@@ -278,6 +459,23 @@ export function gradeTrade(
     }
   }
   return { season, week, sides, score, summary, timeline, checkpoints };
+}
+
+/** Who made the playoffs and the title-path games, from Sleeper's winners' bracket. */
+export function seasonOutcome(bracket: BracketMatch[], playoffStart: number): SeasonOutcome {
+  const num = (x: unknown) => (typeof x === "number" ? x : null);
+  const playoffTeams = new Set<number>();
+  const titleGames: SeasonOutcome["titleGames"] = [];
+  for (const g of bracket) {
+    const t1 = num(g.t1);
+    const t2 = num(g.t2);
+    if (t1 !== null) playoffTeams.add(t1);
+    if (t2 !== null) playoffTeams.add(t2);
+    const from = g as unknown as { t1_from?: { w?: number }; t2_from?: { w?: number } };
+    const titlePath = g.r === 1 || (from.t1_from?.w !== undefined && from.t2_from?.w !== undefined);
+    if (titlePath && t1 !== null && t2 !== null) titleGames.push({ week: playoffStart + g.r - 1, t1, t2, final: g.p === 1 });
+  }
+  return { playoffStart, playoffTeams, titleGames };
 }
 
 /** Every completed trade in the last `seasons` seasons, newest first, graded as of now. */
@@ -290,23 +488,27 @@ export async function loadTradeHistory(sleeperLeagueId: string, seasons = 3): Pr
   const perSeason = await Promise.all(
     chain.map(async (l, idx) => {
       const past = idx > 0;
-      const [list, picks, users, rosters, txWeeks, matchupWeeks] = await Promise.all([
+      const [list, picks, users, rosters, txWeeks, matchupWeeks, bracket] = await Promise.all([
         fetchSleeperDrafts(l.league_id).catch(() => []),
         fetchSleeperDraftPicks(l.league_id).catch(() => [] as SleeperDraftPick[]),
         fetchSleeperUsers(l.league_id).catch(() => []),
         fetchSleeperRosters(l.league_id).catch(() => []),
         idx < seasons ? Promise.all(Array.from({ length: 18 }, (_, i) => fetchTransactions(l.league_id, i + 1, past).catch(() => []))) : Promise.resolve([]),
         Promise.all(Array.from({ length: 18 }, (_, i) => fetchMatchups(l.league_id, i + 1).catch(() => [] as SleeperMatchup[]))),
+        fetchWinnersBracket(l.league_id).catch(() => [] as BracketMatch[]),
       ]);
       // The drafts list leaves out slot_to_roster_id; the draft itself has it.
       const draftId = (list[0] as { draft_id?: string } | undefined)?.draft_id;
       const draft = draftId ? ((await fetchSleeperDraftDetail(draftId).catch(() => null)) as { slot_to_roster_id?: Record<string, number> | null } | null) : null;
       const slotOf = new Map<number, number>();
       for (const [slot, rid] of Object.entries(draft?.slot_to_roster_id ?? {})) slotOf.set(rid, Number(slot));
-      return { season: Number(l.season), idx, picks, slotOf, users, rosters, txWeeks, matchupWeeks };
+      const playoffStart = Number((l as { settings?: { playoff_week_start?: number } }).settings?.playoff_week_start) || 15;
+      return { season: Number(l.season), idx, picks, slotOf, users, rosters, txWeeks, matchupWeeks, outcome: seasonOutcome(bracket, playoffStart) };
     })
   );
+  const outcomes = new Map<number, SeasonOutcome>();
   for (const s of perSeason) {
+    outcomes.set(s.season, s.outcome);
     drafts.set(s.season, { picks: s.picks, slotOf: s.slotOf });
     seasonWeeks.push({ season: s.season, weeks: s.matchupWeeks });
   }
@@ -320,7 +522,7 @@ export async function loadTradeHistory(sleeperLeagueId: string, seasons = 3): Pr
     s.txWeeks.forEach((tx, i) => {
       for (const t of tx as unknown as RawTrade[]) {
         if (t.type !== "trade" || t.status !== "complete" || !t.roster_ids?.length) continue;
-        rows.push(gradeTrade({ ...t, leg: t.leg ?? i + 1 }, s.season, seasonWeeks, drafts, roundValue, teamName, player));
+        rows.push(gradeTrade({ ...t, leg: t.leg ?? i + 1 }, s.season, seasonWeeks, drafts, roundValue, teamName, player, outcomes));
       }
     });
   }
