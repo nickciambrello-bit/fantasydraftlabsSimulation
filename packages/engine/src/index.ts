@@ -15,3 +15,4 @@ export * from "./season/trade";
 export * from "./season/calendar";
 export * from "./season/accuracy";
 export * from "./projections/ageCurve";
+export * from "./projections/weekly";

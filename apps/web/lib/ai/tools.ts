@@ -29,6 +29,7 @@ import {
   type TeamOutlook,
   type WeeklyPlayer,
   type WeekRoster,
+  weekRange,
 } from "@fantasy-labs/engine";
 import { buildDraftRoomSetup } from "@/lib/draftSetup";
 import { logPredictions } from "@/lib/ledger/log";
@@ -57,6 +58,8 @@ import {
   fetchWeekProjections,
   positionRanks,
   projectedPoints,
+  ourWeekPointsFor,
+  sleeperProjectedPoints,
   WILL_NOT_PLAY,
   type WeekProjection,
 } from "@/lib/sleeperSeason";
@@ -205,17 +208,44 @@ function matchPlayers(wanted: string[], ids: string[], nameOf: (id: string) => s
 }
 
 function weekPlayer(id: string, proj: WeekProjection | undefined, scoring: Record<string, number>) {
-  if (!proj) return { id, name: id, position: "?", projection: 0, team: null, opponent: null, status: null, note: "No game this week" };
+  if (!proj) return { id, name: id, position: "?", projection: 0, team: null, opponent: null, status: null, note: "No game this week", proj: undefined };
   const out = proj.injuryStatus !== null && WILL_NOT_PLAY.has(proj.injuryStatus);
   return {
     id,
     name: proj.name || id,
     position: proj.position,
-    projection: out ? 0 : projectedPoints(proj.stats, scoring, proj.position),
+    projection: out ? 0 : projectedPoints(proj.stats, scoring, proj.position, proj.ours),
     team: proj.team,
     opponent: proj.opponent,
     status: proj.injuryStatus,
     note: out ? `${proj.injuryStatus}: not expected to play` : undefined,
+    proj,
+  };
+}
+
+/**
+ * A player's week for Claude: the blended projection with a calibrated floor /
+ * median / ceiling, both sources behind it, and game context. 8 in 10 games
+ * land between floor and ceiling (docs/backtests/weekly-projections.md).
+ */
+function weekOutlook(p: ReturnType<typeof weekPlayer>, scoring: Record<string, number>) {
+  const range = weekRange(p.projection, p.position);
+  const proj = p.proj;
+  const out = p.projection === 0 && !!p.note;
+  const ours = proj?.ours && !out ? ourWeekPointsFor(proj.ours, scoring, p.position) : null;
+  const ctx = proj?.ours;
+  return {
+    projection: r1(p.projection),
+    floor: range ? range.floor : null,
+    median: range ? range.median : null,
+    ceiling: range ? range.ceiling : null,
+    sleeperProjection: proj && !out ? r1(sleeperProjectedPoints(proj.stats, scoring, p.position)) : null,
+    ourProjection: ours === null ? null : r1(ours),
+    teamImpliedPoints: ctx?.team_total ?? null,
+    opponentVsPosition:
+      ctx?.opp_vs_pos === null || ctx?.opp_vs_pos === undefined
+        ? null
+        : `${ctx.opp_vs_pos >= 0 ? "allows" : "holds"} ${p.position}s to ${Math.abs(Math.round(ctx.opp_vs_pos * 100))}% ${ctx.opp_vs_pos >= 0 ? "more" : "fewer"} points than average`,
   };
 }
 
@@ -243,11 +273,14 @@ const team = z
   .optional()
   .describe("Team name, Sleeper username or roster id. Leave empty for the user's own team (from the Sleeper username saved with the league).");
 
+const WEEK_METHOD =
+  "Projection = Sleeper's weekly projection (league scoring) blended with Fantasy Draft Labs' own model (20-35% ours by position), which beat Sleeper alone in all 5 seasons tested (2021-2025). Floor / median / ceiling = 10th / 50th / 90th percentile: 8 in 10 games land between floor and ceiling, half land under the median (below the average because big games pull the average up). Team implied points and opponent-vs-position are context: both are already priced into the projection.";
+
 const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper fantasy football league, using the same simulation engine as the Fantasy Draft Labs web app.
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
 The person signed in with their Fantasy Draft Labs account; tools only reach leagues they connected in the app (call my_leagues to see them). If they have none, send them to the app to connect a Sleeper league.
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
-Data is pulled live from Sleeper on every call (projections are Sleeper's, rescored with the league's scoring). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning).
+Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning).
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
 Each league's rules (keeper count and cost, undrafted penalty, keeper years, draft order and lottery, playoff seeding) come from its League rules page in the app; JandO's are: 1 keeper kept at the round he was drafted (undrafted: next-season ADP round + 2) for one year, snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
 
@@ -349,6 +382,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           injuryStatus: p.status ?? fallback?.injuryStatus ?? null,
           slot: reserve.has(pid) ? "IR" : taxi.has(pid) ? "Taxi" : undefined,
           [`week${week}Projection`]: r1(p.projection),
+          [`week${week}Range`]: now.get(pid) ? (({ floor, median, ceiling }) => ({ floor, median, ceiling }))(weekOutlook(p, scoring)) : null,
           opponent: p.opponent,
           note: p.note,
         };
@@ -415,7 +449,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         sleeperLineupMatchesAdvice: current.size === 0 ? null : ![...starterIds].some((x) => !current.has(x)),
         recommendedLineup: advice.lineup.map((s) => {
           const p = s.player ? byId.get(s.player.id) : null;
-          return { slot: s.slot, player: p?.name ?? null, nflTeam: p?.team ?? null, opponent: p?.opponent ?? null, status: p?.status ?? null, projection: p ? r1(p.projection) : 0 };
+          return { slot: s.slot, player: p?.name ?? null, nflTeam: p?.team ?? null, opponent: p?.opponent ?? null, status: p?.status ?? null, ...(p ? weekOutlook(p, scoring) : { projection: 0 }) };
         }),
         changesFromProjectionLineup: advice.changes.map((c) => ({
           start: nameOf(c.in.id),
@@ -431,9 +465,82 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         bench: roster
           .filter((p) => !starterIds.has(p.id))
           .sort((x, y) => y.projection - x.projection)
-          .map((p) => ({ player: p.name, position: p.position, projection: r1(p.projection), note: p.note ?? p.status ?? undefined })),
-        method:
-          "Sleeper projections rescored with the league's settings; each player's week simulated 6,000 times from how real 2018-2025 games compared with expectations at his position. Opponent uses the lineup set in Sleeper, or their best projected lineup. Out/IR/suspended = 0.",
+          .map((p) => ({ player: p.name, position: p.position, ...weekOutlook(p, scoring), note: p.note ?? p.status ?? undefined })),
+        method: `${WEEK_METHOD} Each player's week is simulated 6,000 times from that range. Opponent uses the lineup set in Sleeper, or their best projected lineup. Out/IR/suspended = 0.`,
+      };
+    })
+  );
+
+  server.registerTool(
+    "weekly_projections",
+    {
+      title: "Weekly projections with floor and ceiling",
+      description:
+        "This week's projection for players, each with a floor / median / ceiling (8 in 10 games land between floor and ceiling), Sleeper's and Fantasy Draft Labs' own numbers behind the blend, opponent, injury status, team implied points and how the opponent defends the position. Pick players by team (a roster), by name, or ask for the best free agents at a position. Use it for start/sit between specific players, matchup questions and waiver comparisons.",
+      inputSchema: {
+        league_id: leagueId,
+        team: team.describe("A team's roster (team name, Sleeper username or roster id). Leave empty with no players/free_agents for the user's own team."),
+        players: z.array(z.string()).optional().describe("Player names to look up (any team or free agents), e.g. [\"Puka Nacua\", \"Jaxon Smith-Njigba\"]."),
+        free_agents: z.boolean().optional().describe("true = the best players nobody in the league has rostered."),
+        position: z.enum(["QB", "RB", "WR", "TE", "K", "DEF", "FLEX"]).optional().describe("Only this position (FLEX = RB/WR/TE)."),
+        week: z.number().int().optional().describe("NFL week. Defaults to the current week. Our own model only covers the current week; other weeks are Sleeper's number with the same kind of range."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; team?: string; players?: string[]; free_agents?: boolean; position?: string; week?: number }) => {
+      const { id, d } = await resolveLeague(ctx, a.league_id);
+      const { state, league, rosters, users, names } = await loadLeagueBasics(id);
+      const week = a.week ?? currentWeek(state);
+      const projections = await fetchWeekProjections(state.season, week);
+      const scoring = league.scoring_settings ?? {};
+      const owner = new Map<string, string>();
+      for (const r of rosters) for (const pid of r.players ?? []) owner.set(pid, names[r.roster_id]?.name ?? `Team ${r.roster_id}`);
+      const posOk = (pos: string) => !a.position || (a.position === "FLEX" ? ["RB", "WR", "TE"].includes(pos) : pos === a.position);
+      let ids: string[];
+      let scope: string;
+      if (a.players?.length) {
+        const pool = [...projections.keys()];
+        const nameOf = (pid: string) => projections.get(pid)?.name ?? pid;
+        ids = a.players.map((w) => {
+          const q = normalizePlayerName(w);
+          const hits = pool.filter((pid) => normalizePlayerName(nameOf(pid)) === q);
+          const partial = hits.length ? hits : pool.filter((pid) => normalizePlayerName(nameOf(pid)).includes(q));
+          if (!partial.length) throw new UserError(`No player called "${w}" has a game in week ${week}.`);
+          // several matches (e.g. a common last name): the one projected highest
+          return partial.sort((x, y) => projectedPoints(projections.get(y)!.stats, scoring, projections.get(y)!.position) - projectedPoints(projections.get(x)!.stats, scoring, projections.get(x)!.position))[0];
+        });
+        scope = "named players";
+      } else if (a.free_agents) {
+        ids = [...projections.values()]
+          .filter((p) => !owner.has(p.playerId) && posOk(p.position))
+          .map((p) => p.playerId);
+        scope = "free agents";
+      } else {
+        const r = findRoster(rosters, users, names, a.team, d);
+        ids = (r.players ?? []).filter((pid) => posOk(projections.get(pid)?.position ?? "?"));
+        scope = `${names[r.roster_id]?.name ?? `Team ${r.roster_id}`} roster`;
+      }
+      const rows = ids
+        .map((pid) => weekPlayer(pid, projections.get(pid), scoring))
+        .filter((p) => posOk(p.position) || !!a.players?.length)
+        .sort((x, y) => y.projection - x.projection)
+        .slice(0, a.free_agents ? 25 : 40)
+        .map((p) => ({
+          player: p.name,
+          position: p.position,
+          nflTeam: p.team,
+          opponent: p.opponent,
+          injuryStatus: p.status,
+          rosteredBy: owner.get(p.id) ?? "free agent",
+          ...weekOutlook(p, scoring),
+          note: p.note,
+        }));
+      return {
+        week,
+        scope,
+        ourModelCoversThisWeek: rows.some((r) => r.ourProjection !== null),
+        players: rows,
+        method: WEEK_METHOD,
       };
     })
   );
@@ -471,10 +578,11 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       ]);
       const info = new Map<string, WeekProjection>();
       for (const map of weekly) for (const [pid, p] of map) if (!info.has(pid)) info.set(pid, p);
+      const weeklyNow = weekly[0] ?? new Map<string, WeekProjection>();
       const weeks: WeekRoster[] = weekly.map((map, i) => ({
         week: weekNumbers[i],
         projections: new Map(
-          [...map.values()].map((p) => [p.playerId, p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position)])
+          [...map.values()].map((p) => [p.playerId, p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position, p.ours)])
         ),
       }));
       const rostered = new Set(rosters.flatMap((r) => r.players ?? []));
@@ -544,6 +652,9 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
             nflTeam: pi?.team ?? null,
             injuryStatus: pi?.injuryStatus ?? null,
             projectedPointsOverWindow: r1(total(p.player.id)),
+            thisWeek: info.get(p.player.id) && weeklyNow.get(p.player.id)
+              ? (({ projection, floor, median, ceiling }) => ({ projection, floor, median, ceiling }))(weekOutlook(weekPlayer(p.player.id, weeklyNow.get(p.player.id), scoring), scoring))
+              : null,
             netStarterPointsAdded: r1(p.netPoints),
             weeksHeWouldStart: p.weeksStarting,
             drop: p.drop ? { player: label(p.drop.player.id), pointsLost: r1(p.drop.pointsLost) } : null,
@@ -558,7 +669,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           };
         }),
         method:
-          "Points added to the best starting lineup each week (Sleeper projections in league scoring), minus the drop that costs least. Bids: what winning claims in this league paid for comparable players (same position, similar projected rank, recent weeks weigh more). 'Sure win' = $1 more than any other team has left.",
+          "Points added to the best starting lineup each week (Sleeper's weekly projections in league scoring, blended with our own model for the current week; thisWeek has the floor / median / ceiling), minus the drop that costs least. Bids: what winning claims in this league paid for comparable players (same position, similar projected rank, recent weeks weigh more). 'Sure win' = $1 more than any other team has left.",
       };
     })
   );

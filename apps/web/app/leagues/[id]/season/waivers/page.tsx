@@ -118,7 +118,7 @@ export default async function WaiversPage({
     projections: new Map(
       [...map.values()].map((p) => [
         p.playerId,
-        p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position),
+        p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position, p.ours),
       ])
     ),
   }));

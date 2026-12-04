@@ -78,6 +78,10 @@ def main():
     r["actual"] = r["half"]
     g = r[r["played"] & (r["pre_half"] >= 4) & (r["inj"] < 3)].copy()
     os.makedirs(a.out, exist_ok=True)
+    # every projected player-week, played or not (for the head-to-head with Sleeper: weekly_compare.py)
+    r[["season", "week", "gsis_id", "sleeper_id", "full_name", "position", "team", "opp", "n", "inj", "pre_half", "to_date", "model",
+       "actual", "played", "implied", "implied_rel", "spread", "home", "def_rel", "prac", "depth_rank", "l3_pts", "l3_tgt_sh",
+       "l3_car_sh", "std_pts"]].to_csv(os.path.join(a.out, "weekly-preds-all.csv"), index=False)
     g[["season", "week", "gsis_id", "sleeper_id", "full_name", "position", "pre_half", "to_date", "model", "actual"]].to_csv(
         os.path.join(a.out, "weekly-preds.csv"), index=False)
     json.dump(weekly_ranges(g), open(os.path.join(a.out, "weekly-ranges.json"), "w"), indent=1)

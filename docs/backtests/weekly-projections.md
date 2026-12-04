@@ -1,0 +1,91 @@
+# Weekly projections for start/sit, waivers and Claude (Dec 4, 2026)
+
+**Question.** What weekly information helps Claude give precise start/sit, waiver and matchup advice, and whose weekly projections should the app use: Sleeper's, ours, or a blend?
+
+**Answer in short.**
+
+1. **Sleeper's weekly projections beat ours** on their own (5 of 5 seasons). Sleeper's numbers come from Rotowire's experts, who read news our box-score model can't.
+2. **A blend that is mostly Sleeper with 20-35% ours beat Sleeper alone in all 5 seasons 2021-2025**, but by a small margin (typical miss 6.29 -> 6.26 points per player-week). On 2026 weeks 1-12, a season nothing was fitted on, it tied (6.345 vs 6.343). The app now uses the blend for the current week: never worse, slightly better on average.
+3. **The real upgrade is the range.** The old floor/ceiling used one shape per position, so floors were too high and ceilings too low (13.8% of games fell under the "10% floor", 12.4% over the "10% ceiling"). The new range depends on position *and* projection size and lands on target: 9.7% under the floor, 50.1% under the median, 10.2% over the ceiling (2026 fresh test: 8.6% / 49.4% / 10.3%).
+4. **Extra weekly info adds nothing on top.** Vegas team totals, opponent points allowed, recent target/carry share, injury-report and practice status, depth chart: each added to the blend made it slightly *worse* out of sample, because Sleeper's experts have already priced them in. Claude still gets the Vegas total and the opponent's record vs the position, but as explanation, not as an extra adjustment.
+
+Full tables: [docs/projections/results/weekly-vs-sleeper.md](../projections/results/weekly-vs-sleeper.md). Code: [research/weekly/](../../research/weekly/).
+
+## How it was tested (no peeking)
+
+- **Ours:** every week of 2021-2025 projected from earlier weeks plus pregame info only (Vegas lines, Friday injury report), with a weekly model trained on earlier seasons ([backtest_weekly.py](../../packages/projections/scripts/backtest_weekly.py)). 2026 weeks 1-12 the same way (`build.py --all-weeks`).
+- **Sleeper:** its stored weekly projections for the same weeks (public API, Rotowire numbers), re-scored to the same half-PPR rules. Raw Sleeper numbers are not stored in this repo.
+- **Graded on:** 18,790 player-weeks (QB/RB/WR/TE who played and were projected 4+ points by either source), plus 2,395 player-weeks of 2026.
+- Blend weights and range tables were always fitted on the *other* seasons (leave one season out).
+- "App today" = Sleeper's projection with the app's fact-check correction (WRs x0.955).
+
+## Results
+
+| Projection | Typical miss (RMSE) | Correlation with real score | Start/sit pairs right | Seasons better than app today |
+|---|---|---|---|---|
+| App today (Sleeper) | 6.293 | 0.573 | 63.27% | - |
+| Ours alone | 6.431 | 0.545 | 61.97% | 0/5 |
+| **Blend** | **6.263** | **0.576** | **63.35%** | **5/5** |
+| 2026 wk 1-12, app today | 6.345 | 0.592 | 64.25% | |
+| 2026 wk 1-12, blend | 6.343 | 0.592 | 64.11% | |
+
+"Start/sit pairs right": every pair of same-position players in the same week (both projected 6+), how often the higher projection scored more. The blend and Sleeper agree on almost every call; where they differ it's close to a coin flip. So expect the same start/sit calls as before in most weeks; the blend helps most on QBs (RMSE 7.48 -> 7.41).
+
+Blend weight on ours (fitted on 2021-2025): QB 0.35, RB 0.20, WR 0.30, TE 0.35. K and DEF stay Sleeper-only. When Sleeper projects a player at ~0 (it knows he's out or lost his job) the app keeps Sleeper's number.
+
+### Floor / median / ceiling
+
+| Ranges | Under floor (target 10%) | Under median (50%) | Under ceiling (90%) | Pinball loss p10 / p50 / p90 |
+|---|---|---|---|---|
+| Old: one shape per position | 13.8% | 52.1% | 87.6% | 0.815 / 2.353 / 1.344 |
+| **New: by position and projection size** | **9.7%** | **50.1%** | **89.8%** | **0.792 / 2.340 / 1.291** |
+| New, 2026 fresh test | 8.6% | 49.4% | 89.7% | |
+
+Why it matters: a WR projected for 5 points has a ceiling about 2.5x his projection; a WR projected for 16 only about 1.7x. The old shape gave both the same multiplier, so it under-sold low-projection boom players (relevant when you're an underdog) and over-sold stars' ceilings. The median sits below the projection (big games pull the average up), which is what "half the time he scores under X" really looks like.
+
+The start/sit simulation draws each player's week from the same new shape, so Claude's floors/ceilings and the win % agree.
+
+### What other weekly info adds on top of the blend
+
+A model of what the blend misses, using each extra piece of info, graded leaving one season out (lower is better; blend alone 6.263):
+
+| Added info | Typical miss |
+|---|---|
+| Nothing (model with only the blend) | 6.271 |
+| Vegas team total, spread, home/away | 6.266 |
+| Opponent's points allowed to the position | 6.272 |
+| Recent usage (last 3 games' target/carry share, points) | 6.269 |
+| Injury report + practice status | 6.270 |
+| Depth chart rank | 6.271 |
+| All of the above | 6.268 |
+
+None beats the plain blend: Sleeper's projections already include them.
+
+### Were Sleeper's stored projections edited after the games?
+
+Sleeper's stored rows carry a "last modified" time just after Monday night's game each week, so we checked whether they were revised using results. If they were, players who boomed would show a stored projection well above the week before. They don't (1.039 vs ours 1.035). Players who left a game early show a 9% lower stored projection than the week before (ours: no change), which could be late pregame news (Sunday-morning reports we don't read) or a small after-the-fact edit; either way it's 292 of 9,011 player-weeks and worth about 0.015 points of typical miss, far less than the gap between Sleeper and ours. A clean check runs after week 13 of 2026: Sleeper's week 13 numbers were saved before Thursday's game and will be compared with what Sleeper stores after the week.
+
+### JandO before/after (2025 and 2026 weeks 1-12)
+
+The JandO fact-check ([factcheck-jando.ts](../../apps/web/scripts/factcheck-jando.ts)) replayed with the new week shape. Our weekly model only exists for the current week in the live app, so this replay checks the new range/simulation, not the blend.
+
+| | Before | After |
+|---|---|---|
+| Matchup win chance, Brier (both seasons, 312 matchups) | 0.2281 | 0.2286 |
+| Favorite won, 2025 / 2026 | 64% / 61% | 66% / 59% |
+| Start/sit vs projection-only lineup, pts/week 2025 / 2026 | +0.00 / +0.01 | +0.14 / -0.13 |
+| Start/sit vs the lineup actually set, when different, pts/week 2025 / 2026 | +2.27 / +1.21 | +2.53 / +1.00 |
+
+No real change in one league's 312 matchups (differences are noise). The calibration gain shows up at the player level, where there are 18,790 games to measure it.
+
+## What changed in the app
+
+- Every place that uses this week's projection (Start/Sit, Waivers, Trade, season odds' current week, the prediction ledger and the Claude tools) now uses the blend when our daily file covers this week, otherwise Sleeper's number as before.
+- Claude tools: `start_sit`, `team_roster` and `waiver_pickups` show floor / median / ceiling; new `weekly_projections` tool for any players, a roster, or the best free agents, with Sleeper's and our numbers side by side plus team implied points and the opponent vs the position.
+- Daily projections build: the "current week" now comes from the NFL schedule (first week with a game not yet final), so after Thursday night's game it still projects the rest of that week. Fixed the live matchup input, which was 0 for the coming week (the model was trained with real values).
+
+## Next
+
+- Grade the blend live: the prediction ledger now logs the blended numbers, so the Track record page shows it week by week.
+- Re-check the Sleeper edit question after week 13 (scheduled).
+- Our model loses most on injury returns and role changes; news-aware inputs (snap counts, beat reports) are where a future edge could come from.
