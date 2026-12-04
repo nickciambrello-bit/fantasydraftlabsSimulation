@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SleeperMatchup } from "@/lib/sleeperSeason";
-import { describeHeadToHead, headToHead, powerRankings, roastLines, seasonLines, teamWeeks, weekPlayed, weeklyAwards, type TeamWeek } from "@/lib/banter/stats";
+import { headToHead, seasonLines, teamWeeks, weekPlayed, type TeamWeek } from "@/lib/banter/stats";
+import { nameIrony, pickStorylines, rivalries, roastTeam, type StoryInput } from "@/lib/banter/storylines";
 import { cardPath, readCard } from "@/lib/banter/cards";
 import { sectionForPath } from "@/lib/leagueNav";
 
@@ -39,17 +40,6 @@ describe("weekly awards", () => {
     expect(weekPlayed(week1)).toBe(true);
   });
 
-  it("hands out the awards to the right teams", () => {
-    const a = Object.fromEntries(weeklyAwards(rows, names).map((x) => [x.key, x]));
-    expect(a.top.team).toBe("Team 1");
-    expect(a.low.team).toBe("Team 2");
-    expect(a.blowout.team).toBe("Team 1");
-    expect(a.close.team).toBe("Team 3");
-    expect(a.bench.team).toBe("Team 4");
-    expect(a.bench.line).toContain("would have won");
-    expect(a.mvp.stat).toContain("Q1");
-    expect(a.dud.rosterId).toBe(4);
-  });
 });
 
 describe("season lines", () => {
@@ -69,26 +59,6 @@ describe("season lines", () => {
     expect(lines.get(3)!.luck).toBeCloseTo(0.7, 1);
   });
 
-  it("ranks by title odds when there are odds, with movement", () => {
-    const title = new Map([
-      [1, { now: 10, before: 30 }],
-      [2, { now: 5, before: 1 }],
-      [3, { now: 60, before: 40 }],
-      [4, { now: 25, before: 29 }],
-    ]);
-    const p = powerRankings(lines, names.team, title);
-    expect(p.map((x) => x.rosterId)).toEqual([3, 4, 1, 2]);
-    expect(p.find((x) => x.rosterId === 1)!.rankMove).toBe(-1);
-    expect(p.find((x) => x.rosterId === 1)!.titleMove).toBe(-20);
-    expect(powerRankings(lines, names.team).map((x) => x.rosterId)[0]).toBe(3);
-  });
-
-  it("writes roast lines from what happened, hottest first", () => {
-    const lines4 = roastLines(4, lines, names.team, { titlePct: 0.4 });
-    expect(lines4.length).toBeGreaterThan(0);
-    expect(lines4.some((l) => l.text.includes("title odds: 0.4%"))).toBe(true);
-    for (let i = 1; i < lines4.length; i++) expect(lines4[i - 1].heat).toBeGreaterThanOrEqual(lines4[i].heat);
-  });
 });
 
 describe("head-to-head", () => {
@@ -102,8 +72,66 @@ describe("head-to-head", () => {
     const h = headToHead(games, "x", "y");
     expect([h.aWins, h.bWins, h.games]).toEqual([2, 1, 3]);
     expect(h.biggest?.season).toBe(2025);
-    expect(describeHeadToHead(h, "X", "Y")).toBe("X leads Y 2-1 all-time.");
-    expect(describeHeadToHead(headToHead(games, "y", "z"), "Y", "Z")).toBe("First time Y and Z have met.");
+  });
+});
+
+describe("Monte's storylines (plain facts only)", () => {
+  const line = (rosterId: number, wins: number, losses: number, pf: number, pa: number, streak: number, bench = 0) => ({
+    rosterId, wins, losses, ties: 0, pointsFor: pf, pointsAgainst: pa, streak, allPlayWins: 0, allPlayGames: 0, luck: 0, benchLeft: bench,
+    best: { week: 3, points: 150 }, worst: { week: 5, points: 60 + rosterId }, last3: 0,
+  });
+  const names: Record<number, string> = { 1: "Fraudsters", 2: "Nicks Losing Streak", 3: "4 Game Win Streak", 4: "Cursed Co", 5: "Middle", 6: "Bottom Feeders" };
+  const lines = new Map([
+    [1, line(1, 9, 3, 1300, 1100, 7)],
+    [2, line(2, 6, 6, 1450, 1400, 3, 120)],
+    [3, line(3, 7, 5, 1400, 1350, 2)],
+    [4, line(4, 3, 9, 1550, 1600, -4)],
+    [5, line(5, 6, 6, 1420, 1380, 1)],
+    [6, line(6, 5, 7, 1250, 1450, -1, 300)],
+  ]);
+  const input: StoryInput = {
+    lines,
+    team: (r) => names[r],
+    week: null,
+    weekNumber: 12,
+    upcoming: [[1, 2]],
+    upcomingWeek: 13,
+    ownerOf: (r) => `o${r}`,
+    games: [{ season: 2025, week: 4, a: "o1", b: "o2", aPoints: 90, bPoints: 130 }],
+    trades: [{ season: 2026, week: 2, sides: [{ team: "Middle", players: [{ name: "Star RB", points: 180 }], picks: [] }, { team: "Bottom Feeders", players: [{ name: "Bust WR", points: 20 }], picks: [] }] }],
+    traders: new Set([5, 6, 3]),
+    tradeCutoff: { season: 2026, week: 9 },
+    playoffTeams: 6,
+    playoffStart: 15,
+  };
+  const stories = pickStorylines(input);
+  const kinds = stories.map((s) => s.kind);
+
+  it("finds the fraud, the cursed team, bench disasters, name irony and trade autopsies", () => {
+    expect(stories.find((s) => s.kind === "fraud")?.teams).toEqual(["Fraudsters"]);
+    expect(stories.find((s) => s.kind === "cursed")?.teams).toEqual(["Cursed Co"]);
+    expect(stories.find((s) => s.kind === "bench")?.teams).toEqual(["Bottom Feeders"]);
+    expect(stories.find((s) => s.kind === "trade")?.facts.join(" ")).toContain("Middle got 180 points");
+    expect(kinds).toContain("name");
+    expect(kinds).toContain("freefall");
+    expect(kinds).toContain("toilet");
+  });
+
+  it("never quotes a percentage or odds", () => {
+    const text = JSON.stringify([stories, roastTeam(4, stories, input), rivalries(input)]);
+    expect(text).not.toMatch(/%|odds|chance|projected|grade/i);
+  });
+
+  it("reads team names against reality", () => {
+    expect(nameIrony("Nicks Losing Streak", line(2, 6, 6, 1, 1, 3), 5, 6)).toContain("won 3 straight");
+    expect(nameIrony("4 Game Win Streak", line(3, 7, 5, 1, 1, 2), 3, 6)).toContain("2-game win streak");
+    expect(nameIrony("4 Game Win Streak", line(3, 7, 5, 1, 1, 5), 3, 6)).toBeNull();
+    expect(nameIrony("Playoff Bound", line(3, 2, 10, 1, 1, -3), 12, 6)).toContain("Bold name");
+  });
+
+  it("gives this week's matchups their history", () => {
+    const [r] = rivalries(input);
+    expect(r.lines[0]).toBe("Nicks Losing Streak owns Fraudsters: 1-0 all-time.");
   });
 });
 
