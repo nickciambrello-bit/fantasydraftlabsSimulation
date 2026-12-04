@@ -13,7 +13,6 @@
     "backtest:picks": "vite-node scripts/backtest-opponent-picks.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
     "@fantasy-labs/engine": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@supabase/ssr": "^0.5.2",

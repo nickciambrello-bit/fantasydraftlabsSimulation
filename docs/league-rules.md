@@ -13,7 +13,7 @@ Goal: any home league can describe its own rules, and every simulation, keeper v
 | Lottery | None; weighted drawing (choose teams in it, picks drawn, chances per team); equal-odds drawing; Royal Rumble |
 | Playoffs | Teams and byes (from Sleeper); division winners get nothing extra / a guaranteed seed / the top seeds; last N seeds by most points; weekly game against the league median (read from Sleeper automatically) |
 
-Presets: Standard, JandO, Lottery for non-playoff teams, No tanking (consolation winner first), Escalating keepers.
+On the page, everything Sleeper knows is imported automatically (size, scoring, roster, playoff teams, divisions, keeper count, median game). The rest are **house rules**: on/off switches, each with its few details, defined in one list in `apps/web/lib/houseRules.ts` (Keepers, Draft lottery, Different draft order, Wild card by total points, Division winners get a playoff edge). To add a house rule, add one entry there; a test checks that every LeagueRules setting belongs to exactly one switch.
 
 ## Common home-league rules not supported yet
 
@@ -26,8 +26,4 @@ Ranked by how often they come up and how much they change the numbers:
 5. **Taxi squads and rookie drafts** (dynasty), and multi-year keeper histories from earlier seasons (only this year's keepers are read from Sleeper, so a 2-or-more-year limit can't yet check years before that).
 6. **Playoff reseeding and two-week championship games** (Sleeper settings; the sim reseeds every round and plays one week per round).
 
-## Paste a rulebook
-
-On the League rules page, "Paste your rulebook" sends the text to Claude (`lib/rulebookAi.ts`, needs `ANTHROPIC_API_KEY` in Vercel), which maps it onto the settings above with a quote for each one (`lib/rulebook.ts`). Rules that fit no setting are listed as "can't model yet", rules that could be read two ways come back as questions, and any value outside the allowed choices is dropped and shown. Nothing changes until the person presses "Use these settings", and nothing is saved until they press Save.
-
-The Claude connector has the same thing as `read_rulebook`: the person's own Claude reads the text (no API key needed) and the tool returns what it understood plus a link that opens the same confirm screen.
+New house rules get added to the switch list as leagues ask for them.
