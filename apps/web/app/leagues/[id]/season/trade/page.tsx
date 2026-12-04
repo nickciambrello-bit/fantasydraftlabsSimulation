@@ -313,7 +313,8 @@ export default async function TradePage({
   const fullTrade: FullTrade = { ...trade, aPicks: pgive, bPicks: pget };
   const worth = evaluation ? tradeWorth(tradeCtx, fullTrade) : null;
   const counters = evaluation ? counterOffers(tradeCtx, fullTrade) : [];
-  const itemLabel = (c: { item: string; kind: "player" | "pick" }) => (c.kind === "pick" ? pickLabel(c.item) : label(c.item));
+  const itemLabel = (c: { item: string; kind: "player" | "pick" | "swap"; swapFor?: string }) =>
+    c.kind === "swap" ? `${pickLabel(c.item)} for ${pickLabel(c.swapFor!)}` : c.kind === "pick" ? pickLabel(c.item) : label(c.item);
   const keeperSummary = {
     mine: [bestKeeper(teams.find((t) => t.id === trade.teamA), before), bestKeeper(traded.find((t) => t.id === trade.teamA), after)],
     theirs: [bestKeeper(teams.find((t) => t.id === trade.teamB), before), bestKeeper(traded.find((t) => t.id === trade.teamB), after)],
@@ -400,23 +401,28 @@ export default async function TradePage({
         <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5 text-sm">
           <h2 className="font-medium">
             {counters.length === 0
-              ? "This trade is about even for both teams."
+              ? "This is a fair price."
               : counters[0].from === "a"
-                ? `This trade favors you. To make it fair for ${teamName(partner.roster_id)}, add one of these:`
-                : `This trade favors ${teamName(partner.roster_id)}. Ask them to add one of these:`}
+                ? `You're getting a bargain. A fair price would add one of these from you:`
+                : `${teamName(partner.roster_id)} is getting a bargain. A fair price would add one of these from them:`}
           </h2>
           <p className="mt-1 text-fg-muted">
-            Worth to you {signed(worth.a.worth)}, to {teamName(partner.roster_id)} {signed(worth.b.worth)} (starter points this season plus next
-            year&apos;s picks and keeper at the going rate; for a team out of the race this season&apos;s points count a quarter).
+            Fair price = what a player would fetch from the contender who gains the most from him (his starter points the rest of this season,
+            plus keeper value), with picks at this league&apos;s going rate from its real deadline deals. Price gap: {signed(worth.a.market)} for
+            you.
+          </p>
+          <p className="mt-1 text-fg-muted">
+            Worth to you {signed(worth.a.worth)}, to {teamName(partner.roster_id)} {signed(worth.b.worth)} (what it does for each team: starter
+            points this season plus next year&apos;s picks and keeper; for a team out of the race this season&apos;s points count a quarter).
           </p>
           {counters.length > 0 && (
             <ul className="mt-3 space-y-2">
               {counters.map((c) => (
                 <li key={c.item} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-black/20 px-3 py-2">
                   <span>
-                    {c.from === "a" ? "You add" : "They add"} <b>{itemLabel(c)}</b>
+                    {c.kind === "swap" ? (c.from === "a" ? "You swap" : "They swap") : c.from === "a" ? "You add" : "They add"} <b>{itemLabel(c)}</b>
                     <span className="ml-2 text-xs text-fg-subtle">
-                      then you {signed(c.worth.a.worth)}, them {signed(c.worth.b.worth)}
+                      price gap then {signed(c.worth.a.market)}; worth to you {signed(c.worth.a.worth)}, them {signed(c.worth.b.worth)}
                     </span>
                   </span>
                   <Link href={`${base}?${tradeQuery(c.trade)}`} className="text-accent-300 hover:underline">

@@ -35,3 +35,29 @@ the team buying this-season points pays by moving down in next year's draft.
 Week 1 trades are mostly draft-position swaps and were left out. Values use the
 players' full-season per-game rates, so they're a rough baseline, not what each
 team expected at the time.
+
+## Fair price (Dec 4 2026 update)
+
+The calculator used to call a trade fair when the two teams' own "worth"
+matched. A team out of the title race counts this season at a quarter, so for
+a seller the "fair" price landed halfway between the buyer's gain and a
+quarter of the seller's loss: about 0.32 pick points per point the buyer
+gained, versus the 0.85 the league actually pays. That's why a star like
+Ja'Marr Chase came back as worth a 7th to 11th-round pick.
+
+Now a player's price is what the contender who gains the most from him would
+pay (rest-of-season starter points plus keeper value at the going rate), and
+never less than what he adds to his own team. Counter-offers bring a trade to
+that price and can suggest pick swaps (your 2nd for their 11th), which is how
+most JandO deadline deals were done.
+
+Against the ten deadline trades above (pick value paid vs predicted from the
+buyer's gain):
+
+| Rule | Median error | Mean error | Predicted / paid (median) | Total predicted vs paid |
+|---|---|---|---|---|
+| Old (split the difference) | 20.6 | 24.1 | 0.34 | 155 vs 396 |
+| New (contender's price) | 12.3 | 14.2 | 0.91 | 413 vs 396 |
+
+Ja'Marr Chase at week 13 (5 weeks left): old about a 7th to 11th; new about a
+3rd outright or a 2nd-for-11th/12th swap.

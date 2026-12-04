@@ -979,9 +979,11 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         });
         const full = { ...trade, aPicks: pgive, bPicks: pget };
         const worth = tradeWorth(tradeCtx, full);
-        const itemName = (c: { item: string; kind: "player" | "pick" }) => (c.kind === "pick" ? pickLabel(c.item) : nameOf(c.item));
+        const itemName = (c: { item: string; kind: "player" | "pick" | "swap"; swapFor?: string }) =>
+          c.kind === "swap" ? `${pickLabel(c.item)} swapped for ${pickLabel(c.swapFor!)}` : c.kind === "pick" ? pickLabel(c.item) : nameOf(c.item);
         const counters = counterOffers(tradeCtx, full).map((c) => ({
           [c.from === "a" ? "youAdd" : "partnerAdds"]: itemName(c),
+          priceGapAfter: r1(c.worth.a.market),
           worthToYouAfter: r1(c.worth.a.worth),
           worthToPartnerAfter: r1(c.worth.b.worth),
         }));
@@ -1006,14 +1008,15 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           fairness: {
             worthToYou: r1(worth.a.worth),
             worthToPartner: r1(worth.b.worth),
-            verdict: counters.length === 0 ? "about even" : worth.a.worth > worth.b.worth ? "favors you" : "favors the partner",
+            priceGapForYou: r1(worth.a.market),
+            verdict: counters.length === 0 ? "fair price" : worth.a.market > 0 ? "you get a bargain" : "the partner gets a bargain",
             rosterDrops: {
               you: worth.a.dropped.map(nameOf),
               partner: worth.b.dropped.map(nameOf),
             },
             counterOffers: counters,
           },
-          method: `3,000 simulated rests-of-season with and without the trade (same random draws). Pick value = what a player taken in that round scored above a replacement starter the next year (2018-2025, half PPR), adjusted for ${keepers} keeper(s) per team and averaged over the original team's draft-slot odds (loser bracket + Royal Rumble). 'overallNetInStarterPoints' adds this season's starter points to next year's pick + keeper value converted at ${DEFAULT_PICK_RATE} pick points per starter point (this league's deadline-deal going rate). A team that ends up over its roster limit drops its lowest-projected players (rosterDrops), and the numbers count that. 'fairness' scores each side as starter points this season plus next year's picks and keeper at the going rate, with this season's points counted at a quarter for a team out of the title race (under 5%); counterOffers are single additions that even out a lopsided deal.`,
+          method: `3,000 simulated rests-of-season with and without the trade (same random draws). Pick value = what a player taken in that round scored above a replacement starter the next year (2018-2025, half PPR), adjusted for ${keepers} keeper(s) per team and averaged over the original team's draft-slot odds (loser bracket + Royal Rumble). 'overallNetInStarterPoints' adds this season's starter points to next year's pick + keeper value converted at ${DEFAULT_PICK_RATE} pick points per starter point (this league's deadline-deal going rate). A team that ends up over its roster limit drops its lowest-projected players (rosterDrops), and the numbers count that. 'fairness.worthToYou/ToPartner' = what the deal does for each team (starter points this season plus next year's picks and keeper at the going rate, this season counted at a quarter for a team out of the title race). 'priceGapForYou' = market value you get minus what you give, in starter points: a player is priced at the most any contender would gain from him (rest-of-season starter points + keeper value), picks at the going rate; 0 = fair price. counterOffers bring it to a fair price with one addition: a player, a pick, or a pick swap (your earlier pick for their later one, the way this league's deadline deals usually work).`,
         };
       }
     )

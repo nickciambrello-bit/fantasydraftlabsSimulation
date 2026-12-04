@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { LeagueTeam, SimWeek, TeamOutlook } from "@fantasy-labs/engine";
 import { buildTradeContext, counterOffers, findTrades, tradeQuery, tradeWorth } from "@/lib/tradeTools";
-import { gradeFor, gradeTrade, pickRoundValues, type DraftInfo, type SeasonWeeks } from "@/lib/tradeHistory";
+import { gradeFor, gradeTrade, pickRoundValues, seasonOutcome, WIN_VALUE, type DraftInfo, type SeasonOutcome, type SeasonWeeks } from "@/lib/tradeHistory";
 import { DEFAULT_RULES } from "@/lib/leagueRules";
+import type { SleeperMatchup } from "@/lib/sleeperSeason";
 
 // Two-QB/two-RB league with one-slot lineups so a 2-for-1 forces a drop.
 const SLOTS = ["QB", "RB", "BN"];
@@ -64,14 +65,29 @@ describe("trade worth", () => {
 describe("counter-offers", () => {
   it("suggest an addition from the side that comes out ahead, and even it out", () => {
     const ctx = setup();
-    const lopsided = { teamA: "A", teamB: "B", aGives: ["Arb"], bGives: ["Brb"], aPicks: [], bPicks: [] };
+    const lopsided = { teamA: "A", teamB: "B", aGives: [], bGives: ["Brb"], aPicks: [], bPicks: [] };
     const base = tradeWorth(ctx, lopsided);
-    expect(base.a.worth).toBeGreaterThan(base.b.worth);
+    expect(base.a.market).toBeGreaterThan(0);
     const offers = counterOffers(ctx, lopsided);
     expect(offers.length).toBeGreaterThan(0);
     expect(offers[0].from).toBe("a");
-    const gap = (w: typeof base) => Math.abs(w.a.worth - w.b.worth);
+    const gap = (w: typeof base) => Math.abs(w.a.market);
     expect(gap(offers[0].worth)).toBeLessThan(gap(base));
+  });
+
+  it("price a seller's star at what the contender who gains most would pay, not halfway to the seller's discount", () => {
+    const ctx = setup();
+    // C (2% title odds) sells Crb (20 a week). A's RB is 8 a week, B's is 16: A gains (20 - 8) x 3 weeks = 36.
+    expect(ctx.marketValue("Crb", "C")).toBeCloseTo(36, 6);
+    const buy = { teamA: "A", teamB: "C", aGives: [], bGives: ["Crb"], aPicks: [], bPicks: [] };
+    const w = tradeWorth(ctx, buy);
+    expect(w.a.market).toBeCloseTo(36, 6);
+    // To C, losing him this season counts a quarter, so the old "split the difference" price was far lower than this.
+    expect(w.b.worth).toBeCloseTo(w.b.now * 0.25, 6);
+    const offers = counterOffers(ctx, buy, 5);
+    expect(offers.every((o) => o.from === "a")).toBe(true);
+    expect(offers.some((o) => o.kind === "swap" && o.swapFor?.endsWith("-C"))).toBe(true);
+    for (const o of offers) expect(Math.abs(o.worth.a.market)).toBeLessThan(36);
   });
 
   it("say nothing for a fair trade", () => {
@@ -156,6 +172,50 @@ describe("trade history grades", () => {
     expect(one.grade).toBe("A");
     // Before the 2026 season the pick counted at its typical 100 vs the vet's 20.
     expect(row.timeline[0].shares[0]).toBeGreaterThan(80);
+  });
+
+  it("counts games the trade swung and discounts a seller's points in a season it missed the playoffs", () => {
+    // Week 1: Team 2 starts p1 (30) and beats Team 3 100-90; without him its bench RB (5) would have started: 75, a loss.
+    // Week 2: no trade starters. Team 1 got p2, scored 40 with him, and missed the playoffs.
+    const wk1: SleeperMatchup[] = [
+      { roster_id: 2, matchup_id: 1, starters: ["p1", "x"], players: ["p1", "x", "b"], points: 100, players_points: { p1: 30, x: 70, b: 5 } },
+      { roster_id: 3, matchup_id: 1, starters: ["y"], players: ["y"], points: 90, players_points: { y: 90 } },
+      { roster_id: 1, matchup_id: 2, starters: ["p2"], players: ["p2"], points: 40, players_points: { p2: 40 } },
+      { roster_id: 4, matchup_id: 2, starters: ["z"], players: ["z"], points: 50, players_points: { z: 50 } },
+    ];
+    const s2025: SeasonWeeks = { season: 2025, weeks: [wk1] };
+    const outcomes = new Map<number, SeasonOutcome>([[2025, { playoffStart: 1, playoffTeams: new Set([2, 3]), titleGames: [] }]]);
+    // playoffStart 1 would make week 1 a playoff week; use a later start so week 1 is regular season but the season counts as finished.
+    outcomes.get(2025)!.playoffStart = 2;
+    s2025.weeks.push([]);
+    s2025.weeks[1] = [{ roster_id: 2, matchup_id: 1, starters: ["x"], players: ["x"], points: 1, players_points: { x: 1 } }];
+    const pos = (id: string) => ({ name: id, position: id === "p2" ? "QB" : "RB" });
+    const row = gradeTrade({ type: "trade", status: "complete", leg: 1, roster_ids: [1, 2], adds: { p1: 2, p2: 1 } }, 2025, [s2025], new Map(), () => 0, (r) => `Team ${r}`, pos, outcomes);
+    const one = row.sides.find((s) => s.rosterId === 1)!;
+    const two = row.sides.find((s) => s.rosterId === 2)!;
+    expect(two.winsAdded).toBe(1);
+    expect(two.value).toBeCloseTo(30 + WIN_VALUE, 6);
+    expect(one.winsAdded).toBe(0); // lost either way
+    expect(one.value).toBeCloseTo(40 * 0.25, 6); // missed the playoffs: its 2025 points from the trade count a quarter
+    expect(one.context.join()).toMatch(/missed the 2025 playoffs/);
+  });
+
+  it("reads who made the playoffs and the title path from Sleeper's bracket", () => {
+    const o = seasonOutcome(
+      [
+        { r: 1, m: 1, t1: 1, t2: 4, w: 1, l: 4 },
+        { r: 1, m: 2, t1: 2, t2: 3, w: 2, l: 3 },
+        { r: 2, m: 3, t1: 1, t2: 2, w: 1, l: 2, p: 1, t1_from: { w: 1 }, t2_from: { w: 2 } } as never,
+        { r: 2, m: 4, t1: 4, t2: 3, w: 3, l: 4, p: 3, t1_from: { l: 1 }, t2_from: { l: 2 } } as never,
+      ],
+      15
+    );
+    expect([...o.playoffTeams].sort()).toEqual([1, 2, 3, 4]);
+    expect(o.titleGames).toEqual([
+      { week: 15, t1: 1, t2: 4, final: false },
+      { week: 15, t1: 2, t2: 3, final: false },
+      { week: 16, t1: 1, t2: 2, final: true },
+    ]);
   });
 
   it("learns the typical value of a pick by round from finished seasons", () => {
