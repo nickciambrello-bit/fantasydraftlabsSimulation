@@ -209,7 +209,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   }, [state, tab, search]);
   const impact = (p: RoomPlayer) => (setup ? starterImpact(p, myRoster, setup.slots, setup.replacement) : 0);
 
-  if (setupError) return <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">{setupError}</p>;
+  if (setupError) return <p className="rounded-lg border border-bad-500/30 bg-bad-500/10 p-4 text-sm text-bad-200">{setupError}</p>;
 
   const nextMine = avail?.key === key ? avail.result.pick : null;
   const picksAway = avail?.key === key ? avail.result.picksBefore : 0;
@@ -236,7 +236,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
     <div className="space-y-5">
       <div className="grid gap-4 rounded-lg border border-white/10 bg-white/5 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className="text-sm">
-          <span className="mb-1 block text-white/60">Sleeper draft</span>
+          <span className="mb-1 block text-fg-muted">Sleeper draft</span>
           <select value={draftId} onChange={(e) => setDraftId(e.target.value)} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
             {!discovery && <option value="">Finding your league&apos;s drafts...</option>}
             {discovery && !discovery.drafts.length && !draftId && <option value="">No drafts found in Sleeper yet</option>}
@@ -263,14 +263,14 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                   setPasted("");
                 }
               }}
-              className="rounded-md border border-white/10 px-2 py-1 text-xs hover:border-emerald-400/60"
+              className="rounded-md border border-white/10 px-2 py-1 text-xs hover:border-accent-400/60"
             >
               Follow
             </button>
           </span>
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-white/60">Player rankings</span>
+          <span className="mb-1 block text-fg-muted">Player rankings</span>
           <select value={rankingId} onChange={(e) => setRankingId(e.target.value)} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
             <option value="">Sleeper projections (no upload)</option>
             {rankingSources.map((r) => (
@@ -281,7 +281,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
           </select>
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-white/60">Your team</span>
+          <span className="mb-1 block text-fg-muted">Your team</span>
           <select
             value={myTeamOverride || userTeam || ""}
             onChange={(e) => setMyTeamOverride(e.target.value)}
@@ -298,10 +298,10 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
         </label>
       </div>
 
-      {feedError && <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{feedError}</p>}
-      {(!setup || (draftId && !state && !feedError)) && <p className="text-sm text-white/50">Loading your league and the Sleeper draft...</p>}
+      {feedError && <p className="rounded-lg border border-bad-500/30 bg-bad-500/10 p-3 text-sm text-bad-200">{feedError}</p>}
+      {(!setup || (draftId && !state && !feedError)) && <p className="text-sm text-fg-subtle">Loading your league and the Sleeper draft...</p>}
       {discovery && !discovery.drafts.length && !draftId && (
-        <p className="rounded-lg border border-white/10 bg-white/5 p-4 text-sm text-white/70">
+        <p className="rounded-lg border border-white/10 bg-white/5 p-4 text-sm text-fg-muted">
           Sleeper hasn&apos;t set up a draft for this league yet. Once your commissioner creates next season&apos;s draft, it shows up here by itself. To
           try Draft day now, start a mock draft in the Sleeper app and paste its link above.
         </p>
@@ -323,19 +323,19 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
           />
 
           {!state.orderSet && (
-            <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-100">
+            <p className="rounded-lg border border-warn-500/30 bg-warn-500/5 p-3 text-sm text-warn-100">
               Sleeper doesn&apos;t have the draft order yet, so teams show as slots and keepers can&apos;t be placed. Once your commissioner sets the order,
               this page fills in by itself.
             </p>
           )}
 
           {replay && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/5 px-4 py-2 text-sm text-sky-100">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-info-500/30 bg-info-500/5 px-4 py-2 text-sm text-info-100">
               <span className="mr-auto">
                 Practice: replay this finished draft pick by pick. Player values are this year&apos;s, so treat the advice as a dry run.
               </span>
               {upTo == null ? (
-                <button onClick={() => setUpTo(0)} className="rounded-md bg-sky-500 px-3 py-1 text-xs font-medium text-black hover:bg-sky-400">
+                <button onClick={() => setUpTo(0)} className="rounded-md bg-info-500 px-3 py-1 text-xs font-medium text-black hover:bg-info-400">
                   Start replay
                 </button>
               ) : (
@@ -346,10 +346,10 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                       if (myTurn && onClock) setUpTo(onClock.overall);
                       setPlaying(true);
                     }}
-                    className="rounded-md bg-sky-500 px-3 py-1 text-xs font-medium text-black hover:bg-sky-400">
+                    className="rounded-md bg-info-500 px-3 py-1 text-xs font-medium text-black hover:bg-info-400">
                     {playing ? "Pause" : myTurn ? "Continue past my pick" : "Play to my next pick"}
                   </button>
-                  <button onClick={() => onClock && setUpTo(onClock.overall)} className="rounded-md border border-sky-400/40 px-3 py-1 text-xs">
+                  <button onClick={() => onClock && setUpTo(onClock.overall)} className="rounded-md border border-info-400/40 px-3 py-1 text-xs">
                     Next pick
                   </button>
                   <button
@@ -357,7 +357,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                       setUpTo(null);
                       setPlaying(false);
                     }}
-                    className="rounded-md border border-sky-400/40 px-3 py-1 text-xs"
+                    className="rounded-md border border-info-400/40 px-3 py-1 text-xs"
                   >
                     Show final board
                   </button>
@@ -367,16 +367,16 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
           )}
 
           {myTurn && (
-            <section className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-              <p className="text-xs uppercase tracking-wide text-emerald-300/80">You&apos;re on the clock · {pickLabel(onClock!)}</p>
+            <section className="rounded-xl border border-accent-500/30 bg-accent-500/5 p-4">
+              <p className="text-xs uppercase tracking-wide text-accent-300/80">You&apos;re on the clock · {pickLabel(onClock!)}</p>
               {!top ? (
-                <p className="mt-2 text-sm text-white/60">Playing out the rest of the draft for each option...</p>
+                <p className="mt-2 text-sm text-fg-muted">Playing out the rest of the draft for each option...</p>
               ) : (
                 <>
                   <h2 className="mt-1 text-lg font-semibold">
-                    Take {top.player.name} <span className="text-sm font-normal text-white/50">{top.player.position} · {top.player.team ?? "FA"}</span>
+                    Take {top.player.name} <span className="text-sm font-normal text-fg-subtle">{top.player.position} · {top.player.team ?? "FA"}</span>
                   </h2>
-                  <ul className="mt-2 space-y-1.5 text-sm text-white/80">
+                  <ul className="mt-2 space-y-1.5 text-sm text-fg-muted">
                     <li>
                       <b>Best finished roster.</b> Taking him now, your roster ends the draft at {fmt(top.finalScore)} pts/wk on average
                       {alt ? `, ${fmt(top.finalScore - alt.finalScore)} more than taking ${alt.player.name}` : ""}.
@@ -395,7 +395,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                   </ul>
                   <div className="mt-3 overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="text-white/40">
+                      <thead className="text-fg-subtle">
                         <tr>
                           <th className="py-1 pr-2">Option</th>
                           <th className="px-2 text-right">Roster at end</th>
@@ -407,11 +407,11 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                         {rec!.result.results.map((r, i) => (
                           <tr key={r.player.id} className="border-t border-white/10">
                             <td className="py-1.5 pr-2">
-                              <b>{r.player.name}</b> <span className="text-white/40">{r.player.position}</span>
+                              <b>{r.player.name}</b> <span className="text-fg-subtle">{r.player.position}</span>
                             </td>
                             <td className="px-2 text-right">
                               {fmt(r.finalScore)}
-                              {i > 0 && <span className="text-white/40"> ({fmt(r.finalScore - top.finalScore)})</span>}
+                              {i > 0 && <span className="text-fg-subtle"> ({fmt(r.finalScore - top.finalScore)})</span>}
                             </td>
                             <td className="px-2 text-right">+{fmt(r.impact)}</td>
                             <td className="px-2 text-right">{r.survival === null ? "-" : pct(r.survival)}</td>
@@ -419,7 +419,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                         ))}
                       </tbody>
                     </table>
-                    <p className="mt-2 text-[11px] text-white/40">
+                    <p className="mt-2 text-[11px] text-fg-subtle">
                       Make the pick in the Sleeper app; this page picks it up within a few seconds. Each option was drafted and the rest of the draft
                       played out {rec!.result.rollouts} times with opponents picking by their habits.
                     </p>
@@ -432,25 +432,25 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
           {!myTurn && onClock && userTeam && (
             <section className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm">
               {!avail || avail.key !== key ? (
-                <p className="text-white/60">Working out who&apos;s likely to be there at your next pick...</p>
+                <p className="text-fg-muted">Working out who&apos;s likely to be there at your next pick...</p>
               ) : !nextMine ? (
-                <p className="text-white/70">You have no picks left in this draft.</p>
+                <p className="text-fg-muted">You have no picks left in this draft.</p>
               ) : (
                 <>
-                  <p className="text-xs uppercase tracking-wide text-white/40">Your next pick</p>
+                  <p className="text-xs uppercase tracking-wide text-fg-subtle">Your next pick</p>
                   <p className="mt-1 text-base font-semibold">
                     {pickLabel(nextMine)} · {picksAway} pick{picksAway === 1 ? "" : "s"} away
                   </p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <div className="rounded-lg border border-white/10 bg-black/20 p-3">
-                      <p className="text-xs uppercase tracking-wide text-white/40">Likely still there, best fit first</p>
+                      <p className="text-xs uppercase tracking-wide text-fg-subtle">Likely still there, best fit first</p>
                       <ul className="mt-1 space-y-1">
                         {likely.map(({ p, c, fit }) => (
                           <li key={p.id} className="flex justify-between gap-2">
                             <span>
-                              {p.name} <span className="text-xs text-white/40">{p.position}</span>
+                              {p.name} <span className="text-xs text-fg-subtle">{p.position}</span>
                             </span>
-                            <span className="text-white/60">
+                            <span className="text-fg-muted">
                               {pct(c)} · +{fmt(fit)}
                             </span>
                           </li>
@@ -458,24 +458,24 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                       </ul>
                     </div>
                     <div className="rounded-lg border border-white/10 bg-black/20 p-3">
-                      <p className="text-xs uppercase tracking-wide text-white/40">Probably gone before you pick</p>
+                      <p className="text-xs uppercase tracking-wide text-fg-subtle">Probably gone before you pick</p>
                       {atRisk.length ? (
                         <ul className="mt-1 space-y-1">
                           {atRisk.map(({ p, c }) => (
                             <li key={p.id} className="flex justify-between gap-2">
                               <span>
-                                {p.name} <span className="text-xs text-white/40">{p.position}</span>
+                                {p.name} <span className="text-xs text-fg-subtle">{p.position}</span>
                               </span>
-                              <span className="text-white/60">{pct(c)} there</span>
+                              <span className="text-fg-muted">{pct(c)} there</span>
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <p className="mt-1 text-white/60">Nobody who&apos;d help you much.</p>
+                        <p className="mt-1 text-fg-muted">Nobody who&apos;d help you much.</p>
                       )}
                     </div>
                   </div>
-                  <p className="mt-2 text-[11px] text-white/40">
+                  <p className="mt-2 text-[11px] text-fg-subtle">
                     The {picksAway} pick{picksAway === 1 ? "" : "s"} ahead of you played out 200 times with each manager&apos;s drafting habits. &quot;+&quot; is
                     points per week he&apos;d add to your starting lineup.
                   </p>
@@ -487,16 +487,16 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
           <div className="grid gap-5 lg:grid-cols-[1fr_17rem]">
             <section className="rounded-xl border border-white/10 bg-white/5 p-4">
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-xs uppercase tracking-wide text-white/40">Best available</span>
+                <span className="mr-1 text-xs uppercase tracking-wide text-fg-subtle">Best available</span>
                 {TABS.map((t) => (
-                  <button key={t} onClick={() => setTab(t)} className={`rounded-md px-2 py-1 text-xs ${tab === t ? "bg-emerald-500/20 text-emerald-200" : "bg-white/5 text-white/60 hover:text-white"}`}>
+                  <button key={t} onClick={() => setTab(t)} className={`rounded-md px-2 py-1 text-xs ${tab === t ? "bg-accent-500/20 text-accent-200" : "bg-white/5 text-fg-muted hover:text-white"}`}>
                     {t}
                   </button>
                 ))}
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search players" className="ml-auto w-40 rounded-md border border-white/10 bg-black/30 px-2 py-1 text-xs outline-none" />
               </div>
               <table className="w-full text-left text-sm">
-                <thead className="text-xs text-white/40">
+                <thead className="text-xs text-fg-subtle">
                   <tr>
                     <th className="w-10 py-1">Rk</th>
                     <th>Player</th>
@@ -510,15 +510,15 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                     const fit = impact(p);
                     return (
                       <tr key={p.id} className="border-t border-white/10">
-                        <td className="py-1.5 text-white/40">{p.rank}</td>
+                        <td className="py-1.5 text-fg-subtle">{p.rank}</td>
                         <td>
-                          {p.name} <span className="text-xs text-white/40">{p.position} · {p.team ?? "FA"}</span>
+                          {p.name} <span className="text-xs text-fg-subtle">{p.position} · {p.team ?? "FA"}</span>
                           <PlayerTags player={p} />
-                          {needPositions.has(p.position ?? "") && fit > 0.5 && <span className="ml-1 rounded bg-emerald-500/15 px-1 text-[10px] text-emerald-300">need</span>}
+                          {needPositions.has(p.position ?? "") && fit > 0.5 && <span className="ml-1 rounded bg-accent-500/15 px-1 text-[10px] text-accent-300">need</span>}
                         </td>
                         <td className="text-right">{fmt(p.weekly)}</td>
-                        <td className="text-right text-white/70">+{fmt(fit)}</td>
-                        <td className="hidden text-right text-white/60 sm:table-cell">{chance && nextMine ? pct(chance.get(p.id) ?? 0) : "-"}</td>
+                        <td className="text-right text-fg-muted">+{fmt(fit)}</td>
+                        <td className="hidden text-right text-fg-muted sm:table-cell">{chance && nextMine ? pct(chance.get(p.id) ?? 0) : "-"}</td>
                       </tr>
                     );
                   })}
@@ -528,8 +528,8 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
 
             <aside className="space-y-4">
               <div className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm">
-                <p className="text-xs uppercase tracking-wide text-white/40">Your roster</p>
-                <p className="mb-2 text-xs text-white/50">{fmt(rosterScore(myRoster, setup.slots, setup.replacement))} pts/wk projected</p>
+                <p className="text-xs uppercase tracking-wide text-fg-subtle">Your roster</p>
+                <p className="mb-2 text-xs text-fg-subtle">{fmt(rosterScore(myRoster, setup.slots, setup.replacement))} pts/wk projected</p>
                 {myRoster.length ? (
                   <ul className="space-y-1">
                     {myRoster.map((p) => {
@@ -538,50 +538,50 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                       return (
                         <li key={p.id} className="flex justify-between gap-2">
                           <span>
-                            {p.name} <span className="text-xs text-white/40">{p.position}</span>
-                            {(pending || kept) && <span className="ml-1 text-xs text-amber-300">K</span>}
+                            {p.name} <span className="text-xs text-fg-subtle">{p.position}</span>
+                            {(pending || kept) && <span className="ml-1 text-xs text-keeper-300">K</span>}
                           </span>
-                          <span className="text-white/50">{fmt(p.weekly)}</span>
+                          <span className="text-fg-subtle">{fmt(p.weekly)}</span>
                         </li>
                       );
                     })}
                   </ul>
                 ) : (
-                  <p className="text-white/40">No players yet.</p>
+                  <p className="text-fg-subtle">No players yet.</p>
                 )}
-                <p className="mt-3 text-xs uppercase tracking-wide text-white/40">Still need</p>
-                <p className="text-white/80">{needs.length ? needs.map(slotLabel).join(", ") : "Every starting spot is filled."}</p>
+                <p className="mt-3 text-xs uppercase tracking-wide text-fg-subtle">Still need</p>
+                <p className="text-fg-muted">{needs.length ? needs.map(slotLabel).join(", ") : "Every starting spot is filled."}</p>
               </div>
 
               <div className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm">
-                <p className="mb-2 text-xs uppercase tracking-wide text-white/40">Latest picks</p>
+                <p className="mb-2 text-xs uppercase tracking-wide text-fg-subtle">Latest picks</p>
                 {state.recent.length ? (
                   <ul className="space-y-1">
                     {state.recent.map((m) => (
                       <li key={m.pick.overall} className="flex justify-between gap-2">
                         <span className="truncate">
-                          <span className="text-white/40">{pickLabel(m.pick)}</span> {m.player.name} <span className="text-xs text-white/40">{m.player.position}</span>
+                          <span className="text-fg-subtle">{pickLabel(m.pick)}</span> {m.player.name} <span className="text-xs text-fg-subtle">{m.player.position}</span>
                         </span>
-                        <span className="shrink-0 text-xs text-white/50">{teamName(m.pick.teamId)}</span>
+                        <span className="shrink-0 text-xs text-fg-subtle">{teamName(m.pick.teamId)}</span>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-white/40">No picks yet.</p>
+                  <p className="text-fg-subtle">No picks yet.</p>
                 )}
               </div>
 
               {state.pendingKeepers.length > 0 && (
-                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm">
-                  <p className="mb-1 text-xs uppercase tracking-wide text-amber-200/70">Keepers held off the board</p>
-                  <p className="mb-2 text-xs text-white/50">Not in Sleeper yet, so we expect them in their keeper round (from your Keepers page, or each team&apos;s best projected keeper).</p>
+                <div className="rounded-xl border border-keeper-500/20 bg-keeper-500/5 p-4 text-sm">
+                  <p className="mb-1 text-xs uppercase tracking-wide text-keeper-200/70">Keepers held off the board</p>
+                  <p className="mb-2 text-xs text-fg-subtle">Not in Sleeper yet, so we expect them in their keeper round (from your Keepers page, or each team&apos;s best projected keeper).</p>
                   <ul className="space-y-1">
                     {state.pendingKeepers.map((k) => (
                       <li key={k.pick.overall} className="flex justify-between gap-2">
                         <span className="truncate">
-                          {k.player.name} <span className="text-xs text-white/40">{k.player.position}</span>
+                          {k.player.name} <span className="text-xs text-fg-subtle">{k.player.position}</span>
                         </span>
-                        <span className="shrink-0 text-xs text-white/50">
+                        <span className="shrink-0 text-xs text-fg-subtle">
                           {teamName(k.pick.teamId)} · rd {k.pick.round}
                         </span>
                       </li>
@@ -598,7 +598,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                 <tr>
                   <th className="sticky left-0 bg-black/60 px-2 py-2">Rd</th>
                   {state.bySlot.map((t) => (
-                    <th key={t} className={`whitespace-nowrap px-2 py-2 ${t === userTeam ? "text-emerald-300" : ""}`}>
+                    <th key={t} className={`whitespace-nowrap px-2 py-2 ${t === userTeam ? "text-accent-300" : ""}`}>
                       {teamName(t)}
                     </th>
                   ))}
@@ -618,20 +618,20 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                         const owner = m?.pick.teamId ?? p.teamId;
                         const current = onClock?.overall === p.overall;
                         return (
-                          <td key={p.overall} className={`whitespace-nowrap px-2 py-1.5 ${current ? "bg-emerald-500/15" : ""} ${owner === userTeam ? "text-emerald-200" : "text-white/70"}`}>
+                          <td key={p.overall} className={`whitespace-nowrap px-2 py-1.5 ${current ? "bg-accent-500/15" : ""} ${owner === userTeam ? "text-accent-200" : "text-fg-muted"}`}>
                             {m ? (
                               <>
                                 {m.player.name}
-                                {m.keeper && <span className="ml-1 text-amber-300">K</span>}
+                                {m.keeper && <span className="ml-1 text-keeper-300">K</span>}
                               </>
                             ) : k ? (
-                              <span className="text-amber-200/60">
-                                {k.player.name} <span className="text-amber-300">K?</span>
+                              <span className="text-keeper-200/60">
+                                {k.player.name} <span className="text-keeper-300">K?</span>
                               </span>
                             ) : (
-                              <span className="text-white/25">{pickLabel(p)}</span>
+                              <span className="text-fg-subtle">{pickLabel(p)}</span>
                             )}
-                            {owner !== p.original && <span className="block text-[10px] text-white/40">to {teamName(owner)}</span>}
+                            {owner !== p.original && <span className="block text-[10px] text-fg-subtle">to {teamName(owner)}</span>}
                           </td>
                         );
                       })}
@@ -641,7 +641,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-fg-subtle">
             K = keeper, K? = expected keeper not in Sleeper yet. Player values are the same as the mock draft and Keepers page (Sleeper projections in your
             scoring, or your uploaded rankings for the order).
             {!state.inLeague && " This draft isn't your league's, so opponents are treated as average drafters and there are no keepers."}
@@ -673,12 +673,12 @@ function StatusBar(props: {
   else text = "Draft complete";
   const live = !replay && draft.status === "drafting";
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm ${myTurn ? "border-emerald-500/40 bg-emerald-500/10" : "border-white/10 bg-white/5"}`}>
+    <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm ${myTurn ? "border-accent-500/40 bg-accent-500/10" : "border-white/10 bg-white/5"}`}>
       <span className="flex items-center gap-2">
-        {live && <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-400" />}
-        <span className={myTurn ? "font-medium text-emerald-200" : "text-white/70"}>{text}</span>
+        {live && <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent-400" />}
+        <span className={myTurn ? "font-medium text-accent-200" : "text-fg-muted"}>{text}</span>
       </span>
-      {!replay && secondsAgo !== null && <span className="text-xs text-white/40">Checked Sleeper {secondsAgo < 5 ? "just now" : `${secondsAgo}s ago`}</span>}
+      {!replay && secondsAgo !== null && <span className="text-xs text-fg-subtle">Checked Sleeper {secondsAgo < 5 ? "just now" : `${secondsAgo}s ago`}</span>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import AppHeader from "@/components/app-header";
 import { createClient } from "@/lib/supabase/server";
 import SectionNav from "./section-nav";
@@ -10,7 +11,9 @@ export default async function LeagueLayout({ children, params }: { children: Rea
   return (
     <>
       <AppHeader>
-        <SectionNav leagueId={params.id} leagueName={league?.name ?? null} season={league?.season ?? null} />
+        <Suspense>
+          <SectionNav leagueId={params.id} leagueName={league?.name ?? null} season={league?.season ?? null} />
+        </Suspense>
       </AppHeader>
       {children}
     </>

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 const H3 = ({ children }: { children: React.ReactNode }) => (
-  <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">{children}</h3>
+  <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-subtle">{children}</h3>
 );
 
 export default async function PlayoffPlanPage({ params, searchParams }: { params: { id: string }; searchParams: { team?: string } }) {
@@ -41,7 +41,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
         <Link
           key={r.roster_id}
           href={`${base}?team=${r.roster_id}`}
-          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-emerald-500/20 text-emerald-200" : "bg-white/5 text-white/60 hover:text-white"}`}
+          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-accent-500/20 text-accent-200" : "bg-white/5 text-fg-muted hover:text-white"}`}
         >
           {names[r.roster_id]?.name ?? `Team ${r.roster_id}`}
         </Link>
@@ -53,7 +53,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
     return (
       <main className="mx-auto max-w-3xl px-4 py-10">
         {header}
-        <p className="mb-3 text-sm text-white/70">Which team is yours?</p>
+        <p className="mb-3 text-sm text-fg-muted">Which team is yours?</p>
         {teamPicker}
       </main>
     );
@@ -65,7 +65,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
       <main className="mx-auto max-w-3xl px-4 py-10">
         {header}
         {teamPicker}
-        <p className="text-sm text-white/70">{plan.message}</p>
+        <p className="text-sm text-fg-muted">{plan.message}</p>
       </main>
     );
   }
@@ -76,7 +76,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
       {header}
       {teamPicker}
 
-      <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5 text-sm text-white/70">
+      <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5 text-sm text-fg-muted">
         <p>
           Moves for the fantasy playoffs (weeks {weeks[0]}-{weeks[weeks.length - 1]}): who helps your lineup in those weeks, who to stream at
           DEF and K, backups for your running backs, and players worth taking so your likely playoff opponents can&apos;t.
@@ -95,7 +95,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
           <H3>Who you&apos;re likely to play</H3>
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-white/40">
+              <tr className="text-left text-xs text-fg-subtle">
                 <th className="py-1 font-normal">Team</th>
                 {plan.likelyOpponents[0].byRound.map((r) => (
                   <th key={r.week} className="py-1 text-right font-normal">Week {r.week}</th>
@@ -107,7 +107,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
                 <tr key={o.team} className="border-t border-white/10">
                   <td className="py-2">{o.team}</td>
                   {o.byRound.map((r) => (
-                    <td key={r.week} className="py-2 text-right text-white/70">{r.chancePct}%</td>
+                    <td key={r.week} className="py-2 text-right text-fg-muted">{r.chancePct}%</td>
                   ))}
                 </tr>
               ))}
@@ -119,14 +119,14 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
       <section className="mb-6">
         <H3>Best pickups for the playoff weeks</H3>
         {plan.pickups.length === 0 ? (
-          <p className="text-sm text-white/60">No free agent would crack your lineup in the playoff weeks.</p>
+          <p className="text-sm text-fg-muted">No free agent would crack your lineup in the playoff weeks.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {plan.pickups.map((p) => (
               <li key={p.player} className="rounded-lg bg-white/5 px-3 py-2">
-                <b>{p.player}</b> <span className="text-white/50">{p.position} {p.nflTeam}</span>: +{fmt(p.pointsAddedInPlayoffs)} lineup points over the playoffs
-                {p.drop && <span className="text-white/50"> (drop {p.drop})</span>}
-                <div className="mt-1 text-xs text-white/50">
+                <b>{p.player}</b> <span className="text-fg-subtle">{p.position} {p.nflTeam}</span>: +{fmt(p.pointsAddedInPlayoffs)} lineup points over the playoffs
+                {p.drop && <span className="text-fg-subtle"> (drop {p.drop})</span>}
+                <div className="mt-1 text-xs text-fg-subtle">
                   {p.byWeek.map((w) => `Wk ${w.week}${w.opponent ? ` vs ${w.opponent}` : ""}: ${fmt(w.projection)}`).join(" · ")}
                 </div>
               </li>
@@ -142,19 +142,19 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
             <tbody>
               {s.weeks.map((w) => (
                 <tr key={w.week} className="border-t border-white/10 align-top">
-                  <td className="w-16 py-2 text-white/50">Wk {w.week}</td>
-                  <td className="py-2 text-white/70">
+                  <td className="w-16 py-2 text-fg-subtle">Wk {w.week}</td>
+                  <td className="py-2 text-fg-muted">
                     Yours: {w.yours ? `${w.yours.player}${w.yours.opponent ? ` vs ${w.yours.opponent}` : ""} (${fmt(w.yours.projection)})` : "none"}
                   </td>
                   <td className="py-2">
                     {w.bestAvailable[0] ? (
-                      <span className={w.upgrade >= 1 ? "text-emerald-300" : "text-white/60"}>
+                      <span className={w.upgrade >= 1 ? "text-good-300" : "text-fg-muted"}>
                         Best free agent: {w.bestAvailable[0].player}
                         {w.bestAvailable[0].opponent ? ` vs ${w.bestAvailable[0].opponent}` : ""} ({fmt(w.bestAvailable[0].projection)}
                         {w.upgrade >= 1 ? `, +${fmt(w.upgrade)}` : ""})
                       </span>
                     ) : (
-                      <span className="text-white/40">None available</span>
+                      <span className="text-fg-subtle">None available</span>
                     )}
                   </td>
                 </tr>
@@ -167,14 +167,14 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
       <section className="mb-6">
         <H3>Handcuffs for your running backs</H3>
         {plan.handcuffs.length === 0 ? (
-          <p className="text-sm text-white/60">No backups found behind your starting RBs (or you already have them).</p>
+          <p className="text-sm text-fg-muted">No backups found behind your starting RBs (or you already have them).</p>
         ) : (
           <ul className="space-y-1 text-sm">
             {plan.handcuffs.map((h) => (
               <li key={`${h.forYourRb}-${h.backup}`}>
-                Behind <b>{h.forYourRb}</b>: {h.backup} <span className="text-white/50">({h.nflTeam}, RB{h.depthChartSpot})</span>{" "}
-                <span className={h.available ? "text-emerald-300" : "text-white/50"}>{h.status}</span>
-                {h.injuryStatus && <span className="ml-1 text-xs text-amber-300">{h.injuryStatus}</span>}
+                Behind <b>{h.forYourRb}</b>: {h.backup} <span className="text-fg-subtle">({h.nflTeam}, RB{h.depthChartSpot})</span>{" "}
+                <span className={h.available ? "text-good-300" : "text-fg-subtle"}>{h.status}</span>
+                {h.injuryStatus && <span className="ml-1 text-xs text-warn-300">{h.injuryStatus}</span>}
               </li>
             ))}
           </ul>
@@ -184,15 +184,15 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
       <section className="mb-6">
         <H3>Blocking pickups</H3>
         {plan.blocks.length === 0 ? (
-          <p className="text-sm text-white/60">No free agent would start for the teams you&apos;re likely to face.</p>
+          <p className="text-sm text-fg-muted">No free agent would start for the teams you&apos;re likely to face.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {plan.blocks.map((b) => (
               <li key={b.player} className="rounded-lg bg-white/5 px-3 py-2">
-                <b>{b.player}</b> <span className="text-white/50">{b.position} {b.nflTeam}</span>: takes about {fmt(b.expectedPointsDeniedToOpponents)} expected points away from
+                <b>{b.player}</b> <span className="text-fg-subtle">{b.position} {b.nflTeam}</span>: takes about {fmt(b.expectedPointsDeniedToOpponents)} expected points away from
                 your opponents
-                {b.alsoHelpsYou > 0.05 && <span className="text-emerald-300"> and adds {fmt(b.alsoHelpsYou)} to your own lineup</span>}
-                <div className="mt-1 text-xs text-white/50">
+                {b.alsoHelpsYou > 0.05 && <span className="text-good-300"> and adds {fmt(b.alsoHelpsYou)} to your own lineup</span>}
+                <div className="mt-1 text-xs text-fg-subtle">
                   {b.wouldHelp.map((h) => `${h.team}: +${fmt(h.pointsHeAddsToThemIfYouMeet)} if you meet (${h.chanceYouPlayThemPct}% chance)`).join(" · ")}
                 </div>
               </li>
@@ -201,7 +201,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
         )}
       </section>
 
-      <p className="text-xs text-white/40">
+      <p className="text-xs text-fg-subtle">
         Playoff weeks use Sleeper&apos;s projections for those weeks in your league&apos;s scoring, which already account for the opponent.
         Pickups count points added to your best lineup in the playoff weeks only, after the cheapest drop. Handcuffs come from Sleeper&apos;s
         depth chart. Blocking weighs each team by the chance you actually play them in each round (2,000 simulated seasons with your

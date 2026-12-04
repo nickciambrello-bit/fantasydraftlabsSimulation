@@ -70,7 +70,7 @@ export default function RulesForm({
   return (
     <form onSubmit={save} className="space-y-6 text-sm">
       <div>
-        <p className="mb-2 text-white/60">Start from a preset</p>
+        <p className="mb-2 text-fg-muted">Start from a preset</p>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map((p) => (
             <button
@@ -80,7 +80,7 @@ export default function RulesForm({
                 setRules({ ...p.rules, keeperCount: p.rules.keeperCount ?? rules.keeperCount });
                 setKeepers((p.rules.keeperCount ?? 1) > 0);
               }}
-              className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-emerald-400/60"
+              className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-accent-400/60"
             >
               {p.label}
             </button>
@@ -89,7 +89,7 @@ export default function RulesForm({
       </div>
 
       <fieldset className="space-y-3 rounded-lg border border-white/10 bg-black/20 p-4">
-        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-white/40">Keepers</legend>
+        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-fg-subtle">Keepers</legend>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={keepers} onChange={(e) => setKeepers(e.target.checked)} />
           This league uses keepers
@@ -121,7 +121,7 @@ export default function RulesForm({
       </fieldset>
 
       <fieldset className="space-y-3 rounded-lg border border-white/10 bg-black/20 p-4">
-        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-white/40">Next year&apos;s draft order</legend>
+        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-fg-subtle">Next year&apos;s draft order</legend>
         <Row label="Order">
           <select value={rules.draftOrder} onChange={(e) => set("draftOrder", e.target.value as LeagueRules["draftOrder"])} className={field}>
             <option value="reverse">Reverse standings (worst team picks first)</option>
@@ -138,7 +138,7 @@ export default function RulesForm({
       </fieldset>
 
       <fieldset className="space-y-3 rounded-lg border border-white/10 bg-black/20 p-4">
-        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-white/40">Playoffs</legend>
+        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-fg-subtle">Playoffs</legend>
         <Row label="Last playoff seeds that go to the most points (not record)" hint="0 = all by record">
           {num("pointsSeeds", 0, 4)}
         </Row>
@@ -151,7 +151,7 @@ export default function RulesForm({
         </Row>
       </fieldset>
 
-      {message && <p className={message.ok ? "text-emerald-400" : "text-amber-300"}>{message.text}</p>}
+      {message && <p className={message.ok ? "text-good-400" : "text-warn-300"}>{message.text}</p>}
       <button type="submit" disabled={saving} className="btn-primary disabled:opacity-50">
         {saving ? "Saving..." : "Save league rules"}
       </button>
@@ -162,10 +162,10 @@ export default function RulesForm({
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-white/70">{label}</span>
+      <span className="text-fg-muted">{label}</span>
       <span className="flex items-center gap-2">
         {children}
-        {hint && <span className="text-xs text-white/40">{hint}</span>}
+        {hint && <span className="text-xs text-fg-subtle">{hint}</span>}
       </span>
     </label>
   );

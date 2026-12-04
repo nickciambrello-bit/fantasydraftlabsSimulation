@@ -42,11 +42,11 @@ export default function SyncHistoryButton({ leagueId }: { leagueId: string }) {
       <button
         onClick={handleSync}
         disabled={syncing}
-        className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400 disabled:opacity-50"
+        className="rounded-md bg-accent-500 px-4 py-2 text-sm font-medium text-black hover:bg-accent-400 disabled:opacity-50"
       >
         {syncing ? "Syncing history... this can take a minute" : "Sync league history"}
       </button>
-      {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-sm text-bad-400">{error}</p>}
     </div>
   );
 }

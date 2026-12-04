@@ -42,7 +42,7 @@ export default function Landing() {
     <div className="relative overflow-hidden">
       <header className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
         <Logo />
-        <nav className="hidden gap-5 text-sm text-white/55 sm:flex">
+        <nav className="hidden gap-5 text-sm text-fg-subtle sm:flex">
           <a href="#features" className="hover:text-white">
             Features
           </a>
@@ -51,7 +51,7 @@ export default function Landing() {
           </a>
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/login" className="rounded-lg px-3 py-2 text-sm text-white/70 hover:text-white">
+          <Link href="/login" className="rounded-lg px-3 py-2 text-sm text-fg-muted hover:text-white">
             Sign in
           </Link>
           <Link href="/login?mode=signUp" className="btn-primary">
@@ -63,14 +63,14 @@ export default function Landing() {
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/[0.07] px-3 py-1 text-xs font-medium text-emerald-200">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-accent-400/25 bg-accent-400/[0.07] px-3 py-1 text-xs font-medium text-accent-200">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-300" />
               Simulation-powered fantasy football
             </span>
             <h1 className="mt-6 font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
               Play your season <span className="text-gradient">before it happens.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/60">
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-fg-muted">
               Fantasy Draft Labs connects to your Sleeper league and simulates your real rules, rosters and schedule thousands of times, so every
               pick, start, waiver claim and trade comes with the odds behind it.
             </p>
@@ -82,7 +82,7 @@ export default function Landing() {
                 See what it does
               </a>
             </div>
-            <p className="mt-4 text-xs text-white/35">Works with any Sleeper league: redraft, keeper, snake, FAAB.</p>
+            <p className="mt-4 text-xs text-fg-subtle">Works with any Sleeper league: redraft, keeper, snake, FAAB.</p>
           </div>
           <HeroPreview />
         </section>
@@ -92,7 +92,7 @@ export default function Landing() {
             {STATS.map((s) => (
               <div key={s.label}>
                 <p className="font-display text-3xl font-semibold text-gradient">{s.value}</p>
-                <p className="mt-1 text-sm text-white/50">{s.label}</p>
+                <p className="mt-1 text-sm text-fg-subtle">{s.label}</p>
               </div>
             ))}
           </div>
@@ -104,13 +104,13 @@ export default function Landing() {
           <div className="mt-12 space-y-12">
             {FEATURES.map((g) => (
               <div key={g.group}>
-                <p className="mb-4 text-sm font-medium text-white/45">{g.group}</p>
+                <p className="mb-4 text-sm font-medium text-fg-subtle">{g.group}</p>
                 <div className="grid gap-4 md:grid-cols-3">
                   {g.items.map((f) => (
                     <div key={f.title} className="rounded-xl border border-white/10 bg-white/5 p-6">
-                      <span className="mb-4 block h-1 w-10 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400" />
+                      <span className="mb-4 block h-1 w-10 rounded-full bg-gradient-to-r from-accent-400 to-brand2-400" />
                       <h3 className="font-display text-lg font-semibold">{f.title}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-white/55">{f.body}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-fg-subtle">{f.body}</p>
                     </div>
                   ))}
                 </div>
@@ -127,16 +127,16 @@ export default function Landing() {
               <div key={s.n} className="rounded-xl border border-white/10 bg-white/5 p-6">
                 <p className="font-display text-sm font-semibold text-gradient">{s.n}</p>
                 <h3 className="mt-3 font-display text-xl font-semibold">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/55">{s.body}</p>
+                <p className="mt-2 text-sm leading-relaxed text-fg-subtle">{s.body}</p>
               </div>
             ))}
           </div>
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-24">
-          <div className="relative overflow-hidden rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-400/[0.12] via-cyan-400/[0.06] to-transparent px-8 py-14 text-center">
+          <div className="relative overflow-hidden rounded-2xl border border-accent-400/25 bg-gradient-to-br from-accent-400/[0.12] via-brand2-400/[0.06] to-transparent px-8 py-14 text-center">
             <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Your league, simulated.</h2>
-            <p className="mx-auto mt-3 max-w-lg text-white/60">Connect Sleeper in under a minute and see your odds before your next pick, start or claim.</p>
+            <p className="mx-auto mt-3 max-w-lg text-fg-muted">Connect Sleeper in under a minute and see your odds before your next pick, start or claim.</p>
             <Link href="/login?mode=signUp" className="btn-primary mt-8 px-6 py-3 text-base">
               Get started
             </Link>
@@ -145,7 +145,7 @@ export default function Landing() {
       </main>
 
       <footer className="border-t border-white/[0.06]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-xs text-white/35">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-xs text-fg-subtle">
           <Logo />
           <p>Not affiliated with Sleeper or the NFL. Projections and odds are estimates.</p>
         </div>
@@ -164,19 +164,19 @@ function HeroPreview() {
   ];
   return (
     <div className="relative">
-      <div className="absolute -inset-6 rounded-[2rem] bg-gradient-to-br from-emerald-400/20 via-cyan-400/10 to-transparent blur-2xl" />
+      <div className="absolute -inset-6 rounded-[2rem] bg-gradient-to-br from-accent-400/20 via-brand2-400/10 to-transparent blur-2xl" />
       <div className="relative rounded-2xl border border-white/10 bg-[#0a0f18]/90 p-5 shadow-2xl backdrop-blur">
         <div className="flex items-center justify-between">
           <p className="eyebrow">Pick recommendation · 3.07</p>
-          <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-white/45">Example</span>
+          <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-fg-subtle">Example</span>
         </div>
         <p className="mt-2 font-display text-xl font-semibold">Take the WR2 on the board</p>
-        <ul className="mt-3 space-y-1.5 text-sm text-white/65">
+        <ul className="mt-3 space-y-1.5 text-sm text-fg-muted">
           <li>
-            <b className="text-white/90">Best finished roster:</b> +2.4 pts/wk over the next option
+            <b className="text-fg">Best finished roster:</b> +2.4 pts/wk over the next option
           </li>
           <li>
-            <b className="text-white/90">Why now:</b> only 18% chance he&apos;s there at 4.06
+            <b className="text-fg">Why now:</b> only 18% chance he&apos;s there at 4.06
           </li>
         </ul>
         <div className="mt-5 grid grid-cols-3 gap-2 text-center">
@@ -187,19 +187,19 @@ function HeroPreview() {
           ].map(([k, v]) => (
             <div key={k} className="rounded-lg border border-white/[0.07] bg-white/[0.03] px-2 py-3">
               <p className="font-display text-lg font-semibold text-gradient">{v}</p>
-              <p className="mt-0.5 text-[10px] uppercase tracking-wider text-white/40">{k}</p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-wider text-fg-subtle">{k}</p>
             </div>
           ))}
         </div>
-        <p className="mt-5 text-[11px] font-semibold uppercase tracking-wider text-white/40">Playoff odds</p>
+        <p className="mt-5 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">Playoff odds</p>
         <div className="mt-2 space-y-2">
           {odds.map((o) => (
             <div key={o.team} className="flex items-center gap-3 text-xs">
-              <span className={`w-20 ${o.you ? "text-emerald-200" : "text-white/55"}`}>{o.team}</span>
+              <span className={`w-20 ${o.you ? "text-accent-200" : "text-fg-subtle"}`}>{o.team}</span>
               <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-                <span className={`block h-full rounded-full ${o.you ? "bg-gradient-to-r from-emerald-400 to-cyan-400" : "bg-white/25"}`} style={{ width: `${o.pct}%` }} />
+                <span className={`block h-full rounded-full ${o.you ? "bg-gradient-to-r from-accent-400 to-brand2-400" : "bg-white/25"}`} style={{ width: `${o.pct}%` }} />
               </span>
-              <span className="w-9 text-right tabular-nums text-white/70">{o.pct}%</span>
+              <span className="w-9 text-right tabular-nums text-fg-muted">{o.pct}%</span>
             </div>
           ))}
         </div>

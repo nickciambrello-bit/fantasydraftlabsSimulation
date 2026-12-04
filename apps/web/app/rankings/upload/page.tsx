@@ -185,19 +185,19 @@ export default function RankingsUploadPage() {
     <main className="mx-auto max-w-2xl px-4 py-10">
       <button
         onClick={() => router.push("/rankings")}
-        className="text-sm text-white/50 hover:underline"
+        className="text-sm text-fg-subtle hover:underline"
       >
         &larr; Back to rankings
       </button>
 
       <h1 className="mb-1 mt-3 text-xl font-semibold">Upload rankings</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Upload a CSV or Excel file from any source. You'll map the columns
         yourself, so it doesn't matter how the source formats things.
       </p>
 
       <div className="mb-6">
-        <label className="mb-1 block text-sm text-white/60">
+        <label className="mb-1 block text-sm text-fg-muted">
           Name this ranking source
         </label>
         <input
@@ -210,18 +210,18 @@ export default function RankingsUploadPage() {
       </div>
 
       <div className="mb-6">
-        <label className="mb-1 block text-sm text-white/60">File (CSV or Excel)</label>
+        <label className="mb-1 block text-sm text-fg-muted">File (CSV or Excel)</label>
         <input
           type="file"
           accept=".csv,.xlsx,.xls"
           onChange={handleFile}
-          className="block w-full text-sm text-white/70"
+          className="block w-full text-sm text-fg-muted"
         />
       </div>
 
       {sheetNames.length > 1 && (
         <div className="mb-6">
-          <label className="mb-1 block text-sm text-white/60">Sheet</label>
+          <label className="mb-1 block text-sm text-fg-muted">Sheet</label>
           <select
             value={selectedSheet}
             onChange={(e) => handleSheetChange(e.target.value)}
@@ -231,7 +231,7 @@ export default function RankingsUploadPage() {
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-white/40">
+          <p className="mt-1 text-xs text-fg-subtle">
             Only sheets with one row per player work here — a sheet laid out
             as side-by-side tables per position won't parse correctly.
           </p>
@@ -240,13 +240,13 @@ export default function RankingsUploadPage() {
 
       {headers.length > 0 && (
         <div className="mb-6 space-y-4 rounded-lg border border-white/10 bg-white/5 p-4">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-white/50">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-fg-subtle">
             Map your columns
           </h2>
 
           <ColumnSelect label="Player name" headers={headers} value={mapping.nameCol}
             onChange={(v) => setMapping((m) => ({ ...m, nameCol: v }))} />
-          <label className="flex items-center gap-2 text-sm text-white/60">
+          <label className="flex items-center gap-2 text-sm text-fg-muted">
             <input type="checkbox" checked={mapping.nameCombined}
               onChange={(e) => setMapping((m) => ({ ...m, nameCombined: e.target.checked }))} />
             This column also has team + bye week jammed in, like "Jahmyr Gibbs&nbsp;&nbsp;DET (6)"
@@ -254,7 +254,7 @@ export default function RankingsUploadPage() {
 
           <ColumnSelect label="Position" headers={headers} value={mapping.positionCol}
             onChange={(v) => setMapping((m) => ({ ...m, positionCol: v }))} />
-          <label className="flex items-center gap-2 text-sm text-white/60">
+          <label className="flex items-center gap-2 text-sm text-fg-muted">
             <input type="checkbox" checked={mapping.positionCombined}
               onChange={(e) => setMapping((m) => ({ ...m, positionCombined: e.target.checked }))} />
             This column has a rank number stuck on the end, like "RB1"
@@ -278,7 +278,7 @@ export default function RankingsUploadPage() {
 
       {preview.length > 0 && (
         <div className="mb-6">
-          <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-white/50">
+          <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-fg-subtle">
             Preview
           </h2>
           <div className="overflow-x-auto rounded-lg border border-white/10">
@@ -308,12 +308,12 @@ export default function RankingsUploadPage() {
         </div>
       )}
 
-      {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
+      {error && <p className="mb-4 text-sm text-bad-400">{error}</p>}
 
       {result && (
-        <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
-          <p className="font-medium text-emerald-400">Imported successfully.</p>
-          <p className="text-white/70">
+        <div className="mb-4 rounded-lg border border-good-500/30 bg-good-500/10 p-4 text-sm">
+          <p className="font-medium text-good-400">Imported successfully.</p>
+          <p className="text-fg-muted">
             {result.matched} of {result.total} players matched to Sleeper's
             database automatically.
             {result.unmatched > 0 &&
@@ -325,7 +325,7 @@ export default function RankingsUploadPage() {
       <button
         onClick={handleSubmit}
         disabled={uploading || headers.length === 0}
-        className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400 disabled:opacity-50"
+        className="rounded-md bg-accent-500 px-4 py-2 text-sm font-medium text-black hover:bg-accent-400 disabled:opacity-50"
       >
         {uploading ? "Uploading and matching players..." : "Save ranking source"}
       </button>
@@ -348,7 +348,7 @@ function ColumnSelect({
 }) {
   return (
     <div>
-      <label className="mb-1 block text-sm text-white/60">{label}</label>
+      <label className="mb-1 block text-sm text-fg-muted">{label}</label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}

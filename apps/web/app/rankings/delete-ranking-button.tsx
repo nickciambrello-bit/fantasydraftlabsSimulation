@@ -26,7 +26,7 @@ export default function DeleteRankingButton({ sourceId }: { sourceId: string }) 
     <button
       onClick={handleDelete}
       disabled={deleting}
-      className="text-sm text-red-400 hover:underline disabled:opacity-50"
+      className="text-sm text-bad-400 hover:underline disabled:opacity-50"
     >
       {deleting ? "Deleting..." : "Delete"}
     </button>

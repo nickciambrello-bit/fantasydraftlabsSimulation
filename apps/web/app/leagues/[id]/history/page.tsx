@@ -84,13 +84,13 @@ export default async function LeagueHistoryPage({
     <main className="mx-auto max-w-4xl px-4 py-10">
       <Link
         href={`/leagues/${league.id}`}
-        className="text-sm text-white/50 hover:underline"
+        className="text-sm text-fg-subtle hover:underline"
       >
         &larr; Prep
       </Link>
 
       <h1 className="mb-1 mt-3 text-xl font-semibold">{league.name} — History</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Pull every past draft and season record from Sleeper. This is the
         data everything else in Fantasy Draft Labs will build on.
       </p>
@@ -100,7 +100,7 @@ export default async function LeagueHistoryPage({
       </div>
 
       {(!seasons || seasons.length === 0) && (
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-fg-subtle">
           No history synced yet — click the button above to pull it from
           Sleeper.
         </p>
@@ -109,7 +109,7 @@ export default async function LeagueHistoryPage({
       {seasons && seasons.length > 0 && (
         <>
           <section className="mb-8">
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-white/50">
+            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-fg-subtle">
               Synced seasons
             </h2>
             <div className="flex flex-wrap gap-2">
@@ -126,10 +126,10 @@ export default async function LeagueHistoryPage({
 
           {positions.length > 0 && (
             <section className="mb-8">
-              <h2 className="mb-1 text-sm font-medium uppercase tracking-wide text-white/50">
+              <h2 className="mb-1 text-sm font-medium uppercase tracking-wide text-fg-subtle">
                 Early-round tendencies (rounds 1–3, all synced seasons)
               </h2>
-              <p className="mb-3 text-xs text-white/40">
+              <p className="mb-3 text-xs text-fg-subtle">
                 How many times each manager took each position early. A
                 simple starting signal — the real behavior modeling comes
                 once we run simulations against this.
@@ -153,7 +153,7 @@ export default async function LeagueHistoryPage({
                           {displayNameByKey[key]?.name ?? key}
                         </td>
                         {positions.map((pos) => (
-                          <td key={pos} className="px-3 py-2 text-white/70">
+                          <td key={pos} className="px-3 py-2 text-fg-muted">
                             {counts[pos] ?? 0}
                           </td>
                         ))}
@@ -166,10 +166,10 @@ export default async function LeagueHistoryPage({
           )}
 
           <section>
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-white/50">
+            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-fg-subtle">
               Season standings (regular season record)
             </h2>
-            <p className="mb-3 text-xs text-white/40">
+            <p className="mb-3 text-xs text-fg-subtle">
               Ranked by regular-season wins, then points — this is not
               necessarily final playoff placement, which Sleeper doesn't
               expose directly.
@@ -200,11 +200,11 @@ export default async function LeagueHistoryPage({
                           >
                             <td className="px-3 py-2">{row.regular_season_rank}</td>
                             <td className="px-3 py-2">{row.manager_name}</td>
-                            <td className="px-3 py-2 text-white/70">
+                            <td className="px-3 py-2 text-fg-muted">
                               {row.wins}-{row.losses}
                               {row.ties ? `-${row.ties}` : ""}
                             </td>
-                            <td className="px-3 py-2 text-white/70">
+                            <td className="px-3 py-2 text-fg-muted">
                               {Number(row.points_for).toFixed(1)}
                             </td>
                           </tr>

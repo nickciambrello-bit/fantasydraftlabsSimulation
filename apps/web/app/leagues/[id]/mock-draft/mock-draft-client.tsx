@@ -158,8 +158,8 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
 
   const pickLabel = (p: { round: number; overall: number }) => `${p.round}.${String(p.overall - (p.round - 1) * n).padStart(2, "0")}`;
 
-  if (loadError) return <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">{loadError}</p>;
-  if (!setup) return <p className="text-sm text-white/50">Loading your league from Sleeper and simulating the draft order...</p>;
+  if (loadError) return <p className="rounded-lg border border-bad-500/30 bg-bad-500/10 p-4 text-sm text-bad-200">{loadError}</p>;
+  if (!setup) return <p className="text-sm text-fg-subtle">Loading your league from Sleeper and simulating the draft order...</p>;
 
   if (!picks) {
     const myIndex = setup.teams.findIndex((t) => t.id === myTeam);
@@ -170,7 +170,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
       <div className="space-y-4">
         <div className="grid gap-4 rounded-lg border border-white/10 bg-white/5 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-sm">
-            <span className="mb-1 block text-white/60">Player rankings</span>
+            <span className="mb-1 block text-fg-muted">Player rankings</span>
             <select value={rankingId} onChange={(e) => setRankingId(e.target.value)} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
               <option value="">Sleeper projections (no upload)</option>
               {rankingSources.map((r) => (
@@ -180,13 +180,13 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
               ))}
             </select>
             {setup.rankings && (
-              <span className="mt-1 block text-xs text-white/40">
+              <span className="mt-1 block text-xs text-fg-subtle">
                 {setup.rankings.matched} players matched{setup.rankings.added ? `, ${setup.rankings.added} added (rookies and others Sleeper doesn't project yet)` : ""}
               </span>
             )}
           </label>
           <label className="text-sm">
-            <span className="mb-1 block text-white/60">Your team</span>
+            <span className="mb-1 block text-fg-muted">Your team</span>
             <select value={myTeam} onChange={(e) => setMyTeam(e.target.value)} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
               {setup.teams.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -196,9 +196,9 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
             </select>
           </label>
           <label className="text-sm">
-            <span className="mb-1 block text-white/60">Draft order</span>
+            <span className="mb-1 block text-fg-muted">Draft order</span>
             {setup.realOrder ? (
-              <span className="block py-2 text-white/80">Sleeper&apos;s {setup.draftSeason} draft order</span>
+              <span className="block py-2 text-fg-muted">Sleeper&apos;s {setup.draftSeason} draft order</span>
             ) : (
               <select value={orderMode} onChange={(e) => setOrderMode(e.target.value as "rumble" | "slot")} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
                 <option value="rumble">Simulate the draft order</option>
@@ -208,7 +208,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
           </label>
           {!setup.realOrder && orderMode === "slot" ? (
             <label className="text-sm">
-              <span className="mb-1 block text-white/60">Your slot</span>
+              <span className="mb-1 block text-fg-muted">Your slot</span>
               <select value={mySlot} onChange={(e) => setMySlot(Number(e.target.value))} className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 outline-none">
                 {Array.from({ length: n }, (_, i) => (
                   <option key={i} value={i + 1}>
@@ -219,15 +219,15 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
             </label>
           ) : (
             <div className="text-sm">
-              <span className="mb-1 block text-white/60">Your expected slot</span>
-              <span className="block py-2 text-white/80">
+              <span className="mb-1 block text-fg-muted">Your expected slot</span>
+              <span className="block py-2 text-fg-muted">
                 {setup.realOrder ? `Pick ${setup.realOrder.indexOf(myTeam) + 1}` : `About pick ${fmt(expected)}`}
               </span>
             </div>
           )}
         </div>
 
-        <ul className="space-y-1 rounded-lg border border-white/10 bg-white/5 p-4 text-sm text-white/70">
+        <ul className="space-y-1 rounded-lg border border-white/10 bg-white/5 p-4 text-sm text-fg-muted">
           <li>
             {setup.rounds} rounds, snake, {n} teams{setup.keepers.length ? `, ${setup.keepers.length} keepers in their keeper rounds` : ""}
             {saved ? ` (${saved} from your Keepers page, the rest each team's best projected keeper)` : setup.keepers.length ? " (each team's best projected keeper)" : ""}.
@@ -245,7 +245,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
           </li>
         </ul>
 
-        <button onClick={start} className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400">
+        <button onClick={start} className="rounded-md bg-accent-500 px-4 py-2 text-sm font-medium text-black hover:bg-accent-400">
           Start mock draft
         </button>
       </div>
@@ -261,7 +261,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm">
-        <span className="text-white/60">
+        <span className="text-fg-muted">
           {complete
             ? "Draft complete."
             : `Pick ${pickLabel(pick!)} · ${pick!.teamId === myTeam && !pick!.keeper ? "You're on the clock" : `${teamName(pick!.teamId)} picking`}`}
@@ -269,32 +269,32 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
         </span>
         <span className="flex gap-3">
           {!complete && !myTurn && (
-            <button onClick={() => setFast(true)} className="text-xs text-emerald-300 hover:underline">
+            <button onClick={() => setFast(true)} className="text-xs text-accent-300 hover:underline">
               Skip to my pick
             </button>
           )}
-          <button onClick={() => setPicks(null)} className="text-xs text-white/40 hover:text-white/70 hover:underline">
+          <button onClick={() => setPicks(null)} className="text-xs text-fg-subtle hover:text-fg-muted hover:underline">
             Start over
           </button>
         </span>
       </div>
 
       {myTurn && (
-        <section className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-          <p className="text-xs uppercase tracking-wide text-emerald-300/80">Pick recommendation · {pickLabel(pick!)}</p>
+        <section className="rounded-xl border border-accent-500/30 bg-accent-500/5 p-4">
+          <p className="text-xs uppercase tracking-wide text-accent-300/80">Pick recommendation · {pickLabel(pick!)}</p>
           {thinking || !top ? (
-            <p className="mt-2 text-sm text-white/60">Playing out the rest of the draft for each option...</p>
+            <p className="mt-2 text-sm text-fg-muted">Playing out the rest of the draft for each option...</p>
           ) : (
             <>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold">
-                  Take {top.player.name} <span className="text-sm font-normal text-white/50">{top.player.position} · {top.player.team ?? "FA"}</span>
+                  Take {top.player.name} <span className="text-sm font-normal text-fg-subtle">{top.player.position} · {top.player.team ?? "FA"}</span>
                 </h2>
-                <button onClick={() => record(pick!, top.player, false)} className="rounded-md bg-emerald-500 px-3 py-1.5 text-sm font-medium text-black hover:bg-emerald-400">
+                <button onClick={() => record(pick!, top.player, false)} className="rounded-md bg-accent-500 px-3 py-1.5 text-sm font-medium text-black hover:bg-accent-400">
                   Draft {top.player.name.split(" ").slice(-1)[0]}
                 </button>
               </div>
-              <ul className="mt-3 space-y-1.5 text-sm text-white/80">
+              <ul className="mt-3 space-y-1.5 text-sm text-fg-muted">
                 <li>
                   <b>Best finished roster.</b> Taking him now, your roster ends the draft at {fmt(top.finalScore)} pts/wk on average
                   {alt ? `, ${fmt(top.finalScore - alt.finalScore)} more than taking ${alt.player.name}` : ""}.
@@ -326,7 +326,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
               </div>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="text-white/40">
+                  <thead className="text-fg-subtle">
                     <tr>
                       <th className="py-1 pr-2">Option</th>
                       <th className="px-2 text-right">Roster at end</th>
@@ -339,16 +339,16 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
                     {rec!.results.map((r, i) => (
                       <tr key={r.player.id} className="border-t border-white/10">
                         <td className="py-1.5 pr-2">
-                          <b>{r.player.name}</b> <span className="text-white/40">{r.player.position}</span>
+                          <b>{r.player.name}</b> <span className="text-fg-subtle">{r.player.position}</span>
                         </td>
                         <td className="px-2 text-right">
                           {fmt(r.finalScore)}
-                          {i > 0 && <span className="text-white/40"> ({fmt(r.finalScore - top.finalScore)})</span>}
+                          {i > 0 && <span className="text-fg-subtle"> ({fmt(r.finalScore - top.finalScore)})</span>}
                         </td>
                         <td className="px-2 text-right">+{fmt(r.impact)}</td>
                         <td className="px-2 text-right">{r.survival === null ? "-" : pct(r.survival)}</td>
                         <td className="pl-2 text-right">
-                          <button onClick={() => record(pick!, r.player, false)} className="rounded border border-white/10 px-2 py-0.5 hover:border-emerald-400/60">
+                          <button onClick={() => record(pick!, r.player, false)} className="rounded border border-white/10 px-2 py-0.5 hover:border-accent-400/60">
                             Draft
                           </button>
                         </td>
@@ -356,7 +356,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
                     ))}
                   </tbody>
                 </table>
-                <p className="mt-2 text-[11px] text-white/40">
+                <p className="mt-2 text-[11px] text-fg-subtle">
                   Each option was drafted and the rest of the draft played out {rec!.rollouts} times, with opponents picking by their habits. &quot;Roster at end&quot; is your best lineup&apos;s projected points per week plus a little credit for bench depth.
                 </p>
               </div>
@@ -371,14 +371,14 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
         <section className="rounded-xl border border-white/10 bg-white/5 p-4">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             {TABS.map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={`rounded-md px-2 py-1 text-xs ${tab === t ? "bg-emerald-500/20 text-emerald-200" : "bg-white/5 text-white/60 hover:text-white"}`}>
+              <button key={t} onClick={() => setTab(t)} className={`rounded-md px-2 py-1 text-xs ${tab === t ? "bg-accent-500/20 text-accent-200" : "bg-white/5 text-fg-muted hover:text-white"}`}>
                 {t}
               </button>
             ))}
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search players" className="ml-auto w-40 rounded-md border border-white/10 bg-black/30 px-2 py-1 text-xs outline-none" />
           </div>
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-white/40">
+            <thead className="text-xs text-fg-subtle">
               <tr>
                 <th className="w-10 py-1">Rk</th>
                 <th>Player</th>
@@ -390,16 +390,16 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
             <tbody>
               {shown.map((p) => (
                 <tr key={p.id} className="border-t border-white/10">
-                  <td className="py-1.5 text-white/40">{p.rank}</td>
+                  <td className="py-1.5 text-fg-subtle">{p.rank}</td>
                   <td>
-                    {p.name} <span className="text-xs text-white/40">{p.position} · {p.team ?? "FA"}</span>
+                    {p.name} <span className="text-xs text-fg-subtle">{p.position} · {p.team ?? "FA"}</span>
                     <PlayerTags player={p} />
                   </td>
                   <td className="text-right">{fmt(p.weekly)}</td>
-                  <td className="hidden text-right text-white/60 sm:table-cell">{p.value}</td>
+                  <td className="hidden text-right text-fg-muted sm:table-cell">{p.value}</td>
                   <td className="pl-2 text-right">
                     {myTurn && (
-                      <button onClick={() => record(pick!, p, false)} className="rounded border border-white/10 px-2 py-0.5 text-xs hover:border-emerald-400/60">
+                      <button onClick={() => record(pick!, p, false)} className="rounded border border-white/10 px-2 py-0.5 text-xs hover:border-accent-400/60">
                         Draft
                       </button>
                     )}
@@ -411,21 +411,21 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
         </section>
 
         <aside className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm">
-          <p className="text-xs uppercase tracking-wide text-white/40">Your roster</p>
-          <p className="mb-2 text-xs text-white/50">{fmt(rosterScore(myRoster, setup.slots, setup.replacement))} pts/wk projected</p>
+          <p className="text-xs uppercase tracking-wide text-fg-subtle">Your roster</p>
+          <p className="mb-2 text-xs text-fg-subtle">{fmt(rosterScore(myRoster, setup.slots, setup.replacement))} pts/wk projected</p>
           {myRoster.length ? (
             <ul className="space-y-1">
               {myRoster.map((p) => (
                 <li key={p.id} className="flex justify-between gap-2">
                   <span>
-                    {p.name} <span className="text-xs text-white/40">{p.position}</span>
+                    {p.name} <span className="text-xs text-fg-subtle">{p.position}</span>
                   </span>
-                  <span className="text-white/50">{fmt(p.weekly)}</span>
+                  <span className="text-fg-subtle">{fmt(p.weekly)}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-white/40">No players yet.</p>
+            <p className="text-fg-subtle">No players yet.</p>
           )}
         </aside>
       </div>
@@ -436,7 +436,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
             <tr>
               <th className="sticky left-0 bg-black/60 px-2 py-2">Rd</th>
               {bySlot.map((t) => (
-                <th key={t} className={`whitespace-nowrap px-2 py-2 ${t === myTeam ? "text-emerald-300" : ""}`}>
+                <th key={t} className={`whitespace-nowrap px-2 py-2 ${t === myTeam ? "text-accent-300" : ""}`}>
                   {teamName(t)}
                 </th>
               ))}
@@ -453,16 +453,16 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
                     const m = made.get(p.overall);
                     const current = pick?.overall === p.overall;
                     return (
-                      <td key={p.overall} className={`whitespace-nowrap px-2 py-1.5 ${current ? "bg-emerald-500/15" : ""} ${p.teamId === myTeam ? "text-emerald-200" : "text-white/70"}`}>
+                      <td key={p.overall} className={`whitespace-nowrap px-2 py-1.5 ${current ? "bg-accent-500/15" : ""} ${p.teamId === myTeam ? "text-accent-200" : "text-fg-muted"}`}>
                         {m ? (
                           <>
                             {m.player.name}
-                            {m.keeper && <span className="ml-1 text-amber-300">K</span>}
+                            {m.keeper && <span className="ml-1 text-warn-300">K</span>}
                           </>
                         ) : (
-                          <span className="text-white/25">{pickLabel(p)}</span>
+                          <span className="text-fg-subtle">{pickLabel(p)}</span>
                         )}
-                        {p.teamId !== p.original && <span className="block text-[10px] text-white/40">to {teamName(p.teamId)}</span>}
+                        {p.teamId !== p.original && <span className="block text-[10px] text-fg-subtle">to {teamName(p.teamId)}</span>}
                       </td>
                     );
                   })}
@@ -472,7 +472,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-white/40">
+      <p className="text-xs text-fg-subtle">
         Player values use Sleeper&apos;s projections for this whole season in your scoring (points per game, and season points above a replacement starter at his position), the same numbers as Keeper Rankings and the trade calculator. Rookies join once they&apos;re in Sleeper&apos;s projections. K = keeper.
       </p>
     </div>
@@ -482,8 +482,8 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
 function Info({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-white/10 bg-black/20 p-3">
-      <p className="text-xs uppercase tracking-wide text-white/40">{title}</p>
-      <p className="mt-1 text-white/80">{children}</p>
+      <p className="text-xs uppercase tracking-wide text-fg-subtle">{title}</p>
+      <p className="mt-1 text-fg-muted">{children}</p>
     </div>
   );
 }
@@ -504,13 +504,13 @@ function Results({
     .sort((a, b) => b.score - a.score);
   const mine = table.findIndex((r) => r.id === myTeam) + 1;
   return (
-    <section className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
-      <p className="font-medium text-emerald-200">
+    <section className="rounded-xl border border-good-500/30 bg-good-500/10 p-4 text-sm">
+      <p className="font-medium text-accent-200">
         Draft complete. Your roster ranks {ordinal(mine)} of {table.length} by projected points per week.
       </p>
       <ol className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
         {table.map((r, i) => (
-          <li key={r.id} className={`flex justify-between ${r.id === myTeam ? "text-emerald-200" : "text-white/70"}`}>
+          <li key={r.id} className={`flex justify-between ${r.id === myTeam ? "text-accent-200" : "text-fg-muted"}`}>
             <span>
               {i + 1}. {teamName(r.id)}
             </span>

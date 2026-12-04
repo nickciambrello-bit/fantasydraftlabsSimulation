@@ -1,7 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import MockDraftClient from "./mock-draft-client";
-import MockPlanTabs from "../mock-plan-tabs";
 
 export default async function MockDraftPage({ params }: { params: { id: string } }) {
   const supabase = createClient();
@@ -26,10 +25,9 @@ export default async function MockDraftPage({ params }: { params: { id: string }
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
-      <MockPlanTabs leagueId={league.id} active="mock" />
-      <p className="text-xs uppercase tracking-wide text-white/40">Mock draft</p>
+      <p className="text-xs uppercase tracking-wide text-fg-subtle">Mock draft</p>
       <h1 className="mb-1 text-xl font-semibold">{league.name}: Mock Draft</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Your league&apos;s exact draft: keepers, traded picks, your draft order rules and every manager&apos;s habits. On each of your picks, the
         recommender plays the rest of the draft out for every option and tells you which one leaves you with the best roster.
       </p>

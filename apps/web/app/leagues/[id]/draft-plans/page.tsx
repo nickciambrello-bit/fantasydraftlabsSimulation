@@ -2,7 +2,6 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import DeletePlanButton from "./delete-plan-button";
-import MockPlanTabs from "../mock-plan-tabs";
 
 export default async function DraftPlansPage({
   params,
@@ -32,16 +31,18 @@ export default async function DraftPlansPage({
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
-      <MockPlanTabs leagueId={league.id} active="saved" />
+      <Link href={`/leagues/${league.id}/simulate`} className="text-sm text-accent-300 hover:underline">
+        &larr; Draft plan
+      </Link>
       <h1 className="mb-1 text-xl font-semibold">{league.name}: saved plans</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Plans you saved from the Draft plan tab. Edit them here and keep one open on draft day.
       </p>
 
       {(!plans || plans.length === 0) && (
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-fg-subtle">
           No saved plans yet. Build one on the{" "}
-          <Link href={`/leagues/${league.id}/simulate`} className="text-emerald-300 hover:underline">
+          <Link href={`/leagues/${league.id}/simulate`} className="text-accent-300 hover:underline">
             Draft plan
           </Link>{" "}
           tab and save it.
@@ -56,7 +57,7 @@ export default async function DraftPlansPage({
           >
             <Link href={`/leagues/${league.id}/draft-plans/${plan.id}`} className="flex-1">
               <p className="font-medium">{plan.name}</p>
-              <p className="text-sm text-white/50">
+              <p className="text-sm text-fg-subtle">
                 {plan.draft_slot ? `Slot ${plan.draft_slot} · ` : ""}
                 Updated {new Date(plan.updated_at).toLocaleDateString()}
               </p>

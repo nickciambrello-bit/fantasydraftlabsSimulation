@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { LEAGUE_SECTIONS, SUB_TABS, sectionForPath, subTabForPath, type LeagueSectionKey } from "@/lib/leagueNav";
+import { usePathname, useSearchParams } from "next/navigation";
+import { LEAGUE_SECTIONS, SUB_TABS, sectionForPath, subTabForPath, withStickyParams, type LeagueSectionKey } from "@/lib/leagueNav";
 
 const ICONS: Record<LeagueSectionKey, string> = {
   draft: "M4 6h16M4 12h10M4 18h7",
@@ -10,22 +11,35 @@ const ICONS: Record<LeagueSectionKey, string> = {
   playoffs: "M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 3m10-3h3a3 3 0 0 1-3 3",
 };
 
+// Two rows, both always visible (the header is sticky): the three sections,
+// then every tool in the current section. Any tool is at most two clicks
+// away from any league page, and one click within a section.
 export default function SectionNav({ leagueId, leagueName, season }: { leagueId: string; leagueName: string | null; season: string | null }) {
   const pathname = usePathname() ?? "";
+  const searchParams = useSearchParams();
   const active = sectionForPath(pathname, leagueId);
   const subTabs = SUB_TABS[active];
   const activeSub = subTabForPath(pathname, leagueId, active);
+  const base = `/leagues/${leagueId}`;
+  const params = searchParams ? new URLSearchParams(searchParams.toString()) : null;
+  // On a phone the Draft tabs scroll sideways: keep the current one in view.
+  const activeTabRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const el = activeTabRef.current;
+    const row = el?.parentElement;
+    if (el && row && row.scrollWidth > row.clientWidth) row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+  }, [pathname]);
 
   return (
-    <nav className="border-t border-white/[0.04]">
+    <nav aria-label="League" className="border-t border-white/[0.04]">
       <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4">
         {leagueName && (
-          <Link href={`/leagues/${leagueId}`} className="mr-4 hidden shrink-0 items-center gap-2 py-2.5 text-sm sm:flex">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400/25 to-cyan-400/25 text-[11px] font-bold text-emerald-200">
+          <Link href={base} title={`${leagueName} ${season ?? ""}: league home`} className="mr-2 flex shrink-0 items-center gap-2 py-2.5 text-sm sm:mr-4">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-accent-400/25 to-brand2-400/25 text-[11px] font-bold text-accent-200">
               {leagueName.slice(0, 1).toUpperCase()}
             </span>
-            <span className="max-w-[14rem] truncate font-medium text-white/85">{leagueName}</span>
-            {season && <span className="text-xs text-white/35">{season}</span>}
+            <span className="hidden max-w-[14rem] truncate font-medium text-fg sm:inline">{leagueName}</span>
+            {season && <span className="hidden text-xs text-fg-subtle sm:inline">{season}</span>}
           </Link>
         )}
         {LEAGUE_SECTIONS.map((section) => {
@@ -33,31 +47,33 @@ export default function SectionNav({ leagueId, leagueName, season }: { leagueId:
           return (
             <Link
               key={section.key}
-              href={`/leagues/${leagueId}${section.path}`}
+              href={`${base}${section.path}`}
               aria-current={isActive ? "page" : undefined}
               className={`relative flex shrink-0 items-center gap-2 px-3 py-2.5 text-sm font-medium transition ${
-                isActive ? "text-white" : "text-white/50 hover:text-white"
+                isActive ? "text-white" : "text-fg-subtle hover:text-white"
               }`}
             >
-              <svg viewBox="0 0 24 24" className={`h-4 w-4 ${isActive ? "text-emerald-300" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" className={`h-4 w-4 ${isActive ? "text-accent-300" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d={ICONS[section.key]} />
               </svg>
               {section.label}
-              {isActive && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400" />}
+              {isActive && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-gradient-to-r from-accent-400 to-brand2-400" />}
             </Link>
           );
         })}
       </div>
       {subTabs.length > 0 && (
         <div className="border-t border-white/[0.04] bg-black/20">
-          <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-1.5">
+          {/* Fades at the right edge when more tabs are off screen (phones). */}
+          <div className="relative mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-1.5 [mask-image:linear-gradient(90deg,black_88%,transparent)] sm:[mask-image:none]">
             {subTabs.map((tab, i) => (
               <Link
                 key={tab.label}
-                href={`/leagues/${leagueId}${tab.path}`}
+                ref={i === activeSub ? activeTabRef : undefined}
+                href={withStickyParams(`${base}${tab.path}`, active, params)}
                 aria-current={i === activeSub ? "page" : undefined}
                 className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-medium transition ${
-                  i === activeSub ? "bg-white/10 text-white" : "text-white/50 hover:bg-white/5 hover:text-white"
+                  i === activeSub ? "bg-accent-500/15 text-accent-200" : "text-fg-subtle hover:bg-white/5 hover:text-white"
                 }`}
               >
                 {tab.label}

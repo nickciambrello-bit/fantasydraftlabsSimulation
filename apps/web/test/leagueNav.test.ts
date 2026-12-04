@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SUB_TABS, sectionForPath, subTabForPath } from "@/lib/leagueNav";
+import { SUB_TABS, sectionForPath, subTabForPath, withStickyParams } from "@/lib/leagueNav";
 
 const L = "abc";
 const tab = (path: string) => {
@@ -9,18 +9,25 @@ const tab = (path: string) => {
 };
 
 describe("league navigation", () => {
-  it("puts every Draft page under one of three tabs", () => {
-    expect(SUB_TABS.draft).toHaveLength(3);
+  it("gives every Draft tool its own tab (no third row of tabs)", () => {
+    expect(SUB_TABS.draft.map((t) => t.label)).toEqual(["Prep", "Keepers", "Draft plan", "Pick your slot", "Mock draft", "Draft day"]);
     expect(tab("")).toBe("draft:Prep");
     expect(tab("/settings")).toBe("draft:Prep");
-    expect(tab("/keepers")).toBe("draft:Prep");
-    expect(tab("/keepers/log")).toBe("draft:Prep");
     expect(tab("/history")).toBe("draft:Prep");
-    expect(tab("/simulate")).toBe("draft:Mock & plan");
-    expect(tab("/mock-draft")).toBe("draft:Mock & plan");
-    expect(tab("/draft-slots")).toBe("draft:Mock & plan");
-    expect(tab("/draft-plans/123")).toBe("draft:Mock & plan");
+    expect(tab("/keepers")).toBe("draft:Keepers");
+    expect(tab("/keepers/log")).toBe("draft:Keepers");
+    expect(tab("/simulate")).toBe("draft:Draft plan");
+    expect(tab("/draft-plans/123")).toBe("draft:Draft plan");
+    expect(tab("/draft-slots")).toBe("draft:Pick your slot");
+    expect(tab("/mock-draft")).toBe("draft:Mock draft");
     expect(tab("/live-draft/xyz")).toBe("draft:Draft day");
+  });
+
+  it("keeps the picked team when switching Season tabs", () => {
+    const q = new URLSearchParams("team=5&week=12&pos=WR");
+    expect(withStickyParams("/leagues/x/season/waivers", "season", q)).toBe("/leagues/x/season/waivers?team=5");
+    expect(withStickyParams("/leagues/x/simulate", "draft", q)).toBe("/leagues/x/simulate");
+    expect(withStickyParams("/leagues/x/season/trade", "season", new URLSearchParams())).toBe("/leagues/x/season/trade");
   });
 
   it("gives Season four tabs, with Track record under none of them", () => {

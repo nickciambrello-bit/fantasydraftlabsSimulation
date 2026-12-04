@@ -5,7 +5,7 @@ import Link from "next/link";
 export default function AccuracyLink({ leagueId }: { leagueId: string }) {
   return (
     <div className="flex justify-end">
-      <Link href={`/leagues/${leagueId}/season/track-record`} className="text-xs text-white/40 hover:text-white/70 hover:underline">
+      <Link href={`/leagues/${leagueId}/season/track-record`} className="text-xs text-fg-subtle hover:text-fg-muted hover:underline">
         How accurate is this?
       </Link>
     </div>

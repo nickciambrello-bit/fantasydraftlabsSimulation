@@ -66,12 +66,12 @@ export default function PlanEditor({
       <button
         onClick={handleSave}
         disabled={saving}
-        className="mb-6 rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400 disabled:opacity-50"
+        className="mb-6 rounded-md bg-accent-500 px-4 py-2 text-sm font-medium text-black hover:bg-accent-400 disabled:opacity-50"
       >
         {saving ? "Saving..." : "Save plan"}
       </button>
-      {saved && <span className="ml-3 text-sm text-emerald-400">Saved.</span>}
-      {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
+      {saved && <span className="ml-3 text-sm text-good-400">Saved.</span>}
+      {error && <p className="mb-4 text-sm text-bad-400">{error}</p>}
 
       <div className="space-y-4">
         {rounds.map((round, i) => (
@@ -80,7 +80,7 @@ export default function PlanEditor({
 
             <div className="mb-3 grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs text-white/50">Primary target</label>
+                <label className="mb-1 block text-xs text-fg-subtle">Primary target</label>
                 <input
                   type="text"
                   value={round.primary_target_name ?? ""}
@@ -90,7 +90,7 @@ export default function PlanEditor({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-white/50">Position</label>
+                <label className="mb-1 block text-xs text-fg-subtle">Position</label>
                 <input
                   type="text"
                   value={round.primary_target_position ?? ""}
@@ -102,7 +102,7 @@ export default function PlanEditor({
             </div>
 
             <div className="mb-3">
-              <label className="mb-1 block text-xs text-white/50">
+              <label className="mb-1 block text-xs text-fg-subtle">
                 If gone, pivot to
               </label>
               <textarea
@@ -115,7 +115,7 @@ export default function PlanEditor({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs text-white/50">Notes</label>
+              <label className="mb-1 block text-xs text-fg-subtle">Notes</label>
               <textarea
                 value={round.notes ?? ""}
                 onChange={(e) => updateRound(i, "notes", e.target.value)}

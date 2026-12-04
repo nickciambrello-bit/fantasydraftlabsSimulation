@@ -79,13 +79,14 @@ export default async function StartSitPage({
   }
 
   const base = `/leagues/${league.id}/season/start-sit`;
+  const weekHref = (w: number) => `${base}?${myRosterId ? `team=${myRosterId}&` : ""}week=${w}`;
   const teamPicker = (
     <div className="mb-6 flex flex-wrap gap-2 text-xs">
       {rosters.map((r) => (
         <Link
           key={r.roster_id}
           href={`${base}?team=${r.roster_id}&week=${week}`}
-          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-emerald-500/20 text-emerald-200" : "bg-white/5 text-white/60 hover:text-white"}`}
+          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-accent-500/20 text-accent-200" : "bg-white/5 text-fg-muted hover:text-white"}`}
         >
           {names[r.roster_id]?.name ?? `Team ${r.roster_id}`}
         </Link>
@@ -97,9 +98,9 @@ export default async function StartSitPage({
     <>
       <AccuracyLink leagueId={league.id} />
       <h1 className="mb-1 mt-3 text-xl font-semibold">Start / sit: week {week}</h1>
-      <div className="mb-4 flex gap-3 text-sm text-white/50">
-        {week > 1 && <Link href={`${base}?team=${myRosterId ?? ""}&week=${week - 1}`} className="hover:underline">&larr; Week {week - 1}</Link>}
-        <Link href={`${base}?team=${myRosterId ?? ""}&week=${week + 1}`} className="hover:underline">Week {week + 1} &rarr;</Link>
+      <div className="mb-4 flex gap-3 text-sm text-fg-subtle">
+        {week > 1 && <Link href={weekHref(week - 1)} className="hover:underline">&larr; Week {week - 1}</Link>}
+        <Link href={weekHref(week + 1)} className="hover:underline">Week {week + 1} &rarr;</Link>
       </div>
     </>
   );
@@ -108,7 +109,7 @@ export default async function StartSitPage({
     return (
       <main className="mx-auto max-w-3xl px-4 py-10">
         {header}
-        <p className="mb-3 text-sm text-white/70">Which team is yours?</p>
+        <p className="mb-3 text-sm text-fg-muted">Which team is yours?</p>
         {teamPicker}
       </main>
     );
@@ -139,7 +140,7 @@ export default async function StartSitPage({
       <main className="mx-auto max-w-3xl px-4 py-10">
         {header}
         {teamPicker}
-        <p className="text-sm text-white/70">No matchup found for this team in week {week} (bye week, or the schedule isn&apos;t set).</p>
+        <p className="text-sm text-fg-muted">No matchup found for this team in week {week} (bye week, or the schedule isn&apos;t set).</p>
       </main>
     );
   }
@@ -173,19 +174,19 @@ export default async function StartSitPage({
           <h2 className="text-lg font-medium">
             {fmt(advice.winPct)}% to beat {names[opp.roster_id]?.name ?? "your opponent"}
           </h2>
-          <span className="text-sm text-white/60">
+          <span className="text-sm text-fg-muted">
             You {fmt(advice.myMean)} vs {fmt(advice.oppMean)} projected
           </span>
         </div>
-        <p className="mt-1 text-sm text-white/60">
+        <p className="mt-1 text-sm text-fg-muted">
           Your likely range: {fmt(advice.myRange[0])} to {fmt(advice.myRange[1])} points (10th to 90th percentile).
           {advice.changes.length > 0
             ? ` Starting by projection alone gives ${fmt(advice.projectedLineupWinPct)}%. The changes below raise it.`
             : " The lineup that maximizes projected points is also the one most likely to win."}
         </p>
-        <p className="mt-2 text-sm text-white/80">{stanceAdvice(advice.stance, advice.projectedLineupWinPct)}</p>
+        <p className="mt-2 text-sm text-fg-muted">{stanceAdvice(advice.stance, advice.projectedLineupWinPct)}</p>
         {lineupDiffers && (
-          <p className="mt-2 rounded-md bg-amber-500/15 px-3 py-2 text-sm text-amber-200">
+          <p className="mt-2 rounded-md bg-warn-500/15 px-3 py-2 text-sm text-warn-200">
             Your lineup in Sleeper doesn&apos;t match this one yet.
           </p>
         )}
@@ -193,13 +194,13 @@ export default async function StartSitPage({
 
       {advice.changes.length > 0 && (
         <section className="mb-6">
-          <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">Recommended changes</h3>
+          <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-subtle">Recommended changes</h3>
           <ul className="space-y-2 text-sm">
             {advice.changes.map((c) => (
-              <li key={`${c.out.id}-${c.in.id}`} className="rounded-lg bg-emerald-500/10 px-3 py-2">
+              <li key={`${c.out.id}-${c.in.id}`} className="rounded-lg bg-accent-500/10 px-3 py-2">
                 Start <b>{byId.get(c.in.id)?.name}</b> over {byId.get(c.out.id)?.name} at {c.slot}: {signed(c.winDelta)}% win chance
                 {c.projectionDelta < 0 && ` even though he projects ${fmt(-c.projectionDelta)} fewer points`}.
-                <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-xs text-white/70">{STYLE_LABEL[swapStyle(c.out, c.in)]}</span>
+                <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-xs text-fg-muted">{STYLE_LABEL[swapStyle(c.out, c.in)]}</span>
               </li>
             ))}
           </ul>
@@ -207,19 +208,19 @@ export default async function StartSitPage({
       )}
 
       <section className="mb-6">
-        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">Start</h3>
+        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-subtle">Start</h3>
         <table className="w-full text-sm">
           <tbody>
             {advice.lineup.map((s, i) => {
               const p = s.player ? byId.get(s.player.id) : null;
               return (
-                <tr key={i} className={`border-t border-white/10 ${p && changedIn.has(p.id) ? "bg-emerald-500/10" : ""}`}>
-                  <td className="w-20 py-2 text-white/50">{s.slot.replace("_", " ")}</td>
+                <tr key={i} className={`border-t border-white/10 ${p && changedIn.has(p.id) ? "bg-accent-500/10" : ""}`}>
+                  <td className="w-20 py-2 text-fg-subtle">{s.slot.replace("_", " ")}</td>
                   <td className="py-2">
-                    {p ? p.name : <span className="text-white/40">Empty</span>}
-                    {p?.status && <span className="ml-2 text-xs text-amber-300">{p.status}</span>}
+                    {p ? p.name : <span className="text-fg-subtle">Empty</span>}
+                    {p?.status && <span className="ml-2 text-xs text-warn-300">{p.status}</span>}
                   </td>
-                  <td className="py-2 text-white/50">{p ? `${p.team ?? ""}${p.opponent ? ` vs ${p.opponent}` : ""}` : ""}</td>
+                  <td className="py-2 text-fg-subtle">{p ? `${p.team ?? ""}${p.opponent ? ` vs ${p.opponent}` : ""}` : ""}</td>
                   <td className="py-2 text-right">{p ? fmt(p.projection) : ""}</td>
                 </tr>
               );
@@ -230,12 +231,12 @@ export default async function StartSitPage({
 
       {closeCalls.length > 0 && (
         <section className="mb-6">
-          <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">Closest alternatives</h3>
-          <ul className="space-y-1 text-sm text-white/70">
+          <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-subtle">Closest alternatives</h3>
+          <ul className="space-y-1 text-sm text-fg-muted">
             {closeCalls.map((c) => (
               <li key={`${c.out.id}-${c.in.id}`}>
                 {byId.get(c.in.id)?.name} instead of {byId.get(c.out.id)?.name}: {signed(c.winDelta)}% win chance
-                <span className="text-white/40"> ({signed(c.projectionDelta)} projected, {STYLE_LABEL[swapStyle(c.out, c.in)]})</span>
+                <span className="text-fg-subtle"> ({signed(c.projectionDelta)} projected, {STYLE_LABEL[swapStyle(c.out, c.in)]})</span>
               </li>
             ))}
           </ul>
@@ -243,15 +244,15 @@ export default async function StartSitPage({
       )}
 
       <section className="mb-6">
-        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">Bench</h3>
-        <table className="w-full text-sm text-white/70">
+        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-subtle">Bench</h3>
+        <table className="w-full text-sm text-fg-muted">
           <tbody>
             {bench.map((p) => (
               <tr key={p.id} className="border-t border-white/10">
-                <td className="w-20 py-2 text-white/50">{p.position}</td>
+                <td className="w-20 py-2 text-fg-subtle">{p.position}</td>
                 <td className="py-2">
                   {p.name}
-                  {(p.note || p.status) && <span className="ml-2 text-xs text-amber-300">{p.note ?? p.status}</span>}
+                  {(p.note || p.status) && <span className="ml-2 text-xs text-warn-300">{p.note ?? p.status}</span>}
                 </td>
                 <td className="py-2 text-right">{fmt(p.projection)}</td>
               </tr>
@@ -260,7 +261,7 @@ export default async function StartSitPage({
         </table>
       </section>
 
-      <p className="text-xs text-white/40">
+      <p className="text-xs text-fg-subtle">
         Projections: Sleeper, rescored with your league&apos;s settings. Each player&apos;s week is simulated 6,000 times using how
         real games from 2018 to 2025 compared with expectations at his position. Opponent uses the lineup they&apos;ve set in Sleeper
         (or their best projected lineup if none). Players listed Out, IR or suspended count as 0.

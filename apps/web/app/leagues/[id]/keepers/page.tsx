@@ -74,16 +74,16 @@ export default async function KeeperRankingsPage({
     const alreadyKept = kept.has(`${owner ?? teamName(item.rosterId)}|${normalizePlayerName(item.name)}`);
     return (
       <article key={item.playerId} className="grid grid-cols-[2rem_1fr] gap-3 border-t border-white/10 py-3 sm:grid-cols-[2rem_1fr_repeat(4,5.5rem)_6.5rem]">
-        <div className="text-lg font-semibold text-white/40">{rank}</div>
+        <div className="text-lg font-semibold text-fg-subtle">{rank}</div>
         <div>
           <strong>{item.name}</strong>
-          <span className="block text-xs text-white/50">
+          <span className="block text-xs text-fg-subtle">
             {item.position} - {item.team ?? "FA"}
             {item.age !== null && ` - age ${Math.floor(item.age)}`} - {item.band}
             {item.undrafted && " - undrafted"}
           </span>
-          <p className="mt-1 text-xs text-white/60">{item.reason}</p>
-          <span className="mt-1 block text-xs text-white/50 sm:hidden">
+          <p className="mt-1 text-xs text-fg-muted">{item.reason}</p>
+          <span className="mt-1 block text-xs text-fg-subtle sm:hidden">
             Keep R{item.costRound} · {item.costPick ? `≈ ${pickLabel(item.costPick)}` : "pick missing"} · {draftSeason} value {fmt(item.value)} (likely R{item.roundRange[0]}-{item.roundRange[1]}) ·
             surplus {item.surplus > 0 ? `+${fmt(item.surplus)}` : "0"}
           </span>
@@ -115,12 +115,12 @@ export default async function KeeperRankingsPage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
-      <Link href={`/leagues/${league.id}`} className="text-sm text-white/50 hover:underline">
+      <Link href={`/leagues/${league.id}`} className="text-sm text-fg-subtle hover:underline">
         &larr; Prep
       </Link>
       <div className="mb-2 mt-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wide text-white/40">Keepers</p>
+          <p className="text-xs uppercase tracking-wide text-fg-subtle">Keepers</p>
           <h1 className="text-xl font-semibold">Keeper Rankings for {draftSeason}</h1>
         </div>
         <form className="flex items-center gap-2 text-sm">
@@ -135,9 +135,9 @@ export default async function KeeperRankingsPage({
           <button className="rounded-md border border-white/10 bg-white/5 px-3 py-2 hover:border-white/30">Show</button>
         </form>
       </div>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Your rules: {describeKeeperRules(model.rules, keepers)}{" "}
-        <Link href={`/leagues/${league.id}/settings`} className="text-emerald-300 hover:underline">
+        <Link href={`/leagues/${league.id}/settings`} className="text-accent-300 hover:underline">
           Change
         </Link>
         . Values look ahead to {draftSeason}: running backs and receivers
@@ -145,14 +145,14 @@ export default async function KeeperRankingsPage({
       </p>
 
       <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
-        <span className="text-white/50">Saved keepers:</span>
-        {(savedKeepers ?? []).length === 0 && <span className="text-white/40">none yet</span>}
+        <span className="text-fg-subtle">Saved keepers:</span>
+        {(savedKeepers ?? []).length === 0 && <span className="text-fg-subtle">none yet</span>}
         {(savedKeepers ?? []).map((k) => (
-          <span key={`${k.manager_name}-${k.player_name}`} className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs">
-            {k.player_name} <span className="text-white/50">· {k.manager_name} · R{k.round}</span>
+          <span key={`${k.manager_name}-${k.player_name}`} className="rounded-full border border-keeper-500/30 bg-keeper-500/10 px-2.5 py-0.5 text-xs">
+            {k.player_name} <span className="text-fg-subtle">· {k.manager_name} · R{k.round}</span>
           </span>
         ))}
-        <Link href={`/leagues/${league.id}/keepers/log`} className="ml-auto text-xs text-emerald-300 hover:underline">
+        <Link href={`/leagues/${league.id}/keepers/log`} className="ml-auto text-xs text-accent-300 hover:underline">
           Log or remove keepers &rarr;
         </Link>
       </div>
@@ -180,18 +180,18 @@ export default async function KeeperRankingsPage({
             <section key={rosterId} className="rounded-xl border border-white/10 bg-white/5 p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-white/40">Top 5 keeper options</p>
+                  <p className="text-xs uppercase tracking-wide text-fg-subtle">Top 5 keeper options</p>
                   <h2 className="font-medium">{teamName(rosterId)}</h2>
                 </div>
-                <span className="text-xs text-white/50">Expected draft slot {fmt(slot)}</span>
+                <span className="text-xs text-fg-subtle">Expected draft slot {fmt(slot)}</span>
               </div>
-              {items.length ? items.map((item, i) => row(item, i + 1)) : <p className="mt-2 text-sm text-white/50">No eligible players found.</p>}
+              {items.length ? items.map((item, i) => row(item, i + 1)) : <p className="mt-2 text-sm text-fg-subtle">No eligible players found.</p>}
             </section>
           );
         })}
       </div>
 
-      <p className="mt-6 text-xs text-white/40">
+      <p className="mt-6 text-xs text-fg-subtle">
         {draftSeason} value: average weekly projection for the rest of this season (Sleeper, your scoring) above a replacement starter at
         his position (with 12 teams and 1 QB, the 13th-best QB; about the 30th RB and WR, 13th TE), times 17 games, times 0.85 for games
         typically missed. Running backs and receivers are then adjusted for age: from 2018-2025, a 30-year-old RB kept about 84% of a typical
@@ -207,9 +207,9 @@ export default async function KeeperRankingsPage({
 function Card({ eyebrow, title, children }: { eyebrow: string; title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-      <p className="text-xs uppercase tracking-wide text-white/40">{eyebrow}</p>
+      <p className="text-xs uppercase tracking-wide text-fg-subtle">{eyebrow}</p>
       <h3 className="mt-1 font-medium">{title}</h3>
-      <p className="mt-1 text-sm text-white/60">{children}</p>
+      <p className="mt-1 text-sm text-fg-muted">{children}</p>
     </div>
   );
 }
@@ -217,9 +217,9 @@ function Card({ eyebrow, title, children }: { eyebrow: string; title: string; ch
 function Stat({ label, value, hint, warn, good }: { label: string; value: string; hint?: string; warn?: boolean; good?: boolean }) {
   return (
     <div className="hidden text-right sm:block">
-      <span className="block text-xs text-white/40">{label}</span>
-      <b className={warn ? "text-amber-300" : good ? "text-emerald-300" : ""}>{value}</b>
-      {hint && <span className="block text-xs text-white/40">{hint}</span>}
+      <span className="block text-xs text-fg-subtle">{label}</span>
+      <b className={warn ? "text-warn-300" : good ? "text-good-300" : ""}>{value}</b>
+      {hint && <span className="block text-xs text-fg-subtle">{hint}</span>}
     </div>
   );
 }

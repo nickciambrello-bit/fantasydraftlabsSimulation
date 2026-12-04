@@ -31,12 +31,12 @@ export default async function RankingSourceDetailPage({
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <Link href="/rankings" className="text-sm text-white/50 hover:underline">
+      <Link href="/rankings" className="text-sm text-fg-subtle hover:underline">
         &larr; Back to rankings
       </Link>
 
       <h1 className="mb-1 mt-3 text-xl font-semibold">{source.name}</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         {(entries ?? []).length} players — sorted by rank as stored (falls
         back to ADP if rank is missing). Search to check a specific player's
         exact value.

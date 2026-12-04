@@ -21,7 +21,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <span className="flex items-center gap-2.5">
       <LogoMark />
       {!compact && (
-        <span className="font-display text-[15px] font-semibold tracking-tight text-white">
+        <span className="hidden font-display text-[15px] font-semibold tracking-tight text-white sm:inline">
           Fantasy Draft <span className="text-gradient">Labs</span>
         </span>
       )}
