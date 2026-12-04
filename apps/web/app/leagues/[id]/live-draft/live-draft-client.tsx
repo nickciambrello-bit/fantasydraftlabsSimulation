@@ -2,9 +2,9 @@
 
 import { PlayerTags } from "@/components/player-tags";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { availabilityAtNextPick, recommendPick, rosterScore, starterImpact, type Availability, type Recommendation, type RoomPlayer } from "@fantasy-labs/engine";
+import { availabilityAtNextPick, postDraftOdds, recommendPick, rosterScore, starterImpact, type Availability, type Recommendation, type RoomPlayer } from "@fantasy-labs/engine";
 import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
-import type { DraftDiscovery } from "@/app/api/leagues/[id]/live-draft/route";
+import type { DraftDiscovery } from "@/lib/draftDiscovery";
 import { buildLiveState, buildPool, parseDraftId, rosterNeeds, slotFits, slotLabel, type LiveDraft, type LivePick, type LiveTradedPick } from "@/lib/liveDraft";
 
 type Feed = { draft: LiveDraft; picks: LivePick[]; tradedPicks: LiveTradedPick[] };
@@ -13,6 +13,40 @@ const TABS = ["ALL", "QB", "RB", "WR", "TE", "FLEX", "K", "DEF"] as const;
 const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const SLEEPER = "https://api.sleeper.app/v1/draft";
+
+const cacheKey = (draftId: string) => `fdl-draft-feed-${draftId}`;
+function saveFeed(draftId: string, feed: Feed) {
+  try {
+    localStorage.setItem(cacheKey(draftId), JSON.stringify({ at: Date.now(), feed }));
+  } catch {
+    // Storage full or blocked: the live copy still works.
+  }
+}
+function cachedFeed(draftId: string): { at: number; feed: Feed } | null {
+  try {
+    const raw = localStorage.getItem(cacheKey(draftId));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A short beep through Web Audio (needs one tap first to be allowed). */
+function beep(ctx: AudioContext | null) {
+  if (!ctx) return;
+  try {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.5);
+  } catch {
+    // No sound available.
+  }
+}
 
 async function loadFeed(draftId: string): Promise<Feed> {
   try {
@@ -53,6 +87,9 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   const [search, setSearch] = useState("");
   const [rec, setRec] = useState<{ key: string; result: Recommendation } | null>(null);
   const [avail, setAvail] = useState<{ key: string; result: Availability } | null>(null);
+  const [alertsOn, setAlertsOn] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const alerted = useRef<string>("");
 
   // League setup: player values, keepers, manager habits (same as the mock draft).
   useEffect(() => {
@@ -89,16 +126,38 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
       setFeed(f);
       setFeedError(null);
       setUpdatedAt(Date.now());
+      saveFeed(draftId, f);
     } catch (e: any) {
-      setFeedError(e.message);
+      // Keep showing the last board we had; say the connection dropped.
+      setFeedError(navigator.onLine === false ? "No connection. Showing the board as of your last update; it catches up when you're back online." : e.message);
     }
   }, [draftId]);
   useEffect(() => {
-    setFeed(null);
+    // Start from the copy saved on this device (works with a bad signal), then catch up.
+    const cached = draftId ? cachedFeed(draftId) : null;
+    setFeed(cached?.feed ?? null);
+    setUpdatedAt(cached?.at ?? null);
     setUpTo(null);
     setPlaying(false);
     refresh();
+  }, [refresh, draftId]);
+  // Phones pause timers in the background: catch up as soon as the page is visible or back online.
+  useEffect(() => {
+    const now = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", now);
+    window.addEventListener("online", now);
+    return () => {
+      document.removeEventListener("visibilitychange", now);
+      window.removeEventListener("online", now);
+    };
   }, [refresh]);
+  useEffect(() => {
+    try {
+      setAlertsOn(localStorage.getItem("fdl-draft-alerts") === "on");
+    } catch {
+      // ignore
+    }
+  }, []);
   useEffect(() => {
     if (!draftId || status === "complete") return;
     const ms = status === "drafting" ? 3000 : 15000;
@@ -149,6 +208,57 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   const onClock = state?.onClock ?? null;
   const myTurn = !!onClock && !!userTeam && onClock.teamId === userTeam;
   const key = state ? `${draftId}|${rankingId}|${userTeam}|${state.made.size}|${state.remaining.length}` : "";
+  const live = feed?.draft.status === "drafting" && upTo == null;
+  const myNextIndex = state && userTeam ? state.remaining.findIndex((p) => p.teamId === userTeam) : -1;
+
+  // "You're up soon": sound, buzz, a notification if the page is in the background, and the tab title.
+  useEffect(() => {
+    if (!alertsOn || !live || myNextIndex < 0 || myNextIndex > 2 || !state) return;
+    const pick = state.remaining[myNextIndex];
+    const id = `${draftId}|${pick.overall}|${myNextIndex === 0 ? "now" : "soon"}`;
+    if (alerted.current === id) return;
+    alerted.current = id;
+    const text = myNextIndex === 0 ? "You're on the clock" : `You're up in ${myNextIndex} pick${myNextIndex === 1 ? "" : "s"}`;
+    beep(audio.current);
+    try {
+      navigator.vibrate?.(myNextIndex === 0 ? [300, 120, 300] : [200]);
+    } catch {
+      // no vibration
+    }
+    try {
+      if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") new Notification("Draft day", { body: text });
+    } catch {
+      // no notifications
+    }
+  }, [alertsOn, live, myNextIndex, state, draftId]);
+  useEffect(() => {
+    const base = "Draft day";
+    document.title = live && myNextIndex === 0 ? `(Your pick!) ${base}` : live && myNextIndex > 0 && myNextIndex <= 2 ? `(Up in ${myNextIndex}) ${base}` : base;
+  }, [live, myNextIndex]);
+  const toggleAlerts = async () => {
+    const next = !alertsOn;
+    setAlertsOn(next);
+    try {
+      localStorage.setItem("fdl-draft-alerts", next ? "on" : "off");
+    } catch {
+      // ignore
+    }
+    if (next) {
+      try {
+        const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (Ctx && !audio.current) audio.current = new Ctx();
+        await audio.current?.resume();
+        beep(audio.current);
+      } catch {
+        // no sound
+      }
+      try {
+        if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+      } catch {
+        // no notifications
+      }
+    }
+  };
 
   // Your turn: play out the rest of the draft for each option. Otherwise: who's likely still there at your next pick.
   useEffect(() => {
@@ -209,6 +319,16 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   }, [state, tab, search]);
   const impact = (p: RoomPlayer) => (setup ? starterImpact(p, myRoster, setup.slots, setup.replacement) : 0);
 
+  const finished = !!feed && feed.draft.status === "complete" && upTo == null;
+  const outlook = useMemo(
+    () =>
+      finished && state && setup
+        ? postDraftOdds(state.rosters, setup.slots, { ...(setup.season ?? {}), sims: 2000, seed: draftId })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [finished, key, setup]
+  );
+
   if (setupError) return <p className="rounded-lg border border-bad-500/30 bg-bad-500/10 p-4 text-sm text-bad-200">{setupError}</p>;
 
   const nextMine = avail?.key === key ? avail.result.pick : null;
@@ -232,8 +352,9 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   const top = rec?.key === key ? rec.result.results[0] : null;
   const alt = rec?.key === key ? rec.result.results[1] : null;
 
+  const phoneLikely = likely.slice(0, 2).map((x) => x.p.name);
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-28 sm:pb-0">
       <div className="grid gap-4 rounded-lg border border-white/10 bg-white/5 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className="text-sm">
           <span className="mb-1 block text-fg-muted">Sleeper draft</span>
@@ -321,6 +442,61 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
             made={state.made.size}
             total={state.board.length}
           />
+
+          {!replay && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-fg-subtle">
+              <button
+                onClick={toggleAlerts}
+                className={`rounded-md border px-3 py-1.5 ${alertsOn ? "border-accent-400/60 bg-accent-500/15 text-accent-200" : "border-white/10 hover:border-accent-400/60"}`}
+                aria-pressed={alertsOn}
+              >
+                {alertsOn ? "Alerts on: sound and buzz when you're 2 picks away" : "Alert me when I'm 2 picks away"}
+              </button>
+              <span>Leave this page open; if your signal drops it keeps the last board and catches up when you&apos;re back.</span>
+            </div>
+          )}
+
+          {finished && outlook && state.inLeague && outlook.length > 0 && (
+            <section className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm">
+              <p className="text-xs uppercase tracking-wide text-fg-subtle">After the draft</p>
+              <h2 className="mt-1 text-lg font-semibold">
+                {(() => {
+                  const mine = outlook.find((o) => o.teamId === userTeam);
+                  const rank = mine ? outlook.findIndex((o) => o.teamId === userTeam) + 1 : 0;
+                  return mine
+                    ? `You come out of the draft ${rank === 1 ? "as the title favorite" : `with the ${rank}${rank === 2 ? "nd" : rank === 3 ? "rd" : "th"}-best title odds`} (${fmt(mine.titlePct)}%).`
+                    : "Every team's title odds from the rosters it drafted.";
+                })()}
+              </h2>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-xs text-fg-subtle">
+                    <tr>
+                      <th className="py-1">Team</th>
+                      <th className="text-right">Starters pts/wk</th>
+                      <th className="text-right">Playoffs</th>
+                      <th className="text-right">Title</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {outlook.map((o) => (
+                      <tr key={o.teamId} className={`border-t border-white/10 ${o.teamId === userTeam ? "text-accent-200" : ""}`}>
+                        <td className="py-1.5">{teamName(o.teamId)}</td>
+                        <td className="text-right">{fmt(o.weekly)}</td>
+                        <td className="text-right">{Math.round(o.playoffPct)}%</td>
+                        <td className="text-right">{fmt(o.titlePct)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-[11px] text-fg-subtle">
+                2,000 simulated seasons with these rosters as drafted (each player at his projected points per game, your league&apos;s playoff size and
+                rules), instead of letter grades. No injuries, byes or waiver moves, so treat it as a rough first look: preseason projections only explain
+                part of how a season goes.
+              </p>
+            </section>
+          )}
 
           {!state.orderSet && (
             <p className="rounded-lg border border-warn-500/30 bg-warn-500/5 p-3 text-sm text-warn-100">
@@ -646,6 +822,35 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
             scoring, or your uploaded rankings for the order).
             {!state.inLeague && " This draft isn't your league's, so opponents are treated as average drafters and there are no keepers."}
           </p>
+
+          {!replay && userTeam && (myTurn || myNextIndex > 0) && (
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-black/90 px-4 py-3 text-sm backdrop-blur sm:hidden" role="status" aria-live="polite">
+              {myTurn ? (
+                top ? (
+                  <>
+                    <p className="text-xs text-accent-300">You&apos;re on the clock · {pickLabel(onClock!)}</p>
+                    <p className="text-base font-semibold">
+                      Take {top.player.name} <span className="text-xs font-normal text-fg-subtle">{top.player.position}</span>
+                    </p>
+                    {rec && rec.key === key && rec.result.results.length > 1 && (
+                      <p className="text-xs text-fg-muted">
+                        Backups: {rec.result.results.slice(1, 3).map((r) => `${r.player.name} (${r.player.position})`).join(", ")}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-accent-200">You&apos;re on the clock. Working out the best pick...</p>
+                )
+              ) : (
+                <>
+                  <p className="font-medium">
+                    Your next pick {pickLabel(state.remaining[myNextIndex])} · {myNextIndex} pick{myNextIndex === 1 ? "" : "s"} away
+                  </p>
+                  {phoneLikely.length > 0 && <p className="text-xs text-fg-muted">Likely still there: {phoneLikely.join(", ")}</p>}
+                </>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>

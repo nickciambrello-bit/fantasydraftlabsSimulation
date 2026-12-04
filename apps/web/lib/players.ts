@@ -178,3 +178,14 @@ export function buildPlayerMatchIndex(players: SleeperPlayerLite[]) {
     },
   };
 }
+
+/** Name and position by Sleeper player id (fantasy positions only), from the cached player database. */
+export async function fetchPlayerNames(): Promise<Map<string, { name: string; position: string }>> {
+  const raw = await sleeperPlayersDb();
+  const out = new Map<string, { name: string; position: string }>();
+  for (const [id, p] of Object.entries(raw)) {
+    if (!p?.position) continue;
+    out.set(id, { name: p.full_name ?? id, position: p.position });
+  }
+  return out;
+}

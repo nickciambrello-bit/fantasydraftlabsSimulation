@@ -164,7 +164,7 @@ export default async function KeeperRankingsPage({
             : "No roster player projects to be worth more than the pick he'd cost."}
         </Card>
         <Card eyebrow="Formula" title="Projected value minus pick cost">
-          {`${draftSeason} points above a replacement starter at his position, minus what the pick he costs is worth at that team's likely draft slot (season simulated, then your league's draft order${model.rules.lottery === "royal-rumble" ? " and Royal Rumble" : ""}).`}
+          {`${draftSeason} points above a replacement starter at his position, minus what the pick he costs is worth at that team's likely draft slot (season simulated, then your league's draft order${model.rules.lottery === "royal-rumble" ? " and Royal Rumble" : model.rules.lottery !== "none" ? " and lottery" : ""}).`}
         </Card>
         <Card eyebrow="Ranked pool" title={String(pool)}>
           {`Roster players worth more than their keeper cost. ${keptThisYear.size} players kept this year aren't eligible again.`}

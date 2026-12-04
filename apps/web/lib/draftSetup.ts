@@ -39,6 +39,8 @@ export type DraftRoomSetup = {
   historySeasons: number;
   /** The uploaded rankings used for the draft order of players, if any. */
   rankings: { name: string; matched: number; added: number } | null;
+  /** Season rules for the post-draft outlook: playoff teams, points seeds, weekly median game. */
+  season: { playoffTeams: number; pointsSeeds: number; medianGame: boolean };
 };
 
 function bucket(round: number): "early" | "mid" | "late" {
@@ -363,6 +365,11 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
     inSeason: model.inSeason,
     historySeasons: seasons,
     rankings: rankingInfo,
+    season: {
+      playoffTeams: model.settings.playoff_teams || 6,
+      pointsSeeds: model.rules.pointsSeeds,
+      medianGame: model.settings.league_average_match === 1,
+    },
   };
   return setup;
 }
