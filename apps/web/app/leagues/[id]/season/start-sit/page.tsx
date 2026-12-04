@@ -29,7 +29,7 @@ function toPlayer(id: string, proj: WeekProjection | undefined, scoring: Record<
     id,
     name: proj.name || id,
     position: proj.position,
-    projection: out ? 0 : projectedPoints(proj.stats, scoring, proj.position),
+    projection: out ? 0 : projectedPoints(proj.stats, scoring, proj.position, proj.ours),
     team: proj.team,
     opponent: proj.opponent,
     status: proj.injuryStatus,

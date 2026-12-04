@@ -24,6 +24,10 @@ export type OurWeekProjection = {
   p10: number | null;
   p90: number | null;
   injury: string | null;
+  /** Vegas implied points for his team this game (context only). */
+  team_total?: number | null;
+  /** Opponent's fantasy points allowed to his position so far vs league average (+0.15 = 15% more). Context only. */
+  opp_vs_pos?: number | null;
 };
 
 export type OurPlayerProjection = {

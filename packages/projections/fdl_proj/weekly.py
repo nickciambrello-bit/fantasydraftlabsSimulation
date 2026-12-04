@@ -63,6 +63,19 @@ def defense_allowed(wp: pd.DataFrame) -> pd.DataFrame:
     return a.rename(columns={"opponent_team": "opp"})[["season", "week", "opp", "position", "def_rel"]]
 
 
+def latest_defense(wp: pd.DataFrame, season: int, k: float = 4.0) -> pd.DataFrame:
+    """Each defense's half-PPR points allowed per position through all its games so far this season, vs league average
+    (same shrinkage as defense_allowed). For projecting a week that hasn't been played."""
+    a = wp[wp["season"] == season].groupby(["week", "opponent_team", "position"])["half"].sum().reset_index()
+    if a.empty:
+        return pd.DataFrame(columns=["opp", "position", "def_rel_latest"])
+    lg = a.groupby("position")["half"].mean()
+    g = a.groupby(["opponent_team", "position"])["half"].agg(["sum", "count"]).reset_index()
+    avg = g["position"].map(lg)
+    g["def_rel_latest"] = ((g["sum"] + k * avg) / (g["count"] + k)) / avg - 1
+    return g.rename(columns={"opponent_team": "opp"})[["opp", "position", "def_rel_latest"]]
+
+
 def build_week_rows(season: int, pre: pd.DataFrame, wp: pd.DataFrame, vg: pd.DataFrame, dfa: pd.DataFrame,
                     inj: pd.DataFrame | None, weeks: range) -> pd.DataFrame:
     """One row per (player, week) for players with a preseason projection. Uses only weeks before `week` + pregame info."""
@@ -92,6 +105,11 @@ def build_week_rows(season: int, pre: pd.DataFrame, wp: pd.DataFrame, vg: pd.Dat
     rows = pd.concat(out, ignore_index=True)
     rows = rows.merge(vg[vg["season"] == season][["week", "team", "opp", "home", "implied", "implied_rel", "spread"]], on=["week", "team"], how="inner")
     rows = rows.merge(dfa[dfa["season"] == season][["week", "opp", "position", "def_rel"]], on=["week", "opp", "position"], how="left")
+    if rows["def_rel"].isna().any():
+        # A week not played yet has no rows in dfa: use the opponent's numbers through its latest game instead of 0
+        # (otherwise the live projection ignores the matchup the model was trained with).
+        rows = rows.merge(latest_defense(wp, season), on=["opp", "position"], how="left")
+        rows["def_rel"] = rows["def_rel"].fillna(rows.pop("def_rel_latest"))
     rows["def_rel"] = rows["def_rel"].fillna(0)
     if inj is not None and len(inj):
         i = inj[inj["season"] == season][["week", "gsis_id", "report_status", "practice_status"]].drop_duplicates(["week", "gsis_id"])

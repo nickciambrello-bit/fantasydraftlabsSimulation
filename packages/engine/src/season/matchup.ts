@@ -13,6 +13,14 @@
 import { createRng, type Rng } from "../rng";
 import { SLOT_ELIGIBILITY } from "./simulateSeason";
 import ratioData from "../../data/weekly-ratios.json";
+import { weekRatioQuantiles } from "../projections/weekly";
+
+/** Draw weeks from the shape for the player's position and projection size (true) or position only (the old way). */
+export let WEEK_SHAPE_BY_SIZE = true;
+/** For before/after comparisons in backtest scripts. */
+export function setWeekShapeBySize(on: boolean) {
+  WEEK_SHAPE_BY_SIZE = on;
+}
 
 const RATIOS = ratioData.quantiles as Record<string, number[]>;
 
@@ -28,7 +36,9 @@ export type LineupSlot = { slot: string; player: WeeklyPlayer | null };
 
 /** Draws one game for a player. K and DEF use a simple spread since they aren't in the game library. */
 export function drawWeekScore(player: WeeklyPlayer, rng: Rng): number {
-  const quantiles = RATIOS[player.position];
+  // Shape by position AND projection size (docs/backtests/weekly-projections.md): better-calibrated floors and
+  // ceilings than one shape per position. Falls back to the per-position library.
+  const quantiles = (WEEK_SHAPE_BY_SIZE ? weekRatioQuantiles(player.position, player.projection) : null) ?? RATIOS[player.position];
   const u = rng.next();
   if (quantiles) {
     const x = u * (quantiles.length - 1);

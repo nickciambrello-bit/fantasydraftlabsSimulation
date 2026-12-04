@@ -58,6 +58,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--season", type=int)
     ap.add_argument("--as-of")
+    ap.add_argument("--all-weeks", help="also write every week of this season so far (each from earlier weeks only) to this CSV")
     a = ap.parse_args()
     today = dt.date.fromisoformat(a.as_of) if a.as_of else dt.date.today()
     season = a.season or (today.year if today.month >= 3 else today.year - 1)
@@ -106,7 +107,7 @@ def main():
 
     week_info = None
     if has_current:
-        week_info = weekly_block(season, weekly, hist, now, out_players)
+        week_info = weekly_block(season, weekly, hist, now, out_players, a.all_weeks)
 
     doc = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -124,13 +125,12 @@ def main():
     print(f"{len(out_players)} players, season {season}, week {week_info['week'] if week_info else '-'}", file=sys.stderr)
 
 
-def weekly_block(season, weekly, hist, now, out_players):
+def weekly_block(season, weekly, hist, now, out_players, all_weeks_csv=None):
     """Projection for the next week of the current season."""
     wp = weekly_points(weekly)
     vg = vegas(nflverse.schedules())
     dfa = defense_allowed(wp)
-    played = wp[wp["season"] == season]["week"].max()
-    nxt = int(played) + 1 if pd.notna(played) else 1
+    nxt = next_week(season, wp)
     pre_all = pd.concat([pre_table(hist), pre_table(now)], ignore_index=True)
     train = []
     for s in sorted(hist["season"].unique()):
@@ -146,10 +146,19 @@ def weekly_block(season, weekly, hist, now, out_players):
     ho["model"] = (hp["p_std"] + 0.5 * hp["p_rec"]).values
     wr = weekly_ranges(ho.assign(actual=ho["half"]))
     m = WeeklyModel().fit(train)
+    if all_weeks_csv:
+        past = build_week_rows(season, pre_all, wp, vg, dfa, _inj(season), range(1, nxt + 1))
+        pp = m.predict(past)
+        pp["model"] = pp["p_std"] + 0.5 * pp["p_rec"]
+        pp["actual"] = past["half"].values
+        pp["played"] = past["played"].values
+        pp.to_csv(all_weeks_csv, index=False)
     rows = build_week_rows(season, pre_all, wp, vg, dfa, _inj(season), range(nxt, nxt + 1))
     if rows.empty:
         return None
     pr = m.predict(rows)
+    pr["implied"] = rows["implied"].values
+    pr["def_rel"] = rows["def_rel"].values
     for _, p in pr.iterrows():
         key = p["sleeper_id"] if isinstance(p["sleeper_id"], str) and p["sleeper_id"] else f"gsis:{p['gsis_id']}"
         if key not in out_players:
@@ -163,8 +172,25 @@ def weekly_block(season, weekly, hist, now, out_players):
             "opp": p["opp"], "line": [r2(p["p_std"]), r2(p["p_rec"]), r2(p["p_ptd"])], "half": r2(half),
             "p10": r2(max(0.0, half + band["p10"])) if band else None, "p90": r2(half + band["p90"]) if band else None,
             "injury": {0: None, 1: "Questionable", 2: "Doubtful", 3: "Out"}.get(int(p["inj"])),
+            # context for explanations (already priced into the projection; adding them again made it worse)
+            "team_total": r2(p["implied"]), "opp_vs_pos": r2(p["def_rel"]),
         }
     return {"week": nxt, "ranges": wr}
+
+
+def next_week(season, wp):
+    """The week being played now or next: the first week with a game not yet final (so after Thursday night's
+    game we still project the rest of that week). Falls back to the week after the last one with stats."""
+    try:
+        sc = nflverse.schedules()
+        sc = sc[sc["season"] == season]
+        open_weeks = sc[sc["home_score"].isna()]["week"]
+        if len(open_weeks):
+            return int(open_weeks.min())
+    except Exception:
+        pass
+    played = wp[wp["season"] == season]["week"].max()
+    return int(played) + 1 if pd.notna(played) else 1
 
 
 def _inj(s):

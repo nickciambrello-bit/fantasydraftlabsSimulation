@@ -58,11 +58,13 @@ Ours is far better than a simple stats baseline but still a bit behind ADP, main
 | Season-to-date average (shrunk) | 4.90 | 0.565 |
 | **Our weekly model** | **4.83** | **0.582** |
 
-Better than both simple methods at every position. We can't yet compare it fairly with Sleeper's weekly projections, because Sleeper revises old projections after the fact. The daily snapshot now saves Sleeper's and ours side by side before each week's games, so a fair head-to-head builds up from week 13 of 2026 on.
+Better than both simple methods at every position.
+
+**Update (Dec 4, 2026): head-to-head with Sleeper.** [docs/backtests/weekly-projections.md](../backtests/weekly-projections.md). Sleeper's weekly projections beat ours on their own, but a blend that is mostly Sleeper (20-35% ours) beat Sleeper in all 5 seasons, and the app now uses that blend for the current week, with calibrated floor / median / ceiling.
 
 ## What the app does with it now
 
-Nothing changes in the app's numbers yet (standing rule: only switch when before/after accuracy says so).
+Season numbers: nothing changes in the app yet (standing rule: only switch when before/after accuracy says so). Weekly numbers: since Dec 4, 2026, the current week's projection everywhere in the app and the Claude connector is the Sleeper + ours blend ([results](../backtests/weekly-projections.md)).
 
 - `our-projections.json` is rebuilt daily and exposed in the engine (`ourSeasonPoints`, `ourWeekPoints`, `ourSeasonRange`).
 - The daily cron saves Sleeper ADP, Sleeper projections and ours into the private `projection_snapshots` table every day (preseason: season numbers; in season: this week's numbers). Needs `supabase/projection-snapshots.sql` run once.

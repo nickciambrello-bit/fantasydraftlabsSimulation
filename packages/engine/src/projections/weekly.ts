@@ -1,0 +1,59 @@
+// Weekly projections: Sleeper's number blended with ours, plus a calibrated
+// floor / median / ceiling.
+//
+// Backtest (docs/backtests/weekly-projections.md, 2021-2025, every week
+// projected with pregame information only): Sleeper's weekly projections beat
+// ours on their own, but a blend that is mostly Sleeper with 20-35% ours beat
+// Sleeper in all 5 seasons. The ranges come from how real games landed around
+// the blended number, by position AND projection size (a 20-point QB and a
+// 6-point WR3 have very different shapes), which fixed the old ranges' too-low
+// ceilings and too-high floors.
+//
+// Data: data/weekly-blend.json, written by research/weekly/compare.py.
+
+import blendData from "../../data/weekly-blend.json";
+
+type Band = { from: number; to: number; n: number; q: number[] };
+
+const DATA = blendData as unknown as { weights: Record<string, number>; ratios: Record<string, Band[]> };
+
+/** Share of OUR weekly projection in the blend, by position (the rest is Sleeper's). K and DEF: Sleeper only. */
+export const WEEKLY_BLEND_WEIGHTS: Record<string, number> = DATA.weights;
+
+/**
+ * This week's projection: Sleeper's (already in league scoring, with the
+ * fact-check correction) blended with ours. Falls back to Sleeper's when we
+ * have no number for the player, and keeps Sleeper's when it is near zero
+ * (Sleeper knows he isn't playing or has lost his role).
+ */
+export function blendWeekPoints(sleeper: number, ours: number | null | undefined, position: string): number {
+  const w = WEEKLY_BLEND_WEIGHTS[position] ?? 0;
+  if (ours === null || ours === undefined || !Number.isFinite(ours) || w === 0 || sleeper < 0.5) return sleeper;
+  return Math.round((w * ours + (1 - w) * sleeper) * 100) / 100;
+}
+
+/** The 101 quantiles (0%..100%) of actual / projected for a player's position and projection size, or null for K/DEF. */
+export function weekRatioQuantiles(position: string, projection: number): number[] | null {
+  const bands = DATA.ratios[position];
+  if (!bands || bands.length === 0) return null;
+  const inBand = bands.find((b) => projection >= b.from && projection < b.to);
+  if (inBand) return inBand.q;
+  // Outside the bands we have data for: use the nearest one.
+  return projection < bands[0].from ? bands[0].q : bands[bands.length - 1].q;
+}
+
+export type WeekRange = { floor: number; median: number; ceiling: number };
+
+/**
+ * Floor (10th percentile), median and ceiling (90th percentile) for this
+ * week, in the same scoring as `projection`. 8 in 10 games land between floor
+ * and ceiling; half land under the median (which sits below the average,
+ * because big games pull the average up).
+ */
+export function weekRange(projection: number, position: string): WeekRange | null {
+  if (!(projection > 0)) return projection === 0 ? { floor: 0, median: 0, ceiling: 0 } : null;
+  const q = weekRatioQuantiles(position, projection);
+  if (!q) return null;
+  const r = (x: number) => Math.round(x * 10) / 10;
+  return { floor: r(Math.max(0, projection * q[10])), median: r(projection * q[50]), ceiling: r(projection * q[90]) };
+}
