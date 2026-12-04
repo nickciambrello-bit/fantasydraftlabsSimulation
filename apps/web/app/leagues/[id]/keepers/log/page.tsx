@@ -91,17 +91,17 @@ export default async function KeepersPage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
-      <Link href={`/leagues/${league.id}/keepers`} className="text-sm text-white/50 hover:underline">
+      <Link href={`/leagues/${league.id}/keepers`} className="text-sm text-fg-subtle hover:underline">
         &larr; Keeper rankings
       </Link>
 
       <h1 className="mb-1 mt-3 text-xl font-semibold">{league.name}: log keepers</h1>
-      <p className="mb-3 text-sm text-white/60">
+      <p className="mb-3 text-sm text-fg-muted">
         Record each team&apos;s keeper once it&apos;s announced, so the mock draft and draft plan take those players out of the pool.
       </p>
 
       {settings?.keeper_enabled ? (
-        <p className="mb-1 text-sm text-white/60">
+        <p className="mb-1 text-sm text-fg-muted">
           Your league's rule: {settings.keeper_count} keeper
           {settings.keeper_count === 1 ? "" : "s"} per team,{" "}
           {settings.keeper_cost_rule === "same_round" &&
@@ -114,13 +114,13 @@ export default async function KeepersPage({
           {settings.keeper_cost_rule === "other" && "a custom rule."}
         </p>
       ) : (
-        <p className="mb-1 text-sm text-white/60">
+        <p className="mb-1 text-sm text-fg-muted">
           This league isn't marked as using keepers — you can still add some
           below if that's changed, or double check on the league settings page.
         </p>
       )}
       {mostRecentSeason && (
-        <p className="mb-6 text-xs text-white/40">
+        <p className="mb-6 text-xs text-fg-subtle">
           Synced draft history goes back to {mostRecentSeason}.
         </p>
       )}

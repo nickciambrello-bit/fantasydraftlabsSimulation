@@ -89,7 +89,7 @@ export default async function TradePage({
   );
   const picker = (label: string, selected: number | null, href: (id: number) => string, skip?: number | null) => (
     <div className="mb-5">
-      <p className="mb-2 text-sm text-white/60">{label}</p>
+      <p className="mb-2 text-sm text-fg-muted">{label}</p>
       <div className="flex flex-wrap gap-2 text-xs">
         {rosters
           .filter((r) => r.roster_id !== skip)
@@ -97,7 +97,7 @@ export default async function TradePage({
             <Link
               key={r.roster_id}
               href={href(r.roster_id)}
-              className={`rounded-md px-2 py-1 ${r.roster_id === selected ? "bg-emerald-500/20 text-emerald-200" : "bg-white/5 text-white/60 hover:text-white"}`}
+              className={`rounded-md px-2 py-1 ${r.roster_id === selected ? "bg-accent-500/20 text-accent-200" : "bg-white/5 text-fg-muted hover:text-white"}`}
             >
               {teamName(r.roster_id)}
             </Link>
@@ -299,7 +299,7 @@ export default async function TradePage({
           <label className="flex cursor-pointer items-center gap-2">
             <input type="checkbox" name={name} value={p.id} defaultChecked={chosen.includes(p.id)} />
             <span className="flex-1">{pickLabel(p.id)}</span>
-            <span className="text-xs text-white/40">{fmt(pickValueOf(p.id))}</span>
+            <span className="text-xs text-fg-subtle">{fmt(pickValueOf(p.id))}</span>
           </label>
         </li>
       ))}
@@ -307,17 +307,17 @@ export default async function TradePage({
   );
   const playerBox = (title: string, name: string, ids: string[], chosen: string[], picks: React.ReactNode) => (
     <fieldset className="rounded-xl border border-white/10 bg-white/5 p-4">
-      <legend className="px-1 text-sm text-white/60">{title}</legend>
+      <legend className="px-1 text-sm text-fg-muted">{title}</legend>
       <ul className="space-y-1 text-sm">
         {ids.map((id) => (
           <li key={id}>
             <label className="flex cursor-pointer items-center gap-2">
               <input type="checkbox" name={name} value={id} defaultChecked={chosen.includes(id)} />
               <span className="flex-1">
-                {label(id)} <span className="text-xs text-white/40">{info.get(id)?.position ?? ""} {info.get(id)?.team ?? ""}</span>
-                {info.get(id)?.injuryStatus && <span className="ml-1 text-xs text-amber-300">{info.get(id)?.injuryStatus}</span>}
+                {label(id)} <span className="text-xs text-fg-subtle">{info.get(id)?.position ?? ""} {info.get(id)?.team ?? ""}</span>
+                {info.get(id)?.injuryStatus && <span className="ml-1 text-xs text-warn-300">{info.get(id)?.injuryStatus}</span>}
               </span>
-              <span className="text-xs text-white/40">{fmt(ros(id))}</span>
+              <span className="text-xs text-fg-subtle">{fmt(ros(id))}</span>
             </label>
           </li>
         ))}
@@ -334,7 +334,7 @@ export default async function TradePage({
       {partnerPicker}
 
       {deadline && week > deadline && (
-        <p className="mb-4 rounded-md bg-amber-500/15 px-3 py-2 text-sm text-amber-200">
+        <p className="mb-4 rounded-md bg-warn-500/15 px-3 py-2 text-sm text-warn-200">
           Your league&apos;s trade deadline (week {deadline}) has passed, so this is a what-if.
         </p>
       )}
@@ -363,10 +363,10 @@ export default async function TradePage({
           {playerBox("You give", "give", myIds, give, pickBox("pgive", myPicks, pgive))}
           {playerBox(`${teamName(partner.roster_id)} gives`, "get", theirIds, get, pickBox("pget", theirPicks, pget))}
         </div>
-        <button className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400">Evaluate trade</button>
+        <button className="rounded-md bg-accent-500 px-4 py-2 text-sm font-medium text-black hover:bg-accent-400">Evaluate trade</button>
       </form>
 
-      <p className="mt-6 text-xs text-white/40">
+      <p className="mt-6 text-xs text-fg-subtle">
         Numbers next to players are projected points from week {week} through week {allNumbers[allNumbers.length - 1]} (Sleeper weekly
         projections in your league&apos;s scoring; Out, IR and suspended weeks count as 0). The calculator plays out the rest of the regular
         season on your real schedule and then the playoffs ({playoffTeams} teams, seeded by record then points, top seeds get byes), 3,000
@@ -455,18 +455,18 @@ function Result({
   return (
     <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5">
       <h2 className="text-lg font-medium">This trade {verdict}.</h2>
-      <p className="mt-1 text-sm text-white/70">
+      <p className="mt-1 text-sm text-fg-muted">
         At your league&apos;s going rate for picks, you {overall >= 0 ? "gain" : "give up"} about <b>{fmt(Math.abs(overall))}</b> points of
         value overall ({signed(nowGain)} starter points this season, {signed(futureGain)} in {picks.draftSeason} picks and keeper value).{" "}
         {contender
           ? "You're in the title hunt, so this season's odds should count most."
           : "Your title odds are slim, so next year's picks should count most."}
       </p>
-      <p className="mt-1 text-sm text-white/60">
+      <p className="mt-1 text-sm text-fg-muted">
         You give {give.join(", ") || "nothing"}. You get {get.join(", ") || "nothing"}.
       </p>
       <table className="mt-4 w-full text-sm">
-        <thead className="text-xs text-white/40">
+        <thead className="text-xs text-fg-subtle">
           <tr>
             <th className="py-1 text-left font-normal"></th>
             <th className="py-1 text-right font-normal">{me}</th>
@@ -476,7 +476,7 @@ function Result({
         <tbody>
           {metrics.map((m) => (
             <tr key={m[0].label} className="border-t border-white/10">
-              <td className="py-2 text-white/70">{m[0].label}</td>
+              <td className="py-2 text-fg-muted">{m[0].label}</td>
               {m.map((c, i) => (
                 <td key={i} className="py-2 text-right">
                   {fmt(c.before)}
@@ -485,10 +485,10 @@ function Result({
                   <span
                     className={
                       ("lowerIsBetter" in c ? -c.delta : c.delta) > 0.05
-                        ? "text-emerald-300"
+                        ? "text-good-300"
                         : ("lowerIsBetter" in c ? -c.delta : c.delta) < -0.05
-                          ? "text-rose-300"
-                          : "text-white/40"
+                          ? "text-bad-300"
+                          : "text-fg-subtle"
                     }
                   >
                     ({signed(c.delta)})
@@ -499,7 +499,7 @@ function Result({
           ))}
         </tbody>
       </table>
-      <p className="mt-3 text-xs text-white/50">
+      <p className="mt-3 text-xs text-fg-subtle">
         Best keeper for {me}: {keepers.myNames[0]}
         {keepers.myNames[1] !== keepers.myNames[0] && ` → ${keepers.myNames[1]}`}. For {them}: {keepers.theirNames[0]}
         {keepers.theirNames[1] !== keepers.theirNames[0] && ` → ${keepers.theirNames[1]}`}. Lower draft slot numbers pick earlier.

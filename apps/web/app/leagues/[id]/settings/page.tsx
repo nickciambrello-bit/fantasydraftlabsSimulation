@@ -39,18 +39,18 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <Link href={`/leagues/${league.id}`} className="text-sm text-white/50 hover:underline">
+      <Link href={`/leagues/${league.id}`} className="text-sm text-fg-subtle hover:underline">
         &larr; Prep
       </Link>
       <p className="eyebrow mt-3">League rules</p>
       <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight">{league.name}</h1>
-      <p className="mb-6 mt-2 text-sm text-white/55">
+      <p className="mb-6 mt-2 text-sm text-fg-subtle">
         Every tool uses these rules. The top part comes straight from Sleeper. The rest Sleeper doesn&apos;t know, so set it once here.
         {!existingSettings?.confirmed && " These are suggested defaults until you save."}
       </p>
 
       <section className="rounded-xl border border-white/10 bg-white/5 p-6">
-        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-white/40">From Sleeper</h2>
+        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-fg-subtle">From Sleeper</h2>
         <dl className="mb-6 space-y-3 text-sm">
           <Row label="League size" value={`${sleeperLeague.total_rosters} teams`} />
           <Row label="Scoring" value={scoringType} />
@@ -60,7 +60,7 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
           />
           <Row label="Playoff teams" value={String(sleeperLeague.settings?.playoff_teams ?? "?")} />
           <div>
-            <dt className="mb-2 text-white/60">Roster</dt>
+            <dt className="mb-2 text-fg-muted">Roster</dt>
             <dd className="flex flex-wrap gap-2">
               {rosterEntries.map(([pos, count]) => (
                 <span key={pos} className="rounded-md bg-black/30 px-2 py-1 text-xs">
@@ -72,7 +72,7 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
           </div>
         </dl>
 
-        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-white/40">Your league&apos;s rules</h2>
+        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-fg-subtle">Your league&apos;s rules</h2>
         <RulesForm
           leagueId={league.id}
           initial={rules}
@@ -94,7 +94,7 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between">
-      <dt className="text-white/60">{label}</dt>
+      <dt className="text-fg-muted">{label}</dt>
       <dd className="capitalize">{value}</dd>
     </div>
   );

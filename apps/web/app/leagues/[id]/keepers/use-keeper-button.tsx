@@ -42,16 +42,18 @@ export default function UseKeeperButton({
     if (!error) router.refresh();
   }
 
-  if (state === "saved") return <span className="rounded bg-emerald-500/20 px-2 py-1 text-xs text-emerald-300">Keeping</span>;
+  if (state === "saved") return <span className="rounded bg-keeper-500/20 px-2 py-1 text-xs text-keeper-300">Keeping</span>;
   return (
+    <span className="inline-flex items-center gap-2">
+      {state === "error" && <span className="text-xs text-bad-300">Couldn&apos;t save.</span>}
     <button
       type="button"
       onClick={save}
       disabled={disabled || state === "saving"}
-      className="rounded bg-emerald-500 px-2 py-1 text-xs font-medium text-black hover:bg-emerald-400 disabled:opacity-40"
-      title={state === "error" ? "Couldn't save. Try again." : undefined}
+      className="rounded bg-accent-500 px-2 py-1 text-xs font-medium text-black hover:bg-accent-400 disabled:opacity-40"
     >
       {state === "saving" ? "..." : state === "error" ? "Retry" : "Use keeper"}
     </button>
+    </span>
   );
 }

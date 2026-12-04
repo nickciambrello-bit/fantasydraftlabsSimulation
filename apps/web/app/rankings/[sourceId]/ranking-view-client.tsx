@@ -41,7 +41,7 @@ export default function RankingViewClient({ entries }: { entries: Entry[] }) {
   return (
     <div>
       {noRankCount > 0 && (
-        <div className="mb-4 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm text-yellow-200">
+        <div className="mb-4 rounded-lg border border-warn-500/30 bg-warn-500/10 p-3 text-sm text-warn-200">
           {noRankCount} of {entries.length} players have no rank number, and fall back to ADP for
           sorting instead — {suspiciousAdpCount > 0 && (
             <strong>{suspiciousAdpCount} of those also have a zero or negative ADP</strong>
@@ -75,7 +75,7 @@ export default function RankingViewClient({ entries }: { entries: Entry[] }) {
         </select>
       </div>
 
-      <p className="mb-2 text-xs text-white/40">{filtered.length} shown</p>
+      <p className="mb-2 text-xs text-fg-subtle">{filtered.length} shown</p>
 
       <div className="max-h-[70vh] overflow-y-auto rounded-lg border border-white/10">
         <table className="w-full text-left text-sm">
@@ -94,14 +94,14 @@ export default function RankingViewClient({ entries }: { entries: Entry[] }) {
               <tr key={i} className="border-t border-white/10">
                 <td className="px-3 py-2 font-medium">{e.rank ?? "—"}</td>
                 <td className="px-3 py-2">{e.player_name_clean}</td>
-                <td className="px-3 py-2 text-white/60">{e.position ?? "—"}</td>
-                <td className="px-3 py-2 text-white/60">{e.team ?? "—"}</td>
-                <td className="px-3 py-2 text-white/60">{e.adp ?? "—"}</td>
+                <td className="px-3 py-2 text-fg-muted">{e.position ?? "—"}</td>
+                <td className="px-3 py-2 text-fg-muted">{e.team ?? "—"}</td>
+                <td className="px-3 py-2 text-fg-muted">{e.adp ?? "—"}</td>
                 <td className="px-3 py-2">
                   {e.sleeper_player_id ? (
-                    <span className="text-emerald-400">Yes</span>
+                    <span className="text-good-400">Yes</span>
                   ) : (
-                    <span className="text-yellow-400">No</span>
+                    <span className="text-warn-400">No</span>
                   )}
                 </td>
               </tr>

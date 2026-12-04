@@ -7,7 +7,10 @@
  * Dark "lab" look: deep ink background with soft emerald/cyan light, glassy
  * panels, a brand gradient on primary actions, and tabular numbers everywhere
  * data is shown. Most pages use shared utility patterns (bg-white/5 panels,
- * bg-emerald-500 buttons), so the rules below lift every page at once.
+ * bg-accent-500 buttons), so the rules below lift every page at once.
+ *
+ * Colors have fixed meanings (accent, good, bad, warn, info, keeper, fg):
+ * see tailwind.config.ts and COLORS.md. Don't use raw hues in pages.
  */
 
 :root {
@@ -65,13 +68,13 @@ body::after {
     color: transparent;
   }
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-300/80;
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-300/80;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-2 text-sm font-semibold text-black;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white/90 hover:border-white/25;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-fg hover:border-white/25;
   }
 }
 
@@ -102,9 +105,9 @@ main section.rounded-lg {
   backdrop-filter: blur(6px);
 }
 
-/* Highlighted (emerald) panels get a soft brand glow. */
-main .border-emerald-500\/30,
-main .border-emerald-400\/40 {
+/* Highlighted (accent) panels: the answer or pick we recommend get a soft brand glow. */
+main .border-accent-500\/30,
+main .border-accent-400\/40 {
   box-shadow:
     inset 0 1px 0 rgba(52, 211, 153, 0.12),
     0 0 0 1px rgba(52, 211, 153, 0.08),
@@ -112,22 +115,22 @@ main .border-emerald-400\/40 {
 }
 
 /* Primary actions: brand gradient with a glow. */
-.bg-emerald-500,
+.bg-accent-500,
 .btn-primary {
   background-image: linear-gradient(120deg, var(--brand-a), var(--brand-b));
   box-shadow: 0 8px 24px -10px rgba(34, 211, 238, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
-.bg-emerald-500:hover,
+.bg-accent-500:hover,
 .btn-primary:hover {
   filter: brightness(1.08);
   box-shadow: 0 10px 30px -10px rgba(34, 211, 238, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
-.bg-emerald-500:active,
+.bg-accent-500:active,
 .btn-primary:active {
   transform: translateY(1px);
 }
-.bg-emerald-500:disabled,
+.bg-accent-500:disabled,
 .btn-primary:disabled {
   filter: grayscale(0.4);
   box-shadow: none;
@@ -165,7 +168,7 @@ main thead th {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.55); /* fg-subtle: the lowest contrast that passes AA */
 }
 main tbody tr {
   transition: background-color 0.12s ease;
@@ -184,6 +187,21 @@ main a.rounded-xl:hover,
 main a.rounded-lg.border:hover,
 main a:hover > section.rounded-xl {
   transform: translateY(-2px);
+}
+
+/* Keyboard focus: one visible accent ring on everything you can click. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--brand-a);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Disabled buttons look and act disabled everywhere. */
+button:disabled {
+  cursor: not-allowed;
 }
 
 /* Scrollbars. */

@@ -112,7 +112,7 @@ export default function ConnectSleeperPage() {
   return (
     <main className="mx-auto max-w-xl px-4 py-10">
       <h1 className="mb-1 text-xl font-semibold">Connect Sleeper</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Enter your Sleeper username to find your leagues. No password needed
         — Sleeper&apos;s league data is public.
       </p>
@@ -140,13 +140,13 @@ export default function ConnectSleeperPage() {
         <button
           type="submit"
           disabled={loading}
-          className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400 disabled:opacity-50"
+          className="rounded-md bg-accent-500 px-4 py-2 text-sm font-medium text-black hover:bg-accent-400 disabled:opacity-50"
         >
           {loading ? "Searching..." : "Find leagues"}
         </button>
       </form>
 
-      {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
+      {error && <p className="mb-4 text-sm text-bad-400">{error}</p>}
 
       {leagues.length > 0 && (
         <div>
@@ -163,7 +163,7 @@ export default function ConnectSleeperPage() {
                 />
                 <div>
                   <p className="font-medium">{l.name}</p>
-                  <p className="text-sm text-white/50">Season {l.season}</p>
+                  <p className="text-sm text-fg-subtle">Season {l.season}</p>
                 </div>
               </li>
             ))}
@@ -171,7 +171,7 @@ export default function ConnectSleeperPage() {
           <button
             onClick={handleImport}
             disabled={selected.size === 0 || saving}
-            className="w-full rounded-md bg-emerald-500 py-2 text-sm font-medium text-black hover:bg-emerald-400 disabled:opacity-50"
+            className="w-full rounded-md bg-accent-500 py-2 text-sm font-medium text-black hover:bg-accent-400 disabled:opacity-50"
           >
             {saving
               ? "Importing..."

@@ -13,16 +13,16 @@ const pts = (n: number | null | undefined) => (n === null || n === undefined ? "
 const signed = (n: number | null | undefined) => (n === null || n === undefined ? "–" : `${n >= 0 ? "+" : ""}${pts(n)}`);
 
 function Calibration({ grade, noun }: { grade: ProbGrade; noun: string }) {
-  if (!grade.calls) return <p className="text-sm text-white/50">Nothing graded yet.</p>;
+  if (!grade.calls) return <p className="text-sm text-fg-subtle">Nothing graded yet.</p>;
   return (
     <>
-      <p className="text-sm text-white/70">
+      <p className="text-sm text-fg-muted">
         {grade.calls} {noun} graded. The side we favored won <b>{pct(grade.favoriteRight)}</b> of the time. Accuracy score{" "}
         <b>{grade.brier?.toFixed(3)}</b> (0 is perfect, 0.250 is a coin flip; lower is better).
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-white/40">
+          <thead className="text-left text-xs uppercase tracking-wide text-fg-subtle">
             <tr>
               <th className="py-1 pr-3 font-medium">When we said</th>
               <th className="py-1 pr-3 font-medium">Calls</th>
@@ -74,18 +74,18 @@ export default async function TrackRecordPage({ params }: { params: { id: string
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <Link href={`/leagues/${league.id}/season`} className="text-sm text-white/50 hover:underline">
+      <Link href={`/leagues/${league.id}/season`} className="text-sm text-fg-subtle hover:underline">
         &larr; Season
       </Link>
       <h1 className="mb-1 mt-3 text-xl font-semibold">Track record: {season}</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Every prediction the app and the Claude connector make is saved, then graded once the games are played. The grades below use the
         app&apos;s own weekly snapshot of every team in the league (saved before kickoff), so they don&apos;t depend on which pages anyone opened.
         Week {currentWeek(state)} is the current week.
       </p>
 
       {rows.length === 0 && (
-        <p className="mb-6 rounded-md bg-amber-500/15 px-3 py-2 text-sm text-amber-200">
+        <p className="mb-6 rounded-md bg-warn-500/15 px-3 py-2 text-sm text-warn-200">
           No predictions saved yet. They start with the first scheduled snapshot (daily) or the next time you open Start/sit, Waivers or Trade.
         </p>
       )}
@@ -94,7 +94,7 @@ export default async function TrackRecordPage({ params }: { params: { id: string
         <h2 className="mb-2 text-lg font-medium">Matchup win chances</h2>
         <Calibration grade={t.matchups} noun="team-weeks" />
         {t.matchups.byWeek.length > 0 && (
-          <p className="mt-3 text-xs text-white/50">
+          <p className="mt-3 text-xs text-fg-subtle">
             By week: {t.matchups.byWeek.map((w) => `wk ${w.week} ${pct(w.favoriteRight)}`).join(" · ")}
           </p>
         )}
@@ -104,13 +104,13 @@ export default async function TrackRecordPage({ params }: { params: { id: string
         <h2 className="mb-2 text-lg font-medium">Player projections</h2>
         {all ? (
           <>
-            <p className="text-sm text-white/70">
+            <p className="text-sm text-fg-muted">
               {all.n} player-games graded. Average miss <b>{pts(all.mae)}</b> points; players scored <b>{signed(all.bias)}</b> points vs projection on
               average.
             </p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-white/40">
+                <thead className="text-left text-xs uppercase tracking-wide text-fg-subtle">
                   <tr>
                     <th className="py-1 pr-3 font-medium">Position</th>
                     <th className="py-1 pr-3 font-medium">Games</th>
@@ -134,26 +134,26 @@ export default async function TrackRecordPage({ params }: { params: { id: string
             </div>
           </>
         ) : (
-          <p className="text-sm text-white/50">Nothing graded yet.</p>
+          <p className="text-sm text-fg-subtle">Nothing graded yet.</p>
         )}
       </section>
 
       <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5">
         <h2 className="mb-2 text-lg font-medium">Start / sit</h2>
         {t.startSit.teamWeeks ? (
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-fg-muted">
             {t.startSit.teamWeeks} team-weeks graded. In {t.startSit.differed} of them the manager started a different lineup from ours; ours scored more in{" "}
             {t.startSit.recommendedBetter} of those, by <b>{signed(t.startSit.avgGain)}</b> points per week on average.
             {t.startSit.followedWinRate !== null && <> Teams that started our lineup won {pct(t.startSit.followedWinRate)} of the time.</>}
           </p>
         ) : (
-          <p className="text-sm text-white/50">Nothing graded yet.</p>
+          <p className="text-sm text-fg-subtle">Nothing graded yet.</p>
         )}
       </section>
 
       <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5">
         <h2 className="mb-2 text-lg font-medium">Waivers and FAAB</h2>
-        <p className="text-sm text-white/70">
+        <p className="text-sm text-fg-muted">
           {t.waivers.calls
             ? `${t.waivers.calls} suggested pickups graded: projected ${pts(t.waivers.projectedAvg)} points the next week, scored ${pts(t.waivers.actualAvg)}.`
             : "No suggested pickups graded yet."}{" "}
@@ -165,7 +165,7 @@ export default async function TrackRecordPage({ params }: { params: { id: string
 
       <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5">
         <h2 className="mb-2 text-lg font-medium">Playoff and title odds</h2>
-        <p className="mb-2 text-sm text-white/50">Graded once the playoff field and the champion are known.</p>
+        <p className="mb-2 text-sm text-fg-subtle">Graded once the playoff field and the champion are known.</p>
         <Calibration grade={t.playoffOdds} noun="playoff calls" />
         {t.titleOdds.calls > 0 && (
           <div className="mt-4">
@@ -174,7 +174,7 @@ export default async function TrackRecordPage({ params }: { params: { id: string
         )}
       </section>
 
-      <p className="text-xs text-white/40">
+      <p className="text-xs text-fg-subtle">
         Your own saved calls this season: {t.yourCalls.total} ({t.yourCalls.scored} graded). Waiting on games: {t.pending}. Trades are reviewed at the end of the
         season.
       </p>

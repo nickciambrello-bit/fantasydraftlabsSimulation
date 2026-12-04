@@ -9,7 +9,8 @@ export default function NavLink({ href, match, children }: { href: string; match
   return (
     <Link
       href={href}
-      className={`rounded-md px-3 py-1.5 transition ${active ? "bg-white/[0.07] text-white" : "text-white/55 hover:text-white"}`}
+      aria-current={active ? "page" : undefined}
+      className={`shrink-0 rounded-md px-2 py-1.5 transition sm:px-3 ${active ? "bg-white/[0.07] text-white" : "text-fg-subtle hover:text-white"}`}
     >
       {children}
     </Link>

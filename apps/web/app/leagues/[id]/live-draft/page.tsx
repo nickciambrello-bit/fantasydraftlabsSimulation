@@ -20,9 +20,9 @@ export default async function DraftDayPage({ params }: { params: { id: string } 
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
-      <p className="text-xs uppercase tracking-wide text-white/40">Draft day</p>
+      <p className="text-xs uppercase tracking-wide text-fg-subtle">Draft day</p>
       <h1 className="mb-1 text-xl font-semibold">{league.name}: Draft day</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Follows your real Sleeper draft as it happens. Every pick shows up here within a few seconds: who&apos;s left, what your roster still needs,
         who&apos;s likely to be there at your next pick, and on your turn, which pick leaves you with the best roster.
       </p>

@@ -62,17 +62,17 @@ export default function LoginPage() {
         <Logo />
       </Link>
       <div className="relative w-full max-w-sm">
-        <div className="absolute -inset-4 rounded-[1.75rem] bg-gradient-to-br from-emerald-400/15 via-cyan-400/10 to-transparent blur-2xl" />
+        <div className="absolute -inset-4 rounded-[1.75rem] bg-gradient-to-br from-accent-400/15 via-brand2-400/10 to-transparent blur-2xl" />
       <div className="relative w-full rounded-xl border border-white/10 bg-white/5 p-8">
         <h1 className="mb-1 font-display text-2xl font-semibold">{mode === "signIn" ? "Welcome back" : "Create your account"}</h1>
-        <p className="mb-6 text-sm text-white/55">
+        <p className="mb-6 text-sm text-fg-subtle">
           {mode === "signIn" ? "Sign in to your leagues." : "Free. Connect your Sleeper league in the next step."}
         </p>
 
         <div className="mb-6 flex rounded-lg bg-white/5 p-1 text-sm">
           <button
             className={`flex-1 rounded-md py-1.5 ${
-              mode === "signIn" ? "bg-white/10 font-medium" : "text-white/60"
+              mode === "signIn" ? "bg-white/10 font-medium" : "text-fg-muted"
             }`}
             onClick={() => setMode("signIn")}
             type="button"
@@ -81,7 +81,7 @@ export default function LoginPage() {
           </button>
           <button
             className={`flex-1 rounded-md py-1.5 ${
-              mode === "signUp" ? "bg-white/10 font-medium" : "text-white/60"
+              mode === "signUp" ? "bg-white/10 font-medium" : "text-fg-muted"
             }`}
             onClick={() => setMode("signUp")}
             type="button"
@@ -92,7 +92,7 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm text-white/70">Email</label>
+            <label className="mb-1 block text-sm text-fg-muted">Email</label>
             <input
               type="email"
               required
@@ -102,7 +102,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-white/70">
+            <label className="mb-1 block text-sm text-fg-muted">
               Password
             </label>
             <input
@@ -115,13 +115,13 @@ export default function LoginPage() {
             />
           </div>
 
-          {error && <p className="text-sm text-red-400">{error}</p>}
-          {info && <p className="text-sm text-emerald-400">{info}</p>}
+          {error && <p className="text-sm text-bad-400">{error}</p>}
+          {info && <p className="text-sm text-accent-400">{info}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-md bg-emerald-500 py-2 text-sm font-medium text-black hover:bg-emerald-400 disabled:opacity-50"
+            className="w-full rounded-md bg-accent-500 py-2 text-sm font-medium text-black hover:bg-accent-400 disabled:opacity-50"
           >
             {loading
               ? "Please wait..."
@@ -132,7 +132,7 @@ export default function LoginPage() {
         </form>
       </div>
       </div>
-      <p className="mt-6 text-xs text-white/35">Simulation-powered fantasy football for Sleeper leagues.</p>
+      <p className="mt-6 text-xs text-fg-subtle">Simulation-powered fantasy football for Sleeper leagues.</p>
     </main>
   );
 }

@@ -114,7 +114,7 @@ export default function KeeperHub({
 
   return (
     <div>
-      {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
+      {error && <p className="mb-4 text-sm text-bad-400">{error}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2">
         {managers.map((manager) => {
@@ -134,17 +134,17 @@ export default function KeeperHub({
                   {managerKeepers.map((k) => (
                     <div
                       key={k.id}
-                      className="flex items-center justify-between rounded-md bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-sm"
+                      className="flex items-center justify-between rounded-md bg-keeper-500/10 border border-keeper-500/30 px-3 py-2 text-sm"
                     >
                       <span>
-                        <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-xs text-emerald-300 mr-2">
+                        <span className="rounded bg-keeper-500/20 px-1.5 py-0.5 text-xs text-keeper-300 mr-2">
                           Keeping
                         </span>
                         {k.player_name} {k.player_position ? `(${k.player_position})` : ""} · R{k.round}
                       </span>
                       <button
                         onClick={() => handleDelete(k.id)}
-                        className="text-xs text-red-400 hover:underline"
+                        className="text-xs text-bad-400 hover:underline"
                       >
                         Remove
                       </button>
@@ -155,7 +155,7 @@ export default function KeeperHub({
 
               {candidates.length > 0 ? (
                 <div className="mb-3">
-                  <p className="mb-1.5 text-xs uppercase tracking-wide text-white/40">
+                  <p className="mb-1.5 text-xs uppercase tracking-wide text-fg-subtle">
                     Best value candidates
                   </p>
                   <ul className="space-y-1.5">
@@ -165,10 +165,10 @@ export default function KeeperHub({
                         <li key={c.playerName} className="flex items-center justify-between text-sm">
                           <span>
                             {c.playerName}
-                            {c.position ? <span className="text-white/40"> ({c.position})</span> : null}
+                            {c.position ? <span className="text-fg-subtle"> ({c.position})</span> : null}
                           </span>
                           <div className="flex items-center gap-2">
-                            <span className={`text-xs ${c.surplus > 0 ? "text-emerald-400" : "text-white/40"}`}>
+                            <span className={`text-xs ${c.surplus > 0 ? "text-good-400" : "text-fg-subtle"}`}>
                               R{c.costRound}, plays like R{c.valueRound}
                               {c.surplus > 0 ? ` (+${c.surplus} pts)` : ""}
                             </span>
@@ -177,7 +177,7 @@ export default function KeeperHub({
                                 addKeeper(manager.key, manager.name, c.playerName, c.position, c.costRound)
                               }
                               disabled={savingKey === `${manager.key}-${c.playerName}`}
-                              className="rounded bg-emerald-500 px-2 py-1 text-xs font-medium text-black hover:bg-emerald-400 disabled:opacity-50"
+                              className="rounded bg-accent-500 px-2 py-1 text-xs font-medium text-black hover:bg-accent-400 disabled:opacity-50"
                             >
                               {savingKey === `${manager.key}-${c.playerName}` ? "..." : "Keep"}
                             </button>
@@ -190,7 +190,7 @@ export default function KeeperHub({
 
               <button
                 onClick={() => toggleManual(manager.key)}
-                className="text-xs text-white/40 hover:text-white/70 hover:underline"
+                className="text-xs text-fg-subtle hover:text-fg-muted hover:underline"
               >
                 {expandedManual.has(manager.key) ? "− Hide" : "+ Add a keeper"}
               </button>

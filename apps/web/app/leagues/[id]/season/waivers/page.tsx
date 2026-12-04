@@ -73,7 +73,7 @@ export default async function WaiversPage({
         <Link
           key={r.roster_id}
           href={`${base}?team=${r.roster_id}${searchParams.pos ? `&pos=${searchParams.pos}` : ""}`}
-          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-emerald-500/20 text-emerald-200" : "bg-white/5 text-white/60 hover:text-white"}`}
+          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-accent-500/20 text-accent-200" : "bg-white/5 text-fg-muted hover:text-white"}`}
         >
           {names[r.roster_id]?.name ?? `Team ${r.roster_id}`}
         </Link>
@@ -91,7 +91,7 @@ export default async function WaiversPage({
     return (
       <main className="mx-auto max-w-3xl px-4 py-10">
         {header}
-        <p className="mb-3 text-sm text-white/70">Which team is yours?</p>
+        <p className="mb-3 text-sm text-fg-muted">Which team is yours?</p>
         {teamPicker}
       </main>
     );
@@ -156,7 +156,7 @@ export default async function WaiversPage({
         <Link
           key={t}
           href={`${base}?team=${myRoster.roster_id}${t === "ALL" ? "" : `&pos=${t}`}`}
-          className={`rounded-full px-3 py-1 ${t === pos ? "bg-white text-black" : "bg-white/5 text-white/70 hover:bg-white/10"}`}
+          className={`rounded-full px-3 py-1 ${t === pos ? "bg-white text-black" : "bg-white/5 text-fg-muted hover:bg-white/10"}`}
         >
           {t === "ALL" ? "All" : t}
         </Link>
@@ -210,7 +210,7 @@ export default async function WaiversPage({
       {header}
       {teamPicker}
 
-      <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5 text-sm text-white/70">
+      <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5 text-sm text-fg-muted">
         <p>
           Ranked by how many projected points each player adds to your <b>starting lineup</b> from week {weekNumbers[0]} through week{" "}
           {weekNumbers[weekNumbers.length - 1]}, after the drop that costs you least.
@@ -231,7 +231,7 @@ export default async function WaiversPage({
 
       {tabBar}
       {pickups.length === 0 ? (
-        <p className="text-sm text-white/70">{pos === "ALL" ? "No free agent would improve your lineup over the rest of the season." : `No ${pos} free agents with projections.`}</p>
+        <p className="text-sm text-fg-muted">{pos === "ALL" ? "No free agent would improve your lineup over the rest of the season." : `No ${pos} free agents with projections.`}</p>
       ) : (
         <ol className="space-y-3">
           {pickups.map((p, i) => {
@@ -242,14 +242,14 @@ export default async function WaiversPage({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-medium">
                     {i + 1}. {label(p.player.id)}{" "}
-                    <span className="text-xs text-white/50">
+                    <span className="text-xs text-fg-subtle">
                       {info2?.position} {info2?.team ?? ""}
                     </span>
-                    {info2?.injuryStatus && <span className="ml-2 text-xs text-amber-300">{info2.injuryStatus}</span>}
+                    {info2?.injuryStatus && <span className="ml-2 text-xs text-warn-300">{info2.injuryStatus}</span>}
                   </span>
-                  <span className={p.netPoints > 0.05 ? "text-emerald-300" : "text-white/40"}>+{fmt(p.netPoints)} pts</span>
+                  <span className={p.netPoints > 0.05 ? "text-good-300" : "text-fg-subtle"}>+{fmt(p.netPoints)} pts</span>
                 </div>
-                <p className="mt-1 text-sm text-white/60">
+                <p className="mt-1 text-sm text-fg-muted">
                   Projects {fmt(total(p.player.id))} pts over the next {weekNumbers.length} weeks.{" "}
                   {p.netPoints > 0.05
                     ? `Starts for you in ${p.weeksStarting} of ${weekNumbers.length} weeks${p.drop ? `. Drop ${label(p.drop.player.id)} (costs ${fmt(p.drop.pointsLost)} pts)` : ""}.`
@@ -264,10 +264,10 @@ export default async function WaiversPage({
                         </span>
                       ))}
                       {advice.guaranteed !== null && (
-                        <span className="rounded-md bg-emerald-500/15 px-2 py-1 text-emerald-200">Sure win: ${advice.guaranteed}</span>
+                        <span className="rounded-md bg-good-500/15 px-2 py-1 text-good-200">Sure win: ${advice.guaranteed}</span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-white/40">
+                    <p className="mt-1 text-xs text-fg-subtle">
                       {advice.effectiveSample < 4 ? "Few similar claims, so treat this as rough. " : ""}
                       Most similar past wins:{" "}
                       {advice.comparables
@@ -283,7 +283,7 @@ export default async function WaiversPage({
         </ol>
       )}
 
-      <p className="mt-6 text-xs text-white/40">
+      <p className="mt-6 text-xs text-fg-subtle">
         Projections: Sleeper, week by week, rescored with your league&apos;s settings. Players listed Out, IR or suspended count as 0 that
         week. Bids: what winners in your league paid for comparable players. Each past win counts more if it was the same position, a
         player projected at a similar rank, and close in time (this season counts double last season). &quot;X% to win&quot; means X% of

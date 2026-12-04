@@ -18,13 +18,17 @@ export function sectionForPath(pathname: string, leagueId: string): LeagueSectio
   return "draft";
 }
 
-// Second row: one tab per question, so nothing sits more than one click deep.
+// Second row: one tab per tool, so every main tool is one click away from any
+// league page and there is never a third row of tabs.
 // `match` lists the paths (after /leagues/[id]) that light the tab up.
 type SubTab = { label: string; path: string; match: string[] };
 export const SUB_TABS: Record<LeagueSectionKey, SubTab[]> = {
   draft: [
-    { label: "Prep", path: "", match: ["", "/settings", "/keepers", "/history"] },
-    { label: "Mock & plan", path: "/simulate", match: ["/simulate", "/draft-slots", "/mock-draft", "/draft-plans"] },
+    { label: "Prep", path: "", match: ["", "/settings", "/history"] },
+    { label: "Keepers", path: "/keepers", match: ["/keepers"] },
+    { label: "Draft plan", path: "/simulate", match: ["/simulate", "/draft-plans"] },
+    { label: "Pick your slot", path: "/draft-slots", match: ["/draft-slots"] },
+    { label: "Mock draft", path: "/mock-draft", match: ["/mock-draft"] },
     { label: "Draft day", path: "/live-draft", match: ["/live-draft"] },
   ],
   season: [
@@ -54,3 +58,22 @@ export function subTabForPath(pathname: string, leagueId: string, section: Leagu
   return best;
 }
 
+
+// Query values that should follow you between tabs of a section, so picking a
+// team on Lineup keeps that team on Waivers, Playoff plan and Trades.
+export const STICKY_PARAMS: Record<LeagueSectionKey, string[]> = {
+  draft: [],
+  season: ["team"],
+  playoffs: [],
+};
+
+export function withStickyParams(href: string, section: LeagueSectionKey, current: URLSearchParams | null): string {
+  if (!current) return href;
+  const keep = new URLSearchParams();
+  for (const key of STICKY_PARAMS[section]) {
+    const v = current.get(key);
+    if (v) keep.set(key, v);
+  }
+  const q = keep.toString();
+  return q ? `${href}?${q}` : href;
+}

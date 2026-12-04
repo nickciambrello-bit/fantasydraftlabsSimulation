@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import DraftPlanClient from "./draft-plan-client";
-import MockPlanTabs from "../mock-plan-tabs";
+import Link from "next/link";
 
 export default async function SimulatePage({ params, searchParams }: { params: { id: string }; searchParams: { slot?: string } }) {
   const supabase = createClient();
@@ -26,10 +26,14 @@ export default async function SimulatePage({ params, searchParams }: { params: {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
-      <MockPlanTabs leagueId={league.id} active="plan" />
-      <p className="text-xs uppercase tracking-wide text-white/40">Draft plan</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs uppercase tracking-wide text-fg-subtle">Draft plan</p>
+        <Link href={`/leagues/${league.id}/draft-plans`} className="text-sm text-accent-300 hover:underline">
+          Saved plans &rarr;
+        </Link>
+      </div>
       <h1 className="mb-1 text-xl font-semibold">{league.name}: Draft Plan</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Simulates hundreds of full drafts in your league&apos;s exact setup for each opening strategy, finds the one that leaves you with the best
         roster, and turns it into a pick-by-pick plan: who to target, who&apos;s likely still there, and when to change course. Then
         practice it in the mock draft.

@@ -39,7 +39,7 @@ export default function ImportSleeperDefaultButton() {
       >
         {loading ? "Importing..." : "Import Sleeper default"}
       </button>
-      {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-sm text-bad-400">{error}</p>}
     </div>
   );
 }

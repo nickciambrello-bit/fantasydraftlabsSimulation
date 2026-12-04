@@ -36,14 +36,14 @@ export default async function RankingsPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
-      <Link href="/dashboard" className="text-sm text-white/50 hover:underline">
+      <Link href="/dashboard" className="text-sm text-fg-subtle hover:underline">
         &larr; Back to dashboard
       </Link>
 
       <div className="mb-6 mt-3 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">Rankings</h1>
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-fg-muted">
             Any source you upload — plus Sleeper's own default — lives here.
           </p>
         </div>
@@ -52,7 +52,7 @@ export default async function RankingsPage() {
       <div className="mb-8 flex flex-wrap gap-3">
         <Link
           href="/rankings/upload"
-          className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-400"
+          className="rounded-md bg-accent-500 px-4 py-2 text-sm font-medium text-black hover:bg-accent-400"
         >
           Upload rankings
         </Link>
@@ -60,7 +60,7 @@ export default async function RankingsPage() {
       </div>
 
       {(!sources || sources.length === 0) && (
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-fg-subtle">
           No ranking sources yet. Upload a file or import Sleeper's default
           to get started.
         </p>
@@ -80,7 +80,7 @@ export default async function RankingsPage() {
                     {source.name}
                   </Link>
                 </p>
-                <p className="text-sm text-white/50">
+                <p className="text-sm text-fg-subtle">
                   {counts.total} players
                   {counts.total > 0 && ` · ${counts.matched} matched to Sleeper`}
                 </p>
@@ -88,7 +88,7 @@ export default async function RankingsPage() {
               <div className="flex items-center gap-3">
                 <Link
                   href={`/rankings/${source.id}`}
-                  className="text-sm text-white/50 hover:text-white/80 hover:underline"
+                  className="text-sm text-fg-subtle hover:text-fg-muted hover:underline"
                 >
                   View
                 </Link>

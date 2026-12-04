@@ -1,7 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import DraftSlotsClient from "./draft-slots-client";
-import MockPlanTabs from "../mock-plan-tabs";
 
 export default async function DraftSlotsPage({ params }: { params: { id: string } }) {
   const supabase = createClient();
@@ -26,10 +25,9 @@ export default async function DraftSlotsPage({ params }: { params: { id: string 
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
-      <MockPlanTabs leagueId={league.id} active="slots" />
-      <p className="text-xs uppercase tracking-wide text-white/40">Draft slot finder</p>
+      <p className="text-xs uppercase tracking-wide text-fg-subtle">Draft slot finder</p>
       <h1 className="mb-1 text-xl font-semibold">{league.name}: Which pick should you take?</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         If the lottery lets you choose your draft slot, this shows what each one is worth. For every pick from 1 to the last, it simulates full
         drafts with each team&apos;s likely keeper off the board (and using up his keeper-round pick), traded picks and every manager&apos;s habits,
         then shows the starting lineup you usually end up with, its points as a range, and what to take at each pick.

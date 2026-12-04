@@ -40,12 +40,12 @@ export default async function DraftPlanPage({
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <Link href={`/leagues/${league.id}/draft-plans`} className="text-sm text-white/50 hover:underline">
+      <Link href={`/leagues/${league.id}/draft-plans`} className="text-sm text-fg-subtle hover:underline">
         &larr; Back to draft plans
       </Link>
 
       <h1 className="mb-1 mt-3 text-xl font-semibold">{plan.name}</h1>
-      <p className="mb-6 text-sm text-white/60">
+      <p className="mb-6 text-sm text-fg-muted">
         Edit any round below — this is your plan, not a fixed recommendation.
         Changes save when you click "Save plan."
       </p>
