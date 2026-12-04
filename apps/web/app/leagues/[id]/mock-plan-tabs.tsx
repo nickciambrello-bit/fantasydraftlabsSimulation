@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-// The three views inside Draft > Mock & plan.
+// The views inside Draft > Mock & plan.
 const VIEWS = [
   { key: "plan", label: "Draft plan", path: "/simulate" },
+  { key: "slots", label: "Pick your slot", path: "/draft-slots" },
   { key: "mock", label: "Mock draft", path: "/mock-draft" },
   { key: "saved", label: "Saved plans", path: "/draft-plans" },
 ] as const;

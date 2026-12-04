@@ -152,7 +152,17 @@ export function strategyTrackRecord(id: string, slot: number | null, teams = 10)
 }
 
 type UserPick = { round: number; overall: number; player: RoomPlayer };
-type Run = { score: number; finish: number; picks: UserPick[]; available: Set<string>[] };
+export type PlanRun = {
+  score: number;
+  finish: number;
+  picks: UserPick[];
+  available: Set<string>[];
+  /** Your finished roster, keepers included. */
+  roster: RoomPlayer[];
+  /** Where your keepers landed on the board. */
+  keeperPicks: UserPick[];
+};
+type Run = PlanRun;
 
 /** Season points per week for every team: best lineup each week from drawn seasons (empty spots = replacement level). */
 export function simulatedSeasonScores(rosters: Record<string, readonly RoomPlayer[]>, setup: Pick<PlanSetup, "slots" | "replacement">, sim: PlanSeasonSim, runKey: string) {
@@ -186,6 +196,7 @@ function runDraft(setup: PlanSetup, strategy: PlanStrategy, rng: Rng, runKey: st
   const available = [...setup.players];
   const rosters: Record<string, RoomPlayer[]> = Object.fromEntries(setup.teams.map((t) => [t, []]));
   for (const p of picks) if (p.keeper) (rosters[p.teamId] ??= []).push(p.keeper);
+  const keeperPicks: UserPick[] = picks.filter((p) => p.keeper && p.teamId === setup.userTeam).map((p) => ({ round: p.round, overall: p.overall, player: p.keeper! }));
   const userPicks: UserPick[] = [];
   const snapshots: Set<string>[] = [];
   for (const pick of picks) {
@@ -214,7 +225,14 @@ function runDraft(setup: PlanSetup, strategy: PlanStrategy, rng: Rng, runKey: st
     scores = setup.teams.map((t) => rosterScore(rosters[t] ?? [], setup.slots, setup.replacement));
     mine = rosterScore(rosters[setup.userTeam] ?? [], setup.slots, setup.replacement);
   }
-  return { score: mine, finish: 1 + scores.filter((s) => s > mine + 1e-9).length, picks: userPicks, available: snapshots };
+  return {
+    score: mine,
+    finish: 1 + scores.filter((s) => s > mine + 1e-9).length,
+    picks: userPicks,
+    available: snapshots,
+    roster: rosters[setup.userTeam] ?? [],
+    keeperPicks,
+  };
 }
 
 /** Runs `runs` full drafts with one strategy. Run i uses the same draft order and opponent draws for every strategy. */

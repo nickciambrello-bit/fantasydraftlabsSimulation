@@ -18,6 +18,7 @@ describe("league navigation", () => {
     expect(tab("/history")).toBe("draft:Prep");
     expect(tab("/simulate")).toBe("draft:Mock & plan");
     expect(tab("/mock-draft")).toBe("draft:Mock & plan");
+    expect(tab("/draft-slots")).toBe("draft:Mock & plan");
     expect(tab("/draft-plans/123")).toBe("draft:Mock & plan");
     expect(tab("/live-draft/xyz")).toBe("draft:Draft day");
   });

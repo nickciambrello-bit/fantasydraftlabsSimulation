@@ -12,7 +12,16 @@ const DEPTHS = { quick: 30, standard: 60, deep: 120 } as const;
 
 // Simulation-built draft plan: many full drafts in the league's exact setup for
 // each opening strategy, then a pick-by-pick plan from the best one.
-export default function DraftPlanClient({ leagueId, rankingSources }: { leagueId: string; rankingSources: { id: string; name: string }[] }) {
+export default function DraftPlanClient({
+  leagueId,
+  rankingSources,
+  initialSlot = null,
+}: {
+  leagueId: string;
+  rankingSources: { id: string; name: string }[];
+  /** Opened from the slot finder: plan for this slot first. */
+  initialSlot?: number | null;
+}) {
   const [rankingId, setRankingId] = useState("");
   const [setup, setSetup] = useState<DraftRoomSetup | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -41,7 +50,7 @@ export default function DraftPlanClient({ leagueId, rankingSources }: { leagueId
   const realSlot = setup?.realOrder ? setup.realOrder.indexOf(myTeam) + 1 : null;
 
   useEffect(() => {
-    if (setup && !setup.realOrder) setSlot(likeliest);
+    if (setup && !setup.realOrder) setSlot(initialSlot && initialSlot <= n ? initialSlot : likeliest);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myTeam, setup]);
 
