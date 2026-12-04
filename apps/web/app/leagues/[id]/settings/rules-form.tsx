@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { DRAFT_ORDERS, LOTTERIES, PRESETS, describeDraftOrder, describeKeeperRules, type LeagueRules } from "@/lib/leagueRules";
+import type { RawReading } from "@/lib/rulebook";
+import RulebookReader from "./rulebook-reader";
 
 // League rules form: keepers, next year's draft order and playoff seeding.
 // Saves to league_settings (keeper_* columns + the `rules` jsonb column).
@@ -14,6 +16,7 @@ export default function RulesForm({
   sleeperKeepers,
   base,
   medianGame,
+  initialReading,
 }: {
   leagueId: string;
   initial: LeagueRules;
@@ -24,6 +27,8 @@ export default function RulesForm({
   base: { scoring_type: string; scoring_settings: Record<string, number>; roster_positions: string[]; league_size: number; draft_type: string | null };
   /** Sleeper's weekly game against the league median is on. */
   medianGame?: boolean;
+  /** A rulebook reading passed in a link from the Claude connector, shown for confirmation. */
+  initialReading?: RawReading | null;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -84,6 +89,19 @@ export default function RulesForm({
 
   return (
     <form onSubmit={save} className="space-y-6 text-sm">
+      <RulebookReader
+        leagueId={leagueId}
+        current={{ ...rules, keeperCount }}
+        keepersEnabled={keepers}
+        initialReading={initialReading}
+        onApply={(next, on) => {
+          setRules(next);
+          setKeepers(on);
+          setWeightsText(next.lotteryWeights.join(", "));
+          setMessage(null);
+        }}
+      />
+
       <div>
         <p className="mb-2 text-fg-muted">Start from a preset</p>
         <div className="flex flex-wrap gap-2">

@@ -43,7 +43,8 @@ import { loadLedger, summarizeLedger } from "@/lib/ledger/report";
 import { loadClaims } from "@/lib/faabClaims";
 import { normalizePlayerName } from "@/lib/players";
 import { buildKeeperRankings, keeperCostRound, loadSeasonModel, makeNextSeasonValue } from "@/lib/seasonModel";
-import { canKeep, fetchSavedRules } from "@/lib/leagueRules";
+import { canKeep, describeDraftOrder, describeKeeperRules, fetchSavedRules, resolveRules, rulesFromSettingsRow } from "@/lib/leagueRules";
+import { buildProposal, encodeReading, RULE_KEYS, settingsGuide, type RawReading } from "@/lib/rulebook";
 import { loadManagerTendencies } from "@/lib/managerTendencies";
 import { buildTradeContext, counterOffers, tradeWorth } from "@/lib/tradeTools";
 import { loadTradeSetup } from "@/lib/tradeSetup";
@@ -292,7 +293,7 @@ const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper f
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
 The person signed in with their Fantasy Draft Labs account; tools only reach leagues they connected in the app (call my_leagues to see them). If they have none, send them to the app to connect a Sleeper league.
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
-Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
+Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick. When the user shares their league's written rules, read them and call read_rulebook to get a confirm link for the League rules page.
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
 Each league's rules (keeper count and cost, undrafted penalty, keeper years, draft order and lottery, playoff seeding) come from its League rules page in the app; JandO's are: 1 keeper kept at the round he was drafted (undrafted: next-season ADP round + 2) for one year, snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
 
@@ -1381,6 +1382,52 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         historySeasons: seasons,
         note: "Shares are of each manager's non-keeper picks; 'league' is every manager combined. Small samples (one or two drafts) are noisy.",
         managers: list.map(({ owner: _owner, ...t }) => t),
+      };
+    })
+  );
+
+  server.registerTool(
+    "read_rulebook",
+    {
+      title: "Set up league rules from a rulebook",
+      description:
+        "Turns a league's written rules (a constitution or rulebook the user pastes) into the app's League rules settings, and returns a link to the app's confirm screen, where the user checks what was understood and saves it. Saves nothing itself. You do the reading: put in 'settings' only what the text actually states (never what leagues usually do), each with the shortest exact quote; put rules that change keepers, the draft or standings but fit no setting in 'unsupported'; put rules that could be read two ways in 'unclear' with a question. Scoring, roster spots, playoff team count and trade deadline come from Sleeper, so skip them. Show the user the result and the link. Settings:\n" +
+        settingsGuide(),
+      inputSchema: {
+        league_id: leagueId,
+        settings: z
+          .array(z.object({ key: z.enum(RULE_KEYS as [string, ...string[]]), value: z.string().describe("The value as text: a choice, a whole number, true/false, or comma-separated numbers."), quote: z.string().describe("Shortest exact passage from the rulebook that says it.") }))
+          .describe("One entry per setting the rulebook states."),
+        unsupported: z.array(z.object({ quote: z.string(), why: z.string().describe("One plain sentence on what the app can't model.") })).optional(),
+        unclear: z.array(z.object({ quote: z.string(), question: z.string() })).optional(),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    run(async (a: { league_id?: string; settings: RawReading["settings"]; unsupported?: RawReading["unsupported"]; unclear?: RawReading["unclear"] }) => {
+      const { league: L, id } = await resolveLeague(ctx, a.league_id);
+      const { data: row } = await ctx.supabase.from("league_settings").select("*").eq("league_id", L.id).maybeSingle();
+      const current = resolveRules(rulesFromSettingsRow(row), id);
+      const keepersOn = row ? Boolean(row.keeper_enabled) : (current.keeperCount ?? 0) > 0;
+      const cut = (t: string) => (t.length > 240 ? `${t.slice(0, 237)}...` : t);
+      const reading: RawReading = {
+        settings: a.settings.map((s) => ({ ...s, quote: cut(s.quote) })),
+        unsupported: (a.unsupported ?? []).map((u) => ({ quote: cut(u.quote), why: u.why })),
+        unclear: (a.unclear ?? []).map((u) => ({ quote: cut(u.quote), question: u.question })),
+      };
+      const p = buildProposal(reading, current, keepersOn);
+      return {
+        league: L.name,
+        confirmLink: `${ctx.origin}/leagues/${L.id}/settings?reading=${encodeReading(reading)}`,
+        saved: false,
+        understood: p.changes.map((c) => ({ setting: c.label, now: c.from, rulebookSays: c.to, quote: c.quote })),
+        notSupportedYet: p.unsupported,
+        needsAnswer: p.unclear,
+        skippedBadValues: p.rejected,
+        inPlainWords: {
+          keepers: p.keepersEnabled ? describeKeeperRules(p.rules, p.rules.keeperCount ?? 0) : "No keepers.",
+          draftOrder: describeDraftOrder(p.rules),
+        },
+        next: "Nothing is saved yet. The user opens confirmLink (signed in to the app), checks each item, presses 'Use these settings', then 'Save league rules'. Rules in notSupportedYet are ignored by the simulations.",
       };
     })
   );

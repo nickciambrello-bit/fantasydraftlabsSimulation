@@ -4,11 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchSleeperLeague, fetchSleeperDrafts, deriveScoringType, summarizeRosterPositions } from "@/lib/sleeper";
 import RulesForm from "./rules-form";
 import { resolveRules, rulesFromSettingsRow } from "@/lib/leagueRules";
+import { decodeReading } from "@/lib/rulebook";
 
 // League rules: what Sleeper already knows (size, scoring, roster, draft
 // type), plus the rules it doesn't (keepers, next year's draft order,
 // playoff seeding), which every tool reads through lib/leagueRules.
-export default async function LeagueSettingsPage({ params }: { params: { id: string } }) {
+export default async function LeagueSettingsPage({ params, searchParams }: { params: { id: string }; searchParams?: { reading?: string } }) {
   const supabase = createClient();
   const {
     data: { user },
@@ -87,6 +88,7 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
             draft_type: latestDraft?.type ?? null,
           }}
           medianGame={sleeperLeague.settings?.league_average_match === 1}
+          initialReading={decodeReading(searchParams?.reading)}
         />
       </section>
     </main>
