@@ -17,6 +17,8 @@ Everything is fitted only on seasons before the one being projected.
 """
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
@@ -31,7 +33,15 @@ LAG_FEATS = [f"{c}_{kind}{k}" for c in OPP for kind in ("pg", "sh") for k in (1,
             [f"g{k}" for k in (1, 2, 3)] + [f"same{k}" for k in (1, 2, 3)] + [f"ppg{k}" for k in (1, 2, 3)] + \
             [f"{c}_{kind}" for c in OPP for kind in ("w", "wsh")] + ["ppg_w", "g_w", "use_rank", "on_chart", "qb_ypa"] + \
             [f"rr_{n}" for n in ("pass_yd", "pass_td", "rush_yd", "rush_td", "catch", "rec_yd", "rec_td")]
-FEATS = BASE_FEATS + LAG_FEATS
+# Last-season usage/efficiency signals (docs/backtests/market-signals.md); per team pass attempt stands in for per route.
+SIGNAL_FEATS = ["ls_fd_per_team_att", "ls_yds_per_team_att", "ls_tgt_per_team_att", "ls_adot", "ls_run10_rate",
+                "ls_pass_td_rate", "ls_rush_ppg", "ls_pts_per_dropback", "ls_td_pg"]
+# Off by default. With FDL_SIGNAL_POS=QB,TE the season projection improved (2020-2025: mean miss 54.7 -> 54.5, rank
+# accuracy 0.392 -> 0.406, QB better in 6 of 6 seasons) but the weekly model built on it got slightly worse
+# (4.851 -> 4.860 per player-week, worse in 3 of 5 seasons), and the app uses the weekly numbers. Re-test once
+# season numbers are used (2027 draft-day snapshots). docs/backtests/market-signals.md.
+SIGNAL_POS = set(os.environ.get("FDL_SIGNAL_POS", "").split(",")) - {""}
+FEATS = BASE_FEATS + LAG_FEATS + SIGNAL_FEATS
 
 # Pseudo-opportunities of "average player" mixed into each rate (bigger = more regression to the mean).
 SHRINK = {"pass_yd": 250, "pass_td": 900, "pass_int": 900, "rush_yd": 250, "rush_td": 600, "catch": 120,
@@ -53,18 +63,20 @@ class SeasonModel:
 
     # ---------- fit ----------
     def fit(self, train: pd.DataFrame) -> "SeasonModel":
-        self.opp, self.games = {}, {}
+        self.opp, self.games, self.feats = {}, {}, {}
         self.means = {}
         for pos in POS:
             d = train[train["position"] == pos]
             played = d[d["y_games"] > 0]
+            # signal stats that don't apply to a position (e.g. QB TD rate for RBs) are all missing: leave them out
+            self.feats[pos] = [c for c in FEATS if c not in SIGNAL_FEATS or (pos in SIGNAL_POS and c in d and d[c].notna().mean() > 0.02)]
             for c in OPP:
                 m = _gbm()
-                m.fit(played[FEATS], played[f"y_{c}_pg"], sample_weight=played["y_games"].clip(upper=17))
+                m.fit(played[self.feats[pos]], played[f"y_{c}_pg"], sample_weight=played["y_games"].clip(upper=17))
                 self.opp[(pos, c)] = m
             frac = d["y_games"] / d["season"].map(SEASON_GAMES)
             m = _gbm()
-            m.fit(d[FEATS], frac.clip(0, 1))
+            m.fit(d[self.feats[pos]], frac.clip(0, 1))
             self.games[pos] = m
             # average share of games played by players who were real contributors the year before
             vet = d[d["g1"] >= 8]
@@ -88,7 +100,7 @@ class SeasonModel:
             sel = rows["position"] == pos
             if not sel.any():
                 continue
-            X = rows.loc[sel, FEATS]
+            X = rows.loc[sel, self.feats[pos]]
             g = np.clip(self.games[pos].predict(X), 0, 1)
             if self.games_shrink > 0:
                 g = (1 - self.games_shrink) * g + self.games_shrink * self.means[(pos, "games")] * (rows.loc[sel, "use"].values > 0) \

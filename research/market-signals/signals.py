@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../../packages/projections/scripts"))
 sys.path.insert(0, os.path.join(HERE, "../../packages/projections"))
 from backtest_season import market_curve  # noqa: E402
+from fdl_proj.last_season import last_season_stats  # noqa: E402
 
 CACHE = os.environ.get("FDL_CACHE", os.path.expanduser("~/.cache/fdl-proj"))
 METRIC = os.environ.get("METRIC", "season")
@@ -33,46 +34,7 @@ def spearman(a, b):
 
 def prior_stats(season):
     """Per-player stats from season-1 regular season (last week dropped: resting starters)."""
-    w = pd.read_csv(os.path.join(CACHE, f"stats_week_{season - 1}.csv"), low_memory=False)
-    w = w[w.season_type == "REG"].copy()
-    w = w[w.week < w.week.max()]
-    w["team"] = w["team"].replace(TEAM_FIX)
-    num = ["attempts", "sacks_suffered", "passing_tds", "passing_yards", "passing_interceptions", "passing_air_yards",
-           "carries", "rushing_yards", "rushing_tds", "rushing_10", "receptions", "targets", "receiving_yards",
-           "receiving_tds", "receiving_first_downs", "receiving_air_yards", "receiving_yards_after_catch",
-           "rushing_fumbles_lost", "receiving_fumbles_lost", "sack_fumbles_lost"]
-    for c in num:
-        w[c] = pd.to_numeric(w.get(c, 0), errors="coerce").fillna(0)
-    tm = w[w.position == "QB"].groupby(["team", "week"]).attempts.sum().rename("tm_att")
-    tt = w.groupby(["team", "week"]).targets.sum().rename("tm_tgt")
-    w = w.join(tm, on=["team", "week"]).join(tt, on=["team", "week"])
-    w["pts"] = (w.passing_yards * .04 + w.passing_tds * 4 - w.passing_interceptions * 2 + w.rushing_yards * .1 +
-                w.rushing_tds * 6 + w.receptions * .5 + w.receiving_yards * .1 + w.receiving_tds * 6 -
-                2 * (w.rushing_fumbles_lost + w.receiving_fumbles_lost + w.sack_fumbles_lost))
-    w["rush_pts"] = w.rushing_yards * .1 + w.rushing_tds * 6
-    w["rec_pts"] = w.receptions * .5 + w.receiving_yards * .1 + w.receiving_tds * 6
-    g = w.groupby("player_id")
-    s = g[num + ["pts", "rush_pts", "rec_pts", "tm_att", "tm_tgt"]].sum()
-    s["g"] = g.week.nunique()
-    out = pd.DataFrame(index=s.index)
-    out["g_prev"] = s.g
-    out["ppg_prev"] = s.pts / s.g
-    out["rush_ppg"] = s.rush_pts / s.g
-    out["rec_ppg"] = s.rec_pts / s.g
-    out["pass_td_rate"] = (s.passing_tds / s.attempts).where(s.attempts >= 150)
-    out["pts_per_dropback"] = (s.pts / (s.attempts + s.sacks_suffered)).where(s.attempts >= 150)
-    out["pass_att_pg"] = (s.attempts / s.g).where(s.attempts >= 150)
-    out["pass_adot"] = (s.passing_air_yards / s.attempts).where(s.attempts >= 150)
-    out["yds_per_team_att"] = (s.receiving_yards / s.tm_att).where(s.tm_att >= 150)   # free stand-in for yards/route
-    out["tgt_per_team_att"] = (s.targets / s.tm_att).where(s.tm_att >= 150)
-    out["fd_per_team_att"] = (s.receiving_first_downs / s.tm_att).where(s.tm_att >= 150)
-    out["tgt_share"] = (s.targets / s.tm_tgt).where(s.tm_tgt >= 150)
-    out["adot"] = (s.receiving_air_yards / s.targets).where(s.targets >= 30)
-    out["yac_per_rec"] = (s.receiving_yards_after_catch / s.receptions).where(s.receptions >= 20)
-    out["td_pg"] = (s.receiving_tds + s.rushing_tds) / s.g
-    out["run10_rate"] = (s.rushing_10 / s.carries).where(s.carries >= 50)
-    out.loc[out.g_prev < 4, [c for c in out.columns if c != "g_prev"]] = np.nan
-    return out
+    return last_season_stats(season - 1).reset_index().rename(columns={"gsis_id": "player_id"}).set_index("player_id")
 
 
 SIGNALS = {  # position -> signals tested (all from last season unless noted)

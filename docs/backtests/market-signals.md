@@ -39,3 +39,26 @@ Draft replay, points per season vs plain ADP bot:
 ## Conclusion
 
 The consistent signals are real but small (0.5-2.5 points per game), and together they do not beat the ADP price out of sample. Keep the dossier as ADP + lineup need (+ the two price fixes from `what-beats-adp.md`). Use the consistent signals as plain-language flags or tie-breakers inside a tier, and as candidate features for our own projections v2; re-test with route data or after the 2027 draft-day snapshots.
+
+## Follow-up (2026-12-04): what the app now does
+
+**Price fixes at half strength.** The two proven price fixes (veterans coming off a short season, rookies after pick 84) were re-tested at full and half strength, because the draft rehearsal had found the full-strength version noisy within one draft.
+
+| Test | Current | Full strength (x0.82 / x0.95) | Half strength (x0.91 / x0.975) |
+|---|---|---|---|
+| 4,203-league replay, pts/season vs ADP bot | +27.5 (CI +4 to +53) | +29.1 (CI +9 to +50) | **+33.0 (CI +16 to +50)**, ahead in 3 of 4 seasons |
+| Draft rehearsal, best fit every pick, vs no fix | 0 | -1.2 (range -37 to +34) | +0.4 (range -28 to +29) |
+
+Half strength is better in the big replay and neutral in the rehearsal, so the draft board (Draft day, mock draft, draft plan) now trims those players' projections by 9% and 2.5% (`DRAFT_BOARD_PRICE_FIX_STRENGTH`, `apps/web/lib/draftSetup.ts`). Rehearsal: `FIX_MISSED=0.91 FIX_ROOKIE=0.975 vite-node scripts/backtest-draft-plan.ts`; replay: `replay.py --attrs` with the halved factors.
+
+**Flags and tiers (display only).** Every board player gets a tier within his position (a new tier starts at a real drop-off in projected points per game) and the signals above that held in 5-6 of 6 seasons as flags with a one-line reason (`packages/engine/src/draft/signals.ts`). They never change values or order. Shown on Draft day, in the mock draft, and in Claude's `draft_plan` tool. Last-season stats ship in `our-projections.json` (`last` block, `fdl_proj/last_season.py`).
+
+**Our own projections v2 (tested, left off).** The same last-season stats were added as inputs to our season model (`SIGNAL_FEATS` in `fdl_proj/model.py`), each season projected only from earlier seasons:
+
+| Version | Season mean miss | Season rank accuracy | QB | TE | Weekly mean miss (same 19,213 player-weeks) |
+|---|---|---|---|---|---|
+| v1 (current) | 54.7 | 0.392 | 0.228 | 0.308 | 4.851 |
+| v2, signals for every position | 54.7 | 0.407 | 0.269 | 0.334 | not run |
+| v2, signals for QB and TE only | **54.5** | **0.406** | **0.271** | **0.322** | 4.860 |
+
+The season projection improves (QB better in 6 of 6 seasons), but the weekly model built on top of it gets slightly worse (worse in 3 of 5 seasons), and the app only uses the weekly numbers today. So it ships switched off (`FDL_SIGNAL_POS=QB,TE` turns it on); re-test when season numbers are used, after the 2027 draft-day snapshots.

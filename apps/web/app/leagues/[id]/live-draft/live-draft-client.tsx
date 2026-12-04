@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerTags } from "@/components/player-tags";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { availabilityAtNextPick, recommendPick, rosterScore, starterImpact, type Availability, type Recommendation, type RoomPlayer } from "@fantasy-labs/engine";
 import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
@@ -512,6 +513,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                         <td className="py-1.5 text-white/40">{p.rank}</td>
                         <td>
                           {p.name} <span className="text-xs text-white/40">{p.position} · {p.team ?? "FA"}</span>
+                          <PlayerTags player={p} />
                           {needPositions.has(p.position ?? "") && fit > 0.5 && <span className="ml-1 rounded bg-emerald-500/15 px-1 text-[10px] text-emerald-300">need</span>}
                         </td>
                         <td className="text-right">{fmt(p.weekly)}</td>
