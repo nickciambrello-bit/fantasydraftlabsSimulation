@@ -90,6 +90,8 @@ export default function DraftSlotsClient({ leagueId, rankingSources }: { leagueI
   const best = result?.slots.find((s) => s.slot === result.best);
   const tied = result ? result.ranked.filter((sl) => result.slots[sl - 1].tiedWithBest) : [];
   const selected = result && open ? result.slots[open - 1] : null;
+  // JandO-style lottery: Rumble finishers choose their slot in finishing order, so the odds are of choosing 1st, 2nd... not of a slot.
+  const chooseOdds = !setup.realOrder ? setup.slotOdds[setup.teams.findIndex((t) => t.id === myTeam)] ?? null : null;
 
   return (
     <div className="space-y-5">
@@ -177,10 +179,11 @@ export default function DraftSlotsClient({ leagueId, rankingSources }: { leagueI
               simulation could not tell in advance which slot would turn out best. The one steady pattern was small: picks 9 to 12 beat an average
               slot every season, by about 4 pts per season, and picks 1 to 4 usually lagged. So if two slots look close here, lean later.
             </p>
-            {result.byOdds !== null && (
+            {chooseOdds && (
               <p className="mt-2 text-xs text-fg-subtle">
-                If the lottery just hands you a slot, your odds-weighted lineup is about {fmt(result.byOdds)} pts/wk, {fmt(best.starters.mean - result.byOdds)} below
-                the best slot.
+                In the Royal Rumble, the winner chooses a slot first, then the next finisher, and so on. You have a {pct(chooseOdds[0] ?? 0)} chance
+                to choose first and {pct(chooseOdds.slice(0, 3).reduce((a, b) => a + b, 0))} to choose in the top 3. If your top slot is gone when it&apos;s
+                your turn, take the next one on the list above.
               </p>
             )}
           </section>
@@ -216,7 +219,6 @@ export default function DraftSlotsClient({ leagueId, rankingSources }: { leagueI
                   >
                     <span>
                       <b className={isBest ? "text-accent-300" : ""}>{s.slot}</b>
-                      {s.odds !== null && <span className="block text-[10px] text-fg-subtle">{s.odds < 0.005 ? "no" : pct(s.odds)} odds</span>}
                     </span>
                     <span className="relative h-4 rounded bg-black/30">
                       <span

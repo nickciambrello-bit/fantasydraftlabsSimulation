@@ -1153,7 +1153,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     {
       title: "Best draft slot",
       description:
-        "Which draft slot (pick 1 to the last pick) is best for this team next year, for when the draft lottery lets the person choose or rank their slots. For every slot it simulates many full drafts in the league's exact setup: each team's likely keeper is off the board and uses up the pick in his keeper round (saved keepers from the app's Keepers page, else each team's best projected keeper), traded picks, and opponents drafting with their real habits. It tries the main RB/WR openings at each slot and reports the starting lineup you usually end up with, its projected points per week as a range, how far behind the best slot each one is (with a margin), and the position to take at each pick. Takes 15-50 seconds.",
+        "Which draft slot (pick 1 to the last pick) is best for this team next year, for when the draft lottery lets the person choose their slot (in JandO the Royal Rumble winner chooses first, then the next finisher, and so on, so give a full order of preference). For every slot it simulates many full drafts in the league's exact setup: each team's likely keeper is off the board and uses up the pick in his keeper round (saved keepers from the app's Keepers page, else each team's best projected keeper), traded picks, and opponents drafting with their real habits. It tries the main RB/WR openings at each slot and reports the starting lineup you usually end up with, its projected points per week as a range, how far behind the best slot each one is (with a margin), and the position to take at each pick. Takes 15-50 seconds.",
       inputSchema: {
         league_id: leagueId,
         team,
@@ -1206,14 +1206,14 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         slotsRankedBestFirst: result.ranked,
         slotsWithinNoiseOfBest: result.slots.filter((s) => s.tiedWithBest).map((s) => s.slot),
         sleeperDraftOrderSet: realSlot ? `Sleeper already has the draft order: this team picks ${realSlot}. Other teams keep their real spots in this comparison.` : null,
-        ifLotteryPicksForYou: result.byOdds === null ? null : `${r1(result.byOdds)} starting pts/wk on average, weighted by this team's draft-slot odds (season sim + Royal Rumble).`,
+        chooseOrderOdds: planSetup.slotOdds[planSetup.teams.indexOf(myTeam)]?.map((p, i) => `choose ${i + 1}${i === 0 ? "st" : i === 1 ? "nd" : i === 2 ? "rd" : "th"}: ${Math.round(p * 100)}%`) ?? null,
+        chooseOrderNote: "Royal Rumble finishers choose their draft slot in finishing order (winner first). chooseOrderOdds is this team's chance of choosing 1st, 2nd... from the season sim + Rumble. If the top slot on the list is taken, the next one is the pick.",
         rankingsUsed: setup.rankings ? `${setup.rankings.name} (${setup.rankings.matched} matched, ${setup.rankings.added} added)` : "market order (no uploaded rankings)",
         keepersAssumed: setup.keepers.map((k) => ({ team: teamName(k.teamId), player: k.player.name, position: k.player.position, round: k.round, source: k.source })),
         managerHistorySeasons: setup.historySeasons,
         draftsPerOpeningPerSlot: result.runs,
         slots: result.slots.map((s) => ({
           slot: s.slot,
-          chanceOfLandingHere: s.odds === null ? null : `${Math.round(s.odds * 100)}%`,
           startingLineupPtsPerWeek: { average: r1(s.starters.mean), range10to90: `${r1(s.starters.low)}-${r1(s.starters.high)}` },
           behindBestSlot: s.slot === result.best ? null : `${r1(-s.vsBest.mean)} pts/wk (margin ${r1(-s.vsBest.high)} to ${r1(-s.vsBest.low)})`,
           withinNoiseOfBest: s.tiedWithBest,
