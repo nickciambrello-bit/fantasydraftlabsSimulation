@@ -1,10 +1,11 @@
-// League navigation: the three sections (Draft, Season, Playoffs) and the
+// League navigation: the sections (Draft, Season, Playoffs, Trash talk) and the
 // tabs inside each. Kept out of the client component so it can be tested.
 
 export const LEAGUE_SECTIONS = [
   { key: "draft", label: "Draft", path: "" },
   { key: "season", label: "Season", path: "/season/start-sit" },
   { key: "playoffs", label: "Playoffs", path: "/playoffs" },
+  { key: "banter", label: "Trash talk", path: "/trash-talk" },
 ] as const;
 
 export type LeagueSectionKey = (typeof LEAGUE_SECTIONS)[number]["key"];
@@ -15,6 +16,7 @@ export function sectionForPath(pathname: string, leagueId: string): LeagueSectio
   const rest = pathname.slice(`/leagues/${leagueId}`.length);
   if (rest === "/season" || rest.startsWith("/season/")) return "season";
   if (rest === "/playoffs" || rest.startsWith("/playoffs/")) return "playoffs";
+  if (rest === "/trash-talk" || rest.startsWith("/trash-talk/")) return "banter";
   return "draft";
 }
 
@@ -38,6 +40,7 @@ export const SUB_TABS: Record<LeagueSectionKey, SubTab[]> = {
     { label: "Trades", path: "/season/trade", match: ["/season/trade"] },
   ],
   playoffs: [],
+  banter: [],
 };
 
 export function subTabForPath(pathname: string, leagueId: string, section: LeagueSectionKey): number {
@@ -65,6 +68,7 @@ export const STICKY_PARAMS: Record<LeagueSectionKey, string[]> = {
   draft: [],
   season: ["team"],
   playoffs: [],
+  banter: [],
 };
 
 export function withStickyParams(href: string, section: LeagueSectionKey, current: URLSearchParams | null): string {

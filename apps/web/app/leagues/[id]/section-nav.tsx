@@ -9,6 +9,7 @@ const ICONS: Record<LeagueSectionKey, string> = {
   draft: "M4 6h16M4 12h10M4 18h7",
   season: "M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
   playoffs: "M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 3m10-3h3a3 3 0 0 1-3 3",
+  banter: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM9 10h.01M12 10h.01M15 10h.01",
 };
 
 // Two rows, both always visible (the header is sticky): the three sections,
@@ -49,11 +50,11 @@ export default function SectionNav({ leagueId, leagueName, season }: { leagueId:
               key={section.key}
               href={`${base}${section.path}`}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex shrink-0 items-center gap-2 px-3 py-2.5 text-sm font-medium transition ${
+              className={`relative flex shrink-0 items-center gap-2 px-2 py-2.5 text-sm font-medium transition sm:px-3 ${
                 isActive ? "text-white" : "text-fg-subtle hover:text-white"
               }`}
             >
-              <svg viewBox="0 0 24 24" className={`h-4 w-4 ${isActive ? "text-accent-300" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className={`hidden h-4 w-4 sm:block ${isActive ? "text-accent-300" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d={ICONS[section.key]} />
               </svg>
               {section.label}

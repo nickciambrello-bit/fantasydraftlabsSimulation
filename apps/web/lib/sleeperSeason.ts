@@ -28,8 +28,9 @@ export type SleeperMatchup = {
   starters_points?: number[] | null;
 };
 
-export async function fetchMatchups(leagueId: string, week: number): Promise<SleeperMatchup[]> {
-  const res = await fetch(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${week}`, { cache: "no-store" });
+/** `past`: a finished season, which never changes, so it is cached for a day. */
+export async function fetchMatchups(leagueId: string, week: number, past = false): Promise<SleeperMatchup[]> {
+  const res = await fetch(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${week}`, past ? { next: { revalidate: 86400 } } : { cache: "no-store" });
   if (!res.ok) return [];
   return res.json();
 }
