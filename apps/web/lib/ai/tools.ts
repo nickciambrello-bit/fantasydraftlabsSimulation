@@ -1016,7 +1016,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     {
       title: "Draft plan",
       description:
-        "Builds a pick-by-pick plan for next year's draft: simulates many full drafts in the league's exact setup (keepers, traded picks, draft-slot odds, each manager's past drafting habits) for several opening strategies, picks the one that leaves the best roster and lists who is usually there at each pick. Takes 10-40 seconds. Uses the person's uploaded rankings (newest by default) for the order players come off the board, and the keepers saved on the app's Keepers page (other teams get their best projected keeper).",
+        "Builds a pick-by-pick plan for next year's draft: simulates many full drafts in the league's exact setup (keepers, traded picks, draft-slot odds, each manager's past drafting habits) for several opening strategies, picks the one that leaves the best roster and lists who is usually there at each pick. Takes 10-40 seconds. Uses the person's uploaded rankings (newest by default) for the order players come off the board, and the keepers saved on the app's Keepers page (other teams get their best projected keeper). Also returns the top of the draft board with each player's tier and draft flags (last-season signals; tie-breakers only).",
       inputSchema: {
         league_id: leagueId,
         team,
@@ -1087,11 +1087,21 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           pick: `${row.round}.${String(row.overall - (row.round - 1) * n).padStart(2, "0")}`,
           overall: row.overall,
           positions: row.positions.slice(0, 3).map((p) => `${p.position} ${Math.round(p.share * 100)}%`),
-          usualTargets: row.targets.map((t) => `${t.player.name} (${t.player.position}, taken ${Math.round(t.share * 100)}%, there ${Math.round(t.available * 100)}%)`),
+          usualTargets: row.targets.map((t) => `${t.player.name} (${t.player.position}${t.player.tier ? ` tier ${t.player.tier}` : ""}, taken ${Math.round(t.share * 100)}%, there ${Math.round(t.available * 100)}%)`),
           likelyStillThere: row.likelyThere.map((x) => `${x.player.name} (${x.player.position}, ${Math.round(x.available * 100)}%)`),
           pivot: row.pivot,
         })),
         draftsSimulatedPerStrategy: plan.runs,
+        board: setup.players.slice(0, 60).map((p) => ({
+          rank: p.rank,
+          player: p.name,
+          position: p.position,
+          team: p.team,
+          tier: p.tier ?? null,
+          flags: (p.signals ?? []).map((s) => `${s.tone === "good" ? "+" : "-"} ${s.label}: ${s.why}`),
+        })),
+        boardNote:
+          "Tier = players at a position who project about the same; between them, take the one the roster needs. Flags are last-season signals and ADP price fixes that held in 5-6 of 6 past seasons but are small (about 0.5-2.5 pts/game) and did not beat the draft price when combined, so they never change the order: use them to explain picks and break ties inside a tier.",
       };
     })
   );

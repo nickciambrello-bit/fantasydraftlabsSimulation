@@ -3,6 +3,7 @@
 // the "Projections" GitHub Actions workflow. Lines use the same three-part
 // format as everything else in the engine, so any league's scoring applies.
 
+import type { LastSeasonStats } from "../draft/signals";
 import { scoreLine, type ScoringSettings, type StatLine } from "./scoring";
 
 export type OurSeasonProjection = {
@@ -39,17 +40,28 @@ export type OurPlayerProjection = {
   week?: OurWeekProjection;
   /** Things ADP misprices (docs/backtests/what-beats-adp.md). */
   flags?: { rookie: boolean; missed_last_season: boolean };
+  /** Last season's usage and efficiency (this season so far once it starts); draft-board flags (draft/signals.ts). */
+  last?: LastSeasonStats;
 };
 
 /** ADP price corrections, measured on 2020-2025 (each season's factor fitted on the other seasons: 0.81-0.86 and 0.90-0.99). */
 export const MARKET_PRICE_FIXES = { missedLastSeason: 0.82, lateRookie: 0.95, lateRookieAfterPick: 84 };
 
+/**
+ * How much of the price fix the draft board applies. Half strength won the
+ * 4,203-league replay (+33.0 vs +27.5 a season, ahead in 3 of 4 seasons, tighter
+ * range) and was neutral in the draft rehearsal (+0.4); full strength was
+ * noisier (docs/backtests/market-signals.md).
+ */
+export const DRAFT_BOARD_PRICE_FIX_STRENGTH = 0.5;
+
 /** Multiplier for a player's market-based value: injury-returners and late-round rookies are overpriced by ADP. */
-export function marketPriceFix(flags: OurPlayerProjection["flags"] | undefined, overallRank: number): number {
+export function marketPriceFix(flags: { rookie?: boolean; missed_last_season?: boolean } | undefined, overallRank: number, strength = 1): number {
   if (!flags) return 1;
+  const part = (f: number) => 1 - (1 - f) * strength;
   let m = 1;
-  if (flags.missed_last_season) m *= MARKET_PRICE_FIXES.missedLastSeason;
-  if (flags.rookie && overallRank > MARKET_PRICE_FIXES.lateRookieAfterPick) m *= MARKET_PRICE_FIXES.lateRookie;
+  if (flags.missed_last_season) m *= part(MARKET_PRICE_FIXES.missedLastSeason);
+  if (flags.rookie && overallRank > MARKET_PRICE_FIXES.lateRookieAfterPick) m *= part(MARKET_PRICE_FIXES.lateRookie);
   return m;
 }
 

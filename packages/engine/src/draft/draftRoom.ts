@@ -12,6 +12,7 @@
 import { createRng, type Rng } from "../rng";
 import { bestProjectedLineup, type WeeklyPlayer } from "../season/matchup";
 import { SLOT_ELIGIBILITY } from "../season/simulateSeason";
+import type { PlayerSignal } from "./signals";
 import { pickForManager, pickWeights, PICK_MODEL, type ManagerProfile, type RankingRow } from "./mockDraftEngine";
 
 export type RoomPlayer = RankingRow & {
@@ -21,6 +22,10 @@ export type RoomPlayer = RankingRow & {
   weekly: number;
   /** Season points above a replacement starter at his position (the keeper/trade value). */
   value: number;
+  /** Tier within his position on the draft board (1 = best; draft/signals.ts). */
+  tier?: number;
+  /** Draft-board flags (draft/signals.ts): explain and break ties, never change value. */
+  signals?: PlayerSignal[];
 };
 
 export type RoomPick = { overall: number; round: number; teamId: string };

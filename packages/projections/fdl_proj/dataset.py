@@ -4,6 +4,8 @@ from __future__ import annotations
 import pandas as pd
 
 from .features import attach_targets, build_rows, player_seasons, prep_weekly, preseason_roster, team_seasons
+from .last_season import last_season_stats
+from .model import SIGNAL_FEATS
 from .sources import nflverse
 
 
@@ -19,7 +21,17 @@ def season_rows(season: int, ps, ts, players=None, as_of: str | None = None, wit
     roster = preseason_roster(roster_df if roster_df is not None else nflverse.weekly_rosters(season))
     depth = nflverse.depth_chart(season, as_of=as_of or f"{season}-09-01")
     rows = build_rows(season, roster, depth, ps, ts, players)
+    rows = attach_last_season(rows, season)
     return attach_targets(rows, ps) if with_targets else rows
+
+
+def attach_last_season(rows: pd.DataFrame, season: int) -> pd.DataFrame:
+    """Last season's usage/efficiency signals (fdl_proj/last_season.py) as ls_* features; missing = NaN."""
+    try:
+        ls = last_season_stats(season - 1)[[c[3:] for c in SIGNAL_FEATS]].add_prefix("ls_")
+    except Exception:
+        ls = pd.DataFrame(columns=SIGNAL_FEATS)
+    return rows.merge(ls, left_on="gsis_id", right_index=True, how="left")
 
 
 def build_table(first: int, last: int, data_from: int | None = None):

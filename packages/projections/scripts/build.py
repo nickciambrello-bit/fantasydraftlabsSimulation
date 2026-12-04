@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from fdl_proj.last_season import last_season_stats, shipped_block  # noqa: E402
 from fdl_proj.dataset import load_history, season_rows  # noqa: E402
 from fdl_proj.model import SeasonModel, score, std_points  # noqa: E402
 from fdl_proj.ranges import apply_ranges, fit_ranges, weekly_ranges  # noqa: E402
@@ -91,6 +92,12 @@ def main():
     # Draft-day flags the market misprices (docs/backtests/what-beats-adp.md): veterans coming off a season
     # of under 10 games are priced ~18% too high by ADP; rookies taken after round 7 ~5%.
     fl = cur.set_index("gsis_id")[["g1", "rookie"]]
+    # Last season's usage/efficiency (this season so far once it has started): draft-board flags in the app.
+    stats_season = season if has_current else season - 1
+    try:
+        last = last_season_stats(stats_season)
+    except Exception:
+        last = None
     out_players = {}
     for i, p in now.iterrows():
         if p["proj_half"] < 5:
@@ -104,6 +111,8 @@ def main():
             "flags": {"rookie": bool(fl.at[p["gsis_id"], "rookie"] == 1) if p["gsis_id"] in fl.index else False,
                       "missed_last_season": bool(fl.at[p["gsis_id"], "rookie"] != 1 and fl.at[p["gsis_id"], "g1"] < 10) if p["gsis_id"] in fl.index else False},
         }
+        if last is not None and p["gsis_id"] in last.index:
+            out_players[key]["last"] = shipped_block(last.loc[p["gsis_id"]], stats_season)
 
     week_info = None
     if has_current:

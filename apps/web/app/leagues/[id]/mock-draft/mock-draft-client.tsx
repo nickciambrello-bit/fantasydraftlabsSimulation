@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerTags } from "@/components/player-tags";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createRng,
@@ -392,6 +393,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
                   <td className="py-1.5 text-white/40">{p.rank}</td>
                   <td>
                     {p.name} <span className="text-xs text-white/40">{p.position} · {p.team ?? "FA"}</span>
+                    <PlayerTags player={p} />
                   </td>
                   <td className="text-right">{fmt(p.weekly)}</td>
                   <td className="hidden text-right text-white/60 sm:table-cell">{p.value}</td>

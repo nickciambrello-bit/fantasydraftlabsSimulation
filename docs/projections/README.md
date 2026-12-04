@@ -77,3 +77,4 @@ Season numbers: nothing changes in the app yet (standing rule: only switch when 
 3. Team-level projections first (Vegas season win totals, offensive pace and pass rate), then players as shares of the team.
 4. Snap counts and route participation (nflverse snap counts; FTN charting data where licensed).
 5. Re-test once a full season of draft-day snapshots exists.
+6. Last-season usage signals (TD rate, first downs and yards per team pass attempt, aDOT): tested Dec 4, 2026, better season numbers but slightly worse weekly; built in, switched off ([market-signals.md](../backtests/market-signals.md)).

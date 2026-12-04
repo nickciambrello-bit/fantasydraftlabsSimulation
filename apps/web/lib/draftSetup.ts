@@ -4,7 +4,8 @@
 // manager's drafting habits. Supabase-free so the AI connector can use it too;
 // the API route passes in saved keepers and uploaded rankings.
 
-import { LEAGUE_CURVE_BLEND, leagueMarketOrder, positionPickCurve, replacementLevels, simulateRestOfSeason, type ManagerProfile, type RoomPlayer } from "@fantasy-labs/engine";
+import { boardSignals, boardTiers, DRAFT_BOARD_PRICE_FIX_STRENGTH, LEAGUE_CURVE_BLEND, marketPriceFix, leagueMarketOrder, positionPickCurve, replacementLevels, simulateRestOfSeason, type ManagerProfile, type PlayerFlags, type RoomPlayer } from "@fantasy-labs/engine";
+import { ourProjections } from "@fantasy-labs/engine/our-projections";
 import { buildKeeperRankings, loadSeasonModel } from "@/lib/seasonModel";
 import type { LeagueRules } from "@/lib/leagueRules";
 import { fetchLeagueSeasonChain, fetchSleeperDraftDetail, fetchSleeperDrafts, fetchSleeperDraftPicks, fetchSleeperRosters } from "@/lib/sleeper";
@@ -139,6 +140,58 @@ function applyRankings(pool: RoomPlayer[], entries: RankingEntry[], replacement:
   return { ordered, matched, added };
 }
 
+/**
+ * Draft-day flags for next year's draft. When the projections file is already
+ * for the draft season (preseason), use its flags; before that, "short season"
+ * comes from last season's games (so far, once it has started).
+ */
+function draftFlags(draftSeason: number): Record<string, PlayerFlags> {
+  const out: Record<string, PlayerFlags> = {};
+  for (const [id, p] of Object.entries(ourProjections.players)) {
+    if (ourProjections.season === draftSeason) {
+      if (p.flags) out[id] = p.flags;
+      continue;
+    }
+    const l = p.last;
+    if (l && l.season === draftSeason - 1 && l.g_prev !== undefined && l.season_weeks) out[id] = { missed_last_season: l.g_prev < (10 / 17) * l.season_weeks };
+  }
+  return out;
+}
+
+/** Last season's stats for the draft-board flags, only when they really are the season before the draft. */
+function lastSeasonStats(draftSeason: number) {
+  const last: Parameters<typeof boardSignals>[1] = {};
+  for (const [id, p] of Object.entries(ourProjections.players)) if (p.last?.season === draftSeason - 1) last[id] = p.last;
+  return last;
+}
+
+/**
+ * The half-strength price fix (engine DRAFT_BOARD_PRICE_FIX_STRENGTH): trims the
+ * projection of veterans coming off a short season and of late-round rookies.
+ * Players must be in board order; returns them re-sorted by `score`.
+ */
+export function applyPriceFixes(players: RoomPlayer[], flags: Record<string, PlayerFlags>, score: (p: RoomPlayer) => number) {
+  players.forEach((p, i) => {
+    const m = marketPriceFix(flags[p.sleeper_player_id ?? p.id], i + 1, DRAFT_BOARD_PRICE_FIX_STRENGTH);
+    if (m !== 1) p.weekly = Math.round(p.weekly * m * 10) / 10;
+  });
+  return players.sort((a, b) => score(b) - score(a));
+}
+
+/**
+ * Tiers and draft-board flags (engine draft/signals.ts). Display only: they
+ * never change a player's value or board order (docs/backtests/market-signals.md).
+ */
+export function annotateBoard(players: RoomPlayer[], draftSeason: number, flags = draftFlags(draftSeason)) {
+  const signals = boardSignals(players, lastSeasonStats(draftSeason), flags);
+  const tiers = boardTiers(players);
+  for (const p of players) {
+    p.tier = tiers.get(p.id);
+    const s = signals.get(p.id);
+    if (s?.length) p.signals = s;
+  }
+}
+
 export type DraftSetupInput = {
   sleeperLeagueId: string;
   seed: string;
@@ -190,6 +243,10 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
   }
   const teamNames = Object.fromEntries(teams.map((t) => [t.id, t.name]));
   const { profiles, seasons, curve } = await draftProfiles(input.sleeperLeagueId, ownerToTeam, teamNames);
+  const flags = draftFlags(draftSeason);
+  const prelim = replacementLevels(all, slots, n);
+  const prelimScore = (p: RoomPlayer) => (p.weekly - (prelim[p.position ?? ""] ?? 0)) * (p.position === "K" || p.position === "DEF" ? 0.35 : 1);
+  applyPriceFixes(all.sort((a, b) => prelimScore(b) - prelimScore(a)), flags, prelimScore);
   const replacement = replacementLevels(all, slots, n);
   const marketScore = (p: RoomPlayer) => (p.weekly - (replacement[p.position ?? ""] ?? 0)) * (p.position === "K" || p.position === "DEF" ? 0.35 : 1);
   all.sort((a, b) => marketScore(b) - marketScore(a));
@@ -233,6 +290,7 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
   // tuned in docs/backtests/opponent-picks.md.
   if (!rankingInfo) players = leagueMarketOrder(players, curve, LEAGUE_CURVE_BLEND);
   players.forEach((p, i) => (p.rank = i + 1));
+  annotateBoard(players, draftSeason, flags);
 
   // Sleeper's own draft order, once next year's draft is set up.
   let realOrder: string[] | null = null;

@@ -26,7 +26,7 @@ const SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "BN", "BN", "BN", "BN
 const SEASONS = (process.env.SEASONS ?? "2018,2019,2020,2021,2023,2024,2025").split(",").map(Number);
 const USER_SLOTS = (process.env.USER_SLOTS ?? "1,4,7,10").split(",").map(Number);
 const SCORING = SCORING_PRESETS.half;
-const FIX = { missed: 0.82, lateRookie: 0.95, lateAdp: 84 };
+const FIX = { missed: Number(process.env.FIX_MISSED ?? 0.82), lateRookie: Number(process.env.FIX_ROOKIE ?? 0.95), lateAdp: 84 };
 const flags: Record<string, Record<string, { missed: number; rookie: number }>> = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../../../research/draft-plan/flags.json"), "utf8")
 );

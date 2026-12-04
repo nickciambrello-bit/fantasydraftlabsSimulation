@@ -108,6 +108,8 @@ class Context:
                     self.price_mult[i] *= a["f_missed"]
                 if a["rookie"] and self.adp[i] > 84:
                     self.price_mult[i] *= a["f_rookie"]
+                if "f_sig" in a:  # research/market-signals: last-season signal adjustment (fitted on other seasons)
+                    self.price_mult[i] *= a["f_sig"]
         self.values = {}
 
     # --- dossier value columns ---
