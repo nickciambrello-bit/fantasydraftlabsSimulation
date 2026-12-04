@@ -29,6 +29,8 @@ export type RoomPlayer = RankingRow & {
   signals?: PlayerSignal[];
   /** Season boom / bust odds from his draft spot and risk tags (projections/boomBust.ts). Display only. */
   boomBust?: SeasonBoomBust;
+  /** Injury status and latest practice report (web lib/injuries.ts). Display only: never changes value or order. */
+  injury?: { status: string | null; bodyPart: string | null; notes: string | null; practice: { week: number; level: "DNP" | "LP" | "FP"; injury: string | null; gameStatus: string | null } | null };
 };
 
 export type RoomPick = { overall: number; round: number; teamId: string };

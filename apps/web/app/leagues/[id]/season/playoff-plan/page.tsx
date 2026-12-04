@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { InjuryTag } from "@/components/injury-tag";
 import { buildManagerNameLookup, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import { buildPlayoffPlan } from "@/lib/lateSeason";
 import { fetchSavedRules } from "@/lib/leagueRules";
@@ -174,7 +175,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
               <li key={`${h.forYourRb}-${h.backup}`}>
                 Behind <b>{h.forYourRb}</b>: {h.backup} <span className="text-fg-subtle">({h.nflTeam}, RB{h.depthChartSpot})</span>{" "}
                 <span className={h.available ? "text-good-300" : "text-fg-subtle"}>{h.status}</span>
-                {h.injuryStatus && <span className="ml-1 text-xs text-warn-300">{h.injuryStatus}</span>}
+                <InjuryTag status={h.injuryStatus} />
               </li>
             ))}
           </ul>

@@ -44,7 +44,7 @@ export default async function RankingsPage() {
         <div>
           <h1 className="text-xl font-semibold">Rankings</h1>
           <p className="text-sm text-fg-muted">
-            Any source you upload — plus Sleeper's own default — lives here.
+            Your own board from FantasyPros, Footballguys or anywhere else, plus Sleeper's default. Pick one on Draft plan, Mock draft or Draft day to set the order players come off the board.
           </p>
         </div>
       </div>
@@ -54,7 +54,7 @@ export default async function RankingsPage() {
           href="/rankings/upload"
           className="rounded-md bg-accent-500 px-4 py-2 text-sm font-medium text-black hover:bg-accent-400"
         >
-          Upload rankings
+          Import FantasyPros, Footballguys or any rankings
         </Link>
         <ImportSleeperDefaultButton />
       </div>
