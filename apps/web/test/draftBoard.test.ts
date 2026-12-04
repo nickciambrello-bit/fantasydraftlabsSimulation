@@ -24,4 +24,18 @@ describe("draft board price fix", () => {
     expect(players[0].tier).toBe(1);
     expect(players[1].signals?.[0].key).toBe("short-season");
   });
+  it("adds boom / bust odds and risk tags without changing order", () => {
+    const players = [mk("a", "RB", 18), mk("b", "RB", 17), mk("c", "RB", 16)];
+    const kept = [mk("k", "RB", 19)];
+    annotateBoard(players, 2099, { c: { missed_last_season: true } }, { b: { age: 29, gamesShare: [0.5, 0.5, 1], newTeam: true } }, kept);
+    expect(players.map((p) => p.id)).toEqual(["a", "b", "c"]);
+    // the kept RB counts: "a" is the 2nd RB off the board
+    expect(players[0].boomBust!.baseBoom).toBeLessThan(0.9);
+    expect(players[0].boomBust!.boom).toBeGreaterThan(players[1].boomBust!.boom);
+    expect(players[1].signals!.map((s) => s.key)).toEqual(["risk-age", "risk-injury_history", "risk-new_team"]);
+    // risk tags that didn't hold in past seasons don't move the odds; coming off a short season does
+    expect(players[1].boomBust!.movedBy).toEqual([]);
+    expect(players[2].boomBust!.movedBy).toEqual(["short_season"]);
+    expect(players[2].boomBust!.bust).toBeGreaterThan(players[2].boomBust!.baseBust);
+  });
 });

@@ -13,6 +13,7 @@ import { createRng, type Rng } from "../rng";
 import { bestProjectedLineup, type WeeklyPlayer } from "../season/matchup";
 import { SLOT_ELIGIBILITY } from "../season/simulateSeason";
 import type { PlayerSignal } from "./signals";
+import type { SeasonBoomBust } from "../projections/boomBust";
 import { pickForManager, pickWeights, PICK_MODEL, type ManagerProfile, type RankingRow } from "./mockDraftEngine";
 
 export type RoomPlayer = RankingRow & {
@@ -26,6 +27,8 @@ export type RoomPlayer = RankingRow & {
   tier?: number;
   /** Draft-board flags (draft/signals.ts): explain and break ties, never change value. */
   signals?: PlayerSignal[];
+  /** Season boom / bust odds from his draft spot and risk tags (projections/boomBust.ts). Display only. */
+  boomBust?: SeasonBoomBust;
 };
 
 export type RoomPick = { overall: number; round: number; teamId: string };

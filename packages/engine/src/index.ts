@@ -18,3 +18,4 @@ export * from "./season/calendar";
 export * from "./season/accuracy";
 export * from "./projections/ageCurve";
 export * from "./projections/weekly";
+export * from "./projections/boomBust";
