@@ -99,3 +99,17 @@ describe("drawing lottery", () => {
     expect(out[4].slotOdds[4]).toBe(1); // T4 is outside the 4-team lottery
   });
 });
+
+describe("post-draft odds", () => {
+  it("better drafted rosters get better odds, and the odds add up", async () => {
+    const { postDraftOdds } = await import("../src");
+    const rosters: Record<string, { id: string; position: string; weekly: number }[]> = {};
+    for (let t = 0; t < 8; t++) rosters[`T${t}`] = [{ id: `q${t}`, position: "QB", weekly: 14 + t }, { id: `r${t}`, position: "RB", weekly: 10 + t }];
+    const out = postDraftOdds(rosters, ["QB", "RB"], { playoffTeams: 4, sims: 1500 });
+    expect(out.reduce((s, o) => s + o.titlePct, 0)).toBeCloseTo(100, 5);
+    expect(out.reduce((s, o) => s + o.playoffPct, 0)).toBeCloseTo(400, 5);
+    const byId = new Map(out.map((o) => [o.teamId, o]));
+    expect(byId.get("T7")!.titlePct).toBeGreaterThan(byId.get("T0")!.titlePct);
+    expect(byId.get("T7")!.weekly).toBeCloseTo(38, 0); // QB 21 + RB 17
+  });
+});

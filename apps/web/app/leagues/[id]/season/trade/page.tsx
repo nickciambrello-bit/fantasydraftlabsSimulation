@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AccuracyLink from "../accuracy-link";
+import TradeNav from "../trade-nav";
 import { redirect, notFound } from "next/navigation";
 import {
   applyTrade,
@@ -18,6 +19,7 @@ import { outlookPredictions, tradePrediction } from "@/lib/ledger/predictions";
 import { keeperCostRound, makeAgeOf, makeNextSeasonValue, rulesSimOptions, sleeperSimOptions } from "@/lib/seasonModel";
 import { canKeep, describeDraftOrder, fetchSavedRules, resolveRules } from "@/lib/leagueRules";
 import { fetchPlayerBirthDates } from "@/lib/players";
+import { buildTradeContext, counterOffers, tradeQuery, tradeWorth, type FullTrade } from "@/lib/tradeTools";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
   fetchMatchups,
@@ -84,7 +86,8 @@ export default async function TradePage({
   const header = (
     <>
       <AccuracyLink leagueId={league.id} />
-      <h1 className="mb-4 mt-3 text-xl font-semibold">Trade calculator</h1>
+      <h1 className="mt-3 text-xl font-semibold">Trade calculator</h1>
+      <TradeNav leagueId={league.id} team={myRosterId} active="calculator" />
     </>
   );
   const picker = (label: string, selected: number | null, href: (id: number) => string, skip?: number | null) => (
@@ -217,7 +220,9 @@ export default async function TradePage({
     ...sleeperSimOptions(settings),
   };
   const trade = { teamA: String(myRoster.roster_id), teamB: String(partner.roster_id), aGives: give, bGives: get };
-  const evaluation = give.length + get.length + pgive.length + pget.length > 0 ? evaluateTrade(teams, trade, simOptions) : null;
+  // Teams that end up over the roster limit drop their lowest-projected players.
+  const rosterLimit = { size: slots.filter((s) => s !== "IR" && s !== "TAXI").length || 99, valueOf: ros };
+  const evaluation = give.length + get.length + pgive.length + pget.length > 0 ? evaluateTrade(teams, trade, simOptions, rosterLimit) : null;
   const before = new Map<string, TeamOutlook>(
     evaluation ? evaluation.league.map((s) => [s.id, s.before]) : simulateRestOfSeason(teams, simOptions).map((o) => [o.id, o])
   );
@@ -286,7 +291,26 @@ export default async function TradePage({
     }
     return best;
   };
-  const traded = applyTrade(teams, trade);
+  const traded = applyTrade(teams, trade, rosterLimit);
+  const pickOwnerById = new Map([...pickOwner].map(([id, owner]) => [id, String(owner)]));
+  const tradeCtx = buildTradeContext({
+    teams,
+    weeks: [...regularWeeks, ...playoffWeeks],
+    slots,
+    keepers,
+    draftRounds,
+    rules,
+    keptThisYear,
+    draftedRound,
+    nextSeasonValue,
+    keeperCostRound,
+    outlooks: before,
+    pickOwner: pickOwnerById,
+  });
+  const fullTrade: FullTrade = { ...trade, aPicks: pgive, bPicks: pget };
+  const worth = evaluation ? tradeWorth(tradeCtx, fullTrade) : null;
+  const counters = evaluation ? counterOffers(tradeCtx, fullTrade) : [];
+  const itemLabel = (c: { item: string; kind: "player" | "pick" }) => (c.kind === "pick" ? pickLabel(c.item) : label(c.item));
   const keeperSummary = {
     mine: [bestKeeper(teams.find((t) => t.id === trade.teamA), before), bestKeeper(traded.find((t) => t.id === trade.teamA), after)],
     theirs: [bestKeeper(teams.find((t) => t.id === trade.teamB), before), bestKeeper(traded.find((t) => t.id === trade.teamB), after)],
@@ -357,6 +381,51 @@ export default async function TradePage({
         />
       )}
 
+      {evaluation && worth && (worth.a.dropped.length > 0 || worth.b.dropped.length > 0) && (
+        <p className="-mt-3 mb-6 text-sm text-fg-muted">
+          Roster spots: {worth.a.dropped.length > 0 && <>you&apos;d have to drop {worth.a.dropped.map(label).join(", ")}. </>}
+          {worth.b.dropped.length > 0 && (
+            <>
+              {teamName(partner.roster_id)} would have to drop {worth.b.dropped.map(label).join(", ")}.
+            </>
+          )}{" "}
+          The numbers above already count those drops.
+        </p>
+      )}
+
+      {evaluation && worth && (
+        <section className="mb-6 rounded-xl border border-white/10 bg-white/5 p-5 text-sm">
+          <h2 className="font-medium">
+            {counters.length === 0
+              ? "This trade is about even for both teams."
+              : counters[0].from === "a"
+                ? `This trade favors you. To make it fair for ${teamName(partner.roster_id)}, add one of these:`
+                : `This trade favors ${teamName(partner.roster_id)}. Ask them to add one of these:`}
+          </h2>
+          <p className="mt-1 text-fg-muted">
+            Worth to you {signed(worth.a.worth)}, to {teamName(partner.roster_id)} {signed(worth.b.worth)} (starter points this season plus next
+            year&apos;s picks and keeper at the going rate; for a team out of the race this season&apos;s points count a quarter).
+          </p>
+          {counters.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {counters.map((c) => (
+                <li key={c.item} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-black/20 px-3 py-2">
+                  <span>
+                    {c.from === "a" ? "You add" : "They add"} <b>{itemLabel(c)}</b>
+                    <span className="ml-2 text-xs text-fg-subtle">
+                      then you {signed(c.worth.a.worth)}, them {signed(c.worth.b.worth)}
+                    </span>
+                  </span>
+                  <Link href={`${base}?${tradeQuery(c.trade)}`} className="text-accent-300 hover:underline">
+                    Check this version
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <form method="get" action={base} className="space-y-4">
         <input type="hidden" name="team" value={myRoster.roster_id} />
         <input type="hidden" name="with" value={partner.roster_id} />
@@ -372,7 +441,7 @@ export default async function TradePage({
         projections in your league&apos;s scoring; Out, IR and suspended weeks count as 0). The calculator plays out the rest of the regular
         season on your real schedule and then the playoffs ({playoffTeams} teams, seeded by record then points, top seeds get byes), 3,000
         times with and without the trade. Every team starts its best projected lineup each week. If one side gets more players than it sends,
-        it doesn&apos;t account for who they&apos;d have to drop. Pick values are what a player taken in that round has scored above a
+        it drops its lowest-projected players to fit the roster. Pick values are what a player taken in that round has scored above a
         replacement starter at his position the next season (2018-2025 drafts, half PPR), shifted for your league&apos;s {keepers} keeper
         {keepers === 1 ? "" : "s"} per team, and averaged over where that team is likely to pick, snake order, using your league rules
         (Prep &gt; League rules):{" "}

@@ -320,33 +320,65 @@ export type TradeEvaluation = {
   league: TradeSide[];
 };
 
-/** Moves the players and returns the new teams. */
-export function applyTrade(teams: LeagueTeam[], trade: Trade): LeagueTeam[] {
+/**
+ * A roster limit for trades: when a team ends up with more than `size`
+ * players, it drops its lowest-`valueOf` players (not ones it just received,
+ * unless nothing else is left) until it fits.
+ */
+export type RosterLimit = { size: number; valueOf: (playerId: string) => number };
+
+/** Moves the players and returns the new teams (after any drops the roster limit forces). */
+export function applyTrade(teams: LeagueTeam[], trade: Trade, limit?: RosterLimit): LeagueTeam[] {
+  return applyTradeWithDrops(teams, trade, limit).teams;
+}
+
+/** Like applyTrade, and also says who each team would have to drop. */
+export function applyTradeWithDrops(teams: LeagueTeam[], trade: Trade, limit?: RosterLimit): { teams: LeagueTeam[]; dropped: Record<string, string[]> } {
   const a = teams.find((t) => t.id === trade.teamA);
   const b = teams.find((t) => t.id === trade.teamB);
   if (!a || !b) throw new Error("Both teams must be in the league.");
   const fromA = a.players.filter((p) => trade.aGives.includes(p.id));
   const fromB = b.players.filter((p) => trade.bGives.includes(p.id));
-  return teams.map((t) =>
+  const dropped: Record<string, string[]> = {};
+  const fit = (team: LeagueTeam, received: PlayerRef[]): LeagueTeam => {
+    if (!limit || team.players.length <= limit.size) return team;
+    const incoming = new Set(received.map((p) => p.id));
+    const order = [...team.players].sort((x, y) => Number(incoming.has(x.id)) - Number(incoming.has(y.id)) || limit.valueOf(x.id) - limit.valueOf(y.id));
+    const out = new Set(order.slice(0, team.players.length - limit.size).map((p) => p.id));
+    dropped[team.id] = [...out];
+    return { ...team, players: team.players.filter((p) => !out.has(p.id)) };
+  };
+  const next = teams.map((t) =>
     t.id === a.id
-      ? { ...t, players: [...t.players.filter((p) => !trade.aGives.includes(p.id)), ...fromB] }
+      ? fit({ ...t, players: [...t.players.filter((p) => !trade.aGives.includes(p.id)), ...fromB] }, fromB)
       : t.id === b.id
-        ? { ...t, players: [...t.players.filter((p) => !trade.bGives.includes(p.id)), ...fromA] }
+        ? fit({ ...t, players: [...t.players.filter((p) => !trade.bGives.includes(p.id)), ...fromA] }, fromA)
         : t
   );
+  return { teams: next, dropped };
 }
 
 /** Rest-of-season outlook for every team with and without the trade, on the same simulated seasons. */
-export function evaluateTrade(teams: LeagueTeam[], trade: Trade, options: RestOfSeasonOptions): TradeEvaluation {
+export function evaluateTrade(teams: LeagueTeam[], trade: Trade, options: RestOfSeasonOptions, limit?: RosterLimit): TradeEvaluation {
   const columns: Columns = new Map();
   const before = simulateRestOfSeason(teams, options, columns);
-  const after = simulateRestOfSeason(applyTrade(teams, trade), options, columns);
+  const after = simulateRestOfSeason(applyTrade(teams, trade, limit), options, columns);
   const league = teams.map((t, i) => ({ id: t.id, before: before[i], after: after[i] }));
   return {
     a: league.find((s) => s.id === trade.teamA)!,
     b: league.find((s) => s.id === trade.teamB)!,
     league,
   };
+}
+
+/** Projected starting-lineup points over these weeks (best projected lineup each week). */
+export function lineupPoints(players: PlayerRef[], weeks: SimWeek[], slots: readonly string[]): number {
+  let total = 0;
+  for (const w of weeks) {
+    const weekly = players.map((p) => ({ id: p.id, position: p.position, projection: w.projections.get(p.id) ?? 0 }));
+    for (const s of bestProjectedLineup(weekly, slots)) total += s.player?.projection ?? 0;
+  }
+  return total;
 }
 
 // ---------------------------------------------------------------- draft picks

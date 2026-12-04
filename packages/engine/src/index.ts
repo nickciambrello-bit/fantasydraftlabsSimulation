@@ -6,6 +6,7 @@ export * from "./draft/pickLabEngine";
 export * from "./draft/draftRoom";
 export * from "./draft/draftPlan";
 export * from "./draft/draftSlots";
+export * from "./draft/postDraft";
 export * from "./draft/signals";
 export * from "./projections/scoring";
 export * from "./projections/outlook";

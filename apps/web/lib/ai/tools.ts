@@ -45,6 +45,10 @@ import { normalizePlayerName } from "@/lib/players";
 import { buildKeeperRankings, keeperCostRound, loadSeasonModel, makeNextSeasonValue } from "@/lib/seasonModel";
 import { canKeep, fetchSavedRules } from "@/lib/leagueRules";
 import { loadManagerTendencies } from "@/lib/managerTendencies";
+import { buildTradeContext, counterOffers, tradeWorth } from "@/lib/tradeTools";
+import { loadTradeSetup } from "@/lib/tradeSetup";
+import { loadTradeHistory } from "@/lib/tradeHistory";
+import { liveDraftAdvice } from "@/lib/liveCoach";
 import {
   buildManagerNameLookup,
   deriveScoringType,
@@ -288,7 +292,7 @@ const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper f
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
 The person signed in with their Fantasy Draft Labs account; tools only reach leagues they connected in the app (call my_leagues to see them). If they have none, send them to the app to connect a Sleeper league.
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
-Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents.
+Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
 Each league's rules (keeper count and cost, undrafted penalty, keeper years, draft order and lottery, playoff seeding) come from its League rules page in the app; JandO's are: 1 keeper kept at the round he was drafted (undrafted: next-season ADP round + 2) for one year, snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
 
@@ -829,7 +833,8 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         if (give.length + get.length + pgive.length + pget.length === 0) throw new UserError("The trade is empty: name at least one player or pick.");
 
         const trade = { teamA: teamA.id, teamB: teamB.id, aGives: give, bGives: get };
-        const evaluation = evaluateTrade(teams, trade, { ...simOptions, seed: `${id}|${model.week}` });
+        const rosterLimit = { size: model.slots.filter((s) => s !== "IR" && s !== "TAXI").length || 99, valueOf: (pid: string) => [...model.regularWeeks, ...model.playoffWeeks].reduce((s, w) => s + (w.projections.get(pid) ?? 0), 0) };
+        const evaluation = evaluateTrade(teams, trade, { ...simOptions, seed: `${id}|${model.week}` }, rosterLimit);
         const before = new Map(evaluation.league.map((s) => [s.id, s.before]));
         const after = new Map(evaluation.league.map((s) => [s.id, s.after]));
         const pickValueOf = (k: string, odds: Map<string, TeamOutlook>) => {
@@ -851,7 +856,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           }
           return best;
         };
-        const traded = applyTrade(teams, trade);
+        const traded = applyTrade(teams, trade, rosterLimit);
         const side = (rid: number, myPicks: string[], out: string[], inn: string[]) => {
           const b = before.get(String(rid))!;
           const af = after.get(String(rid))!;
@@ -885,6 +890,28 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         const deadline = (model.settings as Record<string, number>).trade_deadline;
         const you = side(me.roster_id, picksOf(me.roster_id), pgive, pget);
         const partner = side(them.roster_id, picksOf(them.roster_id), pget, pgive);
+        const tradeCtx = buildTradeContext({
+          teams,
+          weeks: [...model.regularWeeks, ...model.playoffWeeks],
+          slots: model.slots,
+          keepers,
+          draftRounds,
+          rules: model.rules,
+          keptThisYear,
+          draftedRound,
+          nextSeasonValue,
+          keeperCostRound,
+          outlooks: before,
+          pickOwner: new Map([...pickOwner].map(([k, o]) => [k, String(o)])),
+        });
+        const full = { ...trade, aPicks: pgive, bPicks: pget };
+        const worth = tradeWorth(tradeCtx, full);
+        const itemName = (c: { item: string; kind: "player" | "pick" }) => (c.kind === "pick" ? pickLabel(c.item) : nameOf(c.item));
+        const counters = counterOffers(tradeCtx, full).map((c) => ({
+          [c.from === "a" ? "youAdd" : "partnerAdds"]: itemName(c),
+          worthToYouAfter: r1(c.worth.a.worth),
+          worthToPartnerAfter: r1(c.worth.b.worth),
+        }));
         await logPredictions(ctx.supabase, ctx.userId, "connector", [
           tradePrediction(
             { sleeperLeagueId: id, season: Number(model.state.season), week: model.week },
@@ -903,7 +930,17 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           tradeDeadlinePassed: deadline ? model.week > deadline : false,
           you,
           partner,
-          method: `3,000 simulated rests-of-season with and without the trade (same random draws). Pick value = what a player taken in that round scored above a replacement starter the next year (2018-2025, half PPR), adjusted for ${keepers} keeper(s) per team and averaged over the original team's draft-slot odds (loser bracket + Royal Rumble). 'overallNetInStarterPoints' adds this season's starter points to next year's pick + keeper value converted at ${DEFAULT_PICK_RATE} pick points per starter point (this league's deadline-deal going rate). Doesn't account for who a team must drop if it gets more players than it sends.`,
+          fairness: {
+            worthToYou: r1(worth.a.worth),
+            worthToPartner: r1(worth.b.worth),
+            verdict: counters.length === 0 ? "about even" : worth.a.worth > worth.b.worth ? "favors you" : "favors the partner",
+            rosterDrops: {
+              you: worth.a.dropped.map(nameOf),
+              partner: worth.b.dropped.map(nameOf),
+            },
+            counterOffers: counters,
+          },
+          method: `3,000 simulated rests-of-season with and without the trade (same random draws). Pick value = what a player taken in that round scored above a replacement starter the next year (2018-2025, half PPR), adjusted for ${keepers} keeper(s) per team and averaged over the original team's draft-slot odds (loser bracket + Royal Rumble). 'overallNetInStarterPoints' adds this season's starter points to next year's pick + keeper value converted at ${DEFAULT_PICK_RATE} pick points per starter point (this league's deadline-deal going rate). A team that ends up over its roster limit drops its lowest-projected players (rosterDrops), and the numbers count that. 'fairness' scores each side as starter points this season plus next year's picks and keeper at the going rate, with this season's points counted at a quarter for a team out of the title race (under 5%); counterOffers are single additions that even out a lopsided deal.`,
         };
       }
     )
@@ -1234,6 +1271,87 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         method:
           "Starting lineup points per week are from projections in the league's scoring; ranges are the 10th-90th percentile of simulated drafts. Every slot uses the same simulated opponents and draft orders, so gaps between slots come from the slot. A gap whose margin reaches 0 is within the simulation's noise. Values = the app's draft board (market order + lineup need, half-strength price fixes). Player luck after the draft is not included and usually matters more than the slot.",
       };
+    })
+  );
+
+  server.registerTool(
+    "find_trades",
+    {
+      title: "Trade finder",
+      description:
+        "Trade ideas for a team that both managers should want: 1-for-1, 2-for-1 and 1-for-2 swaps with every other team, and the team's picks for a non-contender's best players (or its players for a contender's picks). Each idea has what each side gives, its worth to each side (starter points this season plus next year's picks and keeper at the league's going rate; this season counts a quarter for teams out of the race) and title odds before and after from a season simulation. Same as the app's Find trades page. Use these as conversation starters; the manager's own taste isn't known.",
+      inputSchema: { league_id: leagueId, team: team.describe("Whose trade ideas. Leave empty for the user's own team."), limit: z.number().int().min(1).max(10).default(5) },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; team?: string; limit: number }) => {
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
+      const setup = await loadTradeSetup(id, await fetchSavedRules(ctx.supabase, L.id), `${id}|finder`);
+      const me = findRoster(setup.model.rosters, setup.model.users, setup.model.names, a.team, d);
+      const ideas = setup.ideas(String(me.roster_id), { limit: a.limit });
+      const odds = (o: { before: TeamOutlook; after: TeamOutlook } | undefined) => (o ? { titlePct: { before: r1(o.before.champPct), after: r1(o.after.champPct) } } : null);
+      return {
+        team: setup.teamName(me.roster_id),
+        titleOddsNow: r1(setup.outlooks.get(String(me.roster_id))?.champPct ?? 0),
+        ideas: ideas.map((i) => ({
+          partner: setup.teamName(i.trade.teamB),
+          ...setup.describe(i.trade),
+          worthToYou: r1(i.worth.a.worth),
+          worthToPartner: r1(i.worth.b.worth),
+          you: odds(i.odds?.a),
+          partnerOdds: odds(i.odds?.b),
+          rosterDrops: { you: i.worth.a.dropped.map(setup.playerName), partner: i.worth.b.dropped.map(setup.playerName) },
+        })),
+        method:
+          "About 5,000 candidate deals scored on projected starting lineups for the rest of the season (after roster drops) plus next year's pick and keeper value at the league's going rate; only deals both sides gain from are kept, best for this team first, two per partner at most, then each is run through 1,200 simulated seasons for title odds.",
+      };
+    })
+  );
+
+  server.registerTool(
+    "trade_history",
+    {
+      title: "League trade history",
+      description:
+        "Every completed trade in the league over the last few seasons with hindsight: what each team got, how many points those players scored in that team's starting lineup after the trade (rest of that season), and which player each traded pick turned into. Use it for 'who won that trade', a manager's trading habits, or what similar deals have looked like in this league.",
+      inputSchema: {
+        league_id: leagueId,
+        seasons: z.number().int().min(1).max(5).default(3),
+        team: z.string().optional().describe("Only trades involving this team. Leave empty for all."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; seasons: number; team?: string }) => {
+      const { id } = await resolveLeague(ctx, a.league_id);
+      let rows = await loadTradeHistory(id, a.seasons);
+      if (a.team) {
+        const [users, rosters] = await Promise.all([fetchSleeperUsers(id), fetchSleeperRosters(id)]);
+        const names = buildManagerNameLookup(users, rosters);
+        const r = findRoster(rosters, users, names, a.team, {});
+        rows = rows.filter((row) => row.sides.some((s) => s.rosterId === r.roster_id));
+      }
+      return {
+        trades: rows,
+        note: "starterPoints = points the received players scored in the receiving team's starting lineup from the trade week to the end of that season. Picks show the player taken with them once that draft happened.",
+      };
+    })
+  );
+
+  server.registerTool(
+    "live_draft",
+    {
+      title: "Live draft coach",
+      description:
+        "Reads the league's Sleeper draft as it happens: who's on the clock, the user's next pick and how many picks away, their roster and open starting spots, recent picks, best available with how much each adds to the user's lineup, and keepers expected but not entered yet. When it's the user's turn: the best pick, with each option drafted and the rest of the draft played out by every manager's real habits. Otherwise: who's likely still there at the user's next pick and who's probably gone. After the draft: every team's playoff and title odds from the rosters as drafted. Call it again after each pick; data is live. Make picks in the Sleeper app.",
+      inputSchema: {
+        league_id: leagueId,
+        draft: z.string().optional().describe("A Sleeper draft link or id (a mock draft works). Leave empty for the league's live, upcoming or latest draft."),
+        team: z.string().optional().describe("The user's team in this draft, if it can't be worked out from their Sleeper username."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; draft?: string; team?: string }) => {
+      const { league: L } = await resolveLeague(ctx, a.league_id);
+      return liveDraftAdvice(ctx.supabase, L, { draft: a.draft, team: a.team });
     })
   );
 
