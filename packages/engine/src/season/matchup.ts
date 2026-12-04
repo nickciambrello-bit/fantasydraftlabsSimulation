@@ -13,7 +13,7 @@
 import { createRng, type Rng } from "../rng";
 import { SLOT_ELIGIBILITY } from "./simulateSeason";
 import ratioData from "../../data/weekly-ratios.json";
-import { weekRatioQuantiles } from "../projections/weekly";
+import { weekRange, weekRatioQuantiles } from "../projections/weekly";
 
 /** Draw weeks from the shape for the player's position and projection size (true) or position only (the old way). */
 export let WEEK_SHAPE_BY_SIZE = true;
@@ -158,7 +158,33 @@ export type StartSitAdvice = {
   changes: SwapOption[];
   /** Every one-player swap from the final lineup, best first. */
   alternatives: SwapOption[];
+  /**
+   * Where the projection lineup stands: underdog (< 40% to win) wants upside,
+   * favored (> 60%) wants safe floors, close in between (projection rules).
+   */
+  stance: Stance;
 };
+
+export type Stance = "underdog" | "close" | "favored";
+
+export function stanceFor(winPct: number): Stance {
+  return winPct < 40 ? "underdog" : winPct > 60 ? "favored" : "close";
+}
+
+/**
+ * What kind of swap a start/sit change is: "upside" = higher ceiling but lower
+ * floor, "safer" = higher floor but lower ceiling, "better" = higher or equal
+ * on both, "worse" = lower on both. Ranges as in weekRange (10th / 90th pct).
+ */
+export function swapStyle(out: WeeklyPlayer, into: WeeklyPlayer): "upside" | "safer" | "better" | "worse" {
+  const a = weekRange(out.projection, out.position);
+  const b = weekRange(into.projection, into.position);
+  if (!a || !b) return into.projection >= out.projection ? "better" : "worse";
+  const ceil = b.ceiling - a.ceiling, floor = b.floor - a.floor;
+  if (ceil > 0 && floor < 0) return "upside";
+  if (floor > 0 && ceil < 0) return "safer";
+  return ceil + floor >= 0 ? "better" : "worse";
+}
 
 /**
  * Starts from the best projected lineup, then makes one-for-one swaps as long
@@ -225,6 +251,7 @@ export function startSitAdvice(
     projectedLineupWinPct,
     changes,
     alternatives: evaluateSwaps(lineup, current).map((x) => x.option),
+    stance: stanceFor(projectedLineupWinPct),
   };
 }
 

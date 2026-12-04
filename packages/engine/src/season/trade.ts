@@ -64,6 +64,12 @@ export type RestOfSeasonOptions = {
    * "top3" = the division winners take the top seeds (JandO).
    */
   divisionWinners?: "off" | "top7" | "top3";
+  /**
+   * A team id to track playoff meetings for: each outlook then carries
+   * meetFocusPct, the chance it plays this team in each playoff round. Read-only
+   * bookkeeping; it doesn't change any other number.
+   */
+  focusTeam?: string;
 };
 
 export type TeamOutlook = {
@@ -77,6 +83,8 @@ export type TeamOutlook = {
   playoffStarterPoints: number;
   /** Chance of each draft slot next year; index 0 = first pick. */
   slotOdds: number[];
+  /** With options.focusTeam: chance (%) this team plays the focus team in playoff round r (index 0 = first round). */
+  meetFocusPct?: number[];
 };
 
 type Columns = Map<string, Float64Array>;
@@ -117,6 +125,9 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
   const points = new Float64Array(n);
   const order = teams.map((_, i) => i);
   const slotCounts = teams.map(() => new Float64Array(n));
+  const focus = options.focusTeam !== undefined ? index.get(options.focusTeam) : undefined;
+  const roundsTotal = Math.max(1, Math.ceil(Math.log2(Math.max(2, Math.min(options.playoffTeams, n)))));
+  const meetCounts = teams.map(() => new Float64Array(roundsTotal));
   const weekScore = (r: number, i: number, k: number) => {
     const s = playoff[Math.min(r, playoff.length - 1)];
     return s ? s[i].scores[k] : 0;
@@ -180,6 +191,10 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
       for (let m = 0; m < playing.length / 2; m++) {
         const hi = playing[m], lo = playing[playing.length - 1 - m];
         const sh = s ? s[hi].scores[k] : 0, sl = s ? s[lo].scores[k] : 0;
+        if (focus !== undefined && r < roundsTotal) {
+          if (hi === focus) meetCounts[lo][r] += 1;
+          else if (lo === focus) meetCounts[hi][r] += 1;
+        }
         next.push(sl > sh ? lo : hi);
         losers.push(sl > sh ? hi : lo);
       }
@@ -234,6 +249,7 @@ export function simulateRestOfSeason(teams: LeagueTeam[], options: RestOfSeasonO
       starterPoints: regularPts + playoffPts,
       playoffStarterPoints: playoffPts,
       slotOdds: Array.from(slotCounts[i], (c) => c / sims),
+      ...(focus !== undefined ? { meetFocusPct: Array.from(meetCounts[i], (c) => (c / sims) * 100) } : {}),
     };
   });
 }
