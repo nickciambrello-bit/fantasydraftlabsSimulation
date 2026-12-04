@@ -59,6 +59,7 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
             value={`${latestDraft?.type ?? "Unknown"}${latestDraft?.settings?.rounds ? ` · ${latestDraft.settings.rounds} rounds` : ""}`}
           />
           <Row label="Playoff teams" value={String(sleeperLeague.settings?.playoff_teams ?? "?")} />
+          <Row label="Game vs league median" value={sleeperLeague.settings?.league_average_match === 1 ? "Yes, every week" : "No"} />
           <div>
             <dt className="mb-2 text-fg-muted">Roster</dt>
             <dd className="flex flex-wrap gap-2">
@@ -85,6 +86,7 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
             league_size: sleeperLeague.total_rosters,
             draft_type: latestDraft?.type ?? null,
           }}
+          medianGame={sleeperLeague.settings?.league_average_match === 1}
         />
       </section>
     </main>

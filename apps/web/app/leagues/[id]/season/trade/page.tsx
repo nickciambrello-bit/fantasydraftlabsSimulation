@@ -15,8 +15,8 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { logPredictions } from "@/lib/ledger/log";
 import { outlookPredictions, tradePrediction } from "@/lib/ledger/predictions";
-import { keeperCostRound, makeAgeOf, makeNextSeasonValue, rulesSimOptions } from "@/lib/seasonModel";
-import { fetchSavedRules, resolveRules } from "@/lib/leagueRules";
+import { keeperCostRound, makeAgeOf, makeNextSeasonValue, rulesSimOptions, sleeperSimOptions } from "@/lib/seasonModel";
+import { canKeep, describeDraftOrder, fetchSavedRules, resolveRules } from "@/lib/leagueRules";
 import { fetchPlayerBirthDates } from "@/lib/players";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
@@ -213,7 +213,8 @@ export default async function TradePage({
     playoffWeeks,
     sims: 3000,
     seed: `${league.id}|${week}`,
-    ...rulesSimOptions(rules, rosters.length),
+    ...rulesSimOptions(rules, rosters.length, playoffTeams),
+    ...sleeperSimOptions(settings),
   };
   const trade = { teamA: String(myRoster.roster_id), teamB: String(partner.roster_id), aGives: give, bGives: get };
   const evaluation = give.length + get.length + pgive.length + pget.length > 0 ? evaluateTrade(teams, trade, simOptions) : null;
@@ -278,8 +279,8 @@ export default async function TradePage({
     const o = team && odds.get(team.id);
     if (!team || !o) return best;
     for (const p of team.players) {
-      if (rules.keeperYears === 1 && keptThisYear.has(p.id)) continue;
-      const round = keeperCostRound(draftedRound.get(p.id), nextSeasonValue(p.id), draftRounds, rules);
+      if (!canKeep(rules, draftedRound.get(p.id), keptThisYear.has(p.id))) continue;
+      const round = keeperCostRound(draftedRound.get(p.id), nextSeasonValue(p.id), draftRounds, rules, keptThisYear.has(p.id));
       const value = keeperSurplus(nextSeasonValue(p.id), expectedPickValue(o.slotOdds, round, keepers));
       if (value > best.value) best = { value, id: p.id, round };
     }
@@ -375,12 +376,7 @@ export default async function TradePage({
         replacement starter at his position the next season (2018-2025 drafts, half PPR), shifted for your league&apos;s {keepers} keeper
         {keepers === 1 ? "" : "s"} per team, and averaged over where that team is likely to pick, snake order, using your league rules
         (Prep &gt; League rules):{" "}
-        {rules.draftOrder === "loser-bracket"
-          ? "the simulation plays out the loser bracket too (loser of the last-place game gets the worst odds, its winner the best, then worst finish to best, champion 11th)"
-          : "worst finish picks first"}
-        {rules.lottery === "royal-rumble"
-          ? `, then a Royal Rumble sets the slots (worst odds enters first, best odds last, plus ${rules.lotteryExtraEntrants} random wrestlers; entering last gives about a 35% shot at the 1st pick)`
-          : ""}
+        {describeDraftOrder(rules).replace(/\.$/, "")}
         . Keeper value is a player&apos;s projected next-season points (running backs and receivers adjusted for age) above a replacement
         starter at his position minus the pick he&apos;d cost under your keeper rule, for the best keeper on each team. Numbers next to picks
         are their value. &quot;Going rate&quot;

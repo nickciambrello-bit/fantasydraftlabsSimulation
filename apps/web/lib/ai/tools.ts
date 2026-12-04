@@ -43,7 +43,7 @@ import { loadLedger, summarizeLedger } from "@/lib/ledger/report";
 import { loadClaims } from "@/lib/faabClaims";
 import { normalizePlayerName } from "@/lib/players";
 import { buildKeeperRankings, keeperCostRound, loadSeasonModel, makeNextSeasonValue } from "@/lib/seasonModel";
-import { fetchSavedRules } from "@/lib/leagueRules";
+import { canKeep, fetchSavedRules } from "@/lib/leagueRules";
 import { loadManagerTendencies } from "@/lib/managerTendencies";
 import {
   buildManagerNameLookup,
@@ -844,8 +844,8 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           const o = t && odds.get(t.id);
           if (!t || !o) return best;
           for (const p of t.players) {
-            if (model.rules.keeperYears === 1 && keptThisYear.has(p.id)) continue;
-            const round = keeperCostRound(draftedRound.get(p.id), nextSeasonValue(p.id), draftRounds, model.rules);
+            if (!canKeep(model.rules, draftedRound.get(p.id), keptThisYear.has(p.id))) continue;
+            const round = keeperCostRound(draftedRound.get(p.id), nextSeasonValue(p.id), draftRounds, model.rules, keptThisYear.has(p.id));
             const value = keeperSurplus(nextSeasonValue(p.id), expectedPickValue(o.slotOdds, round, keepers));
             if (value > best.value) best = { value, id: p.id, round };
           }

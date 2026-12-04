@@ -11,12 +11,13 @@ import {
   keeperSurplus,
   expectedPickValue,
   royalRumbleLottery,
+  drawLottery,
   type LeagueTeam,
   type RestOfSeasonOptions,
   type SimWeek,
 } from "@fantasy-labs/engine";
 import { fetchPlayerBirthDates } from "./players";
-import { keeperCostRoundFor, resolveRules, type LeagueRules } from "./leagueRules";
+import { canKeep, keeperCostRoundFor, resolveRules, type LeagueRules } from "./leagueRules";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "./sleeper";
 import { currentWeek, fetchMatchups, fetchNflState, fetchWeekProjections, projectedPoints, WILL_NOT_PLAY, type WeekProjection } from "./sleeperSeason";
 
@@ -28,17 +29,42 @@ export function rumbleLottery(teams: number, extra = 3): number[][] {
   return lotteries.get(key)!;
 }
 
-/** The season-sim options that come from league rules: draft order, lottery and points seeds. */
+const draws = new Map<string, number[][]>();
+/** A drawing-style lottery (see the engine's drawLottery), cached. */
+export function drawingLottery(teams: number, lotteryTeams: number, picks: number, weights: number[]): number[][] {
+  const key = `${teams}|${lotteryTeams}|${picks}|${weights.join(",")}`;
+  if (!draws.has(key)) draws.set(key, drawLottery(teams, lotteryTeams, picks, weights, { draws: 20000, seed: "lottery" }));
+  return draws.get(key)!;
+}
+
+/**
+ * The season-sim options that come from league rules: draft order, lottery
+ * and playoff seeding. `playoffTeams` sizes a drawing lottery that covers
+ * "every team that missed the playoffs".
+ */
 export function rulesSimOptions(
   rules: LeagueRules,
-  teams: number
+  teams: number,
+  playoffTeams = 6
 ): Pick<RestOfSeasonOptions, "draftOrder" | "lottery" | "pointsSeeds" | "divisionWinners"> {
+  let lottery: number[][] | undefined;
+  if (rules.lottery === "royal-rumble") lottery = rumbleLottery(teams, rules.lotteryExtraEntrants);
+  else if (rules.lottery === "weighted" || rules.lottery === "equal") {
+    const lotteryTeams = rules.lotteryTeams > 0 ? Math.min(teams, rules.lotteryTeams) : Math.max(1, teams - Math.min(teams, playoffTeams));
+    const weights = rules.lottery === "equal" ? Array(lotteryTeams).fill(1) : rules.lotteryWeights ?? [];
+    lottery = drawingLottery(teams, lotteryTeams, rules.lotteryPicks, weights);
+  }
   return {
     draftOrder: rules.draftOrder,
-    lottery: rules.lottery === "royal-rumble" ? rumbleLottery(teams, rules.lotteryExtraEntrants) : undefined,
+    lottery,
     pointsSeeds: rules.pointsSeeds,
     divisionWinners: rules.divisionWinners,
   };
+}
+
+/** Season-sim options Sleeper itself knows: the weekly game against the league median. */
+export function sleeperSimOptions(settings: Record<string, number> | undefined): Pick<RestOfSeasonOptions, "medianGame"> {
+  return settings?.league_average_match === 1 ? { medianGame: true } : {};
 }
 
 const FLEX_SHARE: Record<string, Record<string, number>> = {
@@ -130,9 +156,18 @@ export function makeNextSeasonValue(
   return makeNextSeasonModel(weeks, positionOf, slots, teams, ageOf).value;
 }
 
-/** Keeper cost round under the league's rules (default: round drafted this year; undrafted, ADP round + 2). */
-export function keeperCostRound(draftedRound: number | undefined, value: number, draftRounds: number, rules: LeagueRules = resolveRules(null)): number {
-  return keeperCostRoundFor(rules, draftedRound, adpRoundForValue(value, draftRounds), draftRounds);
+/**
+ * Keeper cost round under the league's rules (default: round drafted this
+ * year; undrafted, ADP round + 2). `keptThisYear`: he was already kept once.
+ */
+export function keeperCostRound(
+  draftedRound: number | undefined,
+  value: number,
+  draftRounds: number,
+  rules: LeagueRules = resolveRules(null),
+  keptThisYear = false
+): number {
+  return keeperCostRoundFor(rules, draftedRound, adpRoundForValue(value, draftRounds), draftRounds, keptThisYear ? 1 : 0);
 }
 
 export type KeeperOption = { playerId: string; value: number; costRound: number; cost: number; surplus: number };
@@ -212,7 +247,8 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string, sav
     playoffWeeks,
     sims: 3000,
     seed,
-    ...rulesSimOptions(rules, rosters.length),
+    ...rulesSimOptions(rules, rosters.length, playoffTeams),
+    ...sleeperSimOptions(settings),
   };
 
   const keepers = rules.keeperCount ?? settings.max_keepers ?? 0;
@@ -243,16 +279,17 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string, sav
   const nextSeasonValue = next.value;
 
   /**
-   * Every keeper option on a team, best surplus first. With a one-year keeper
-   * limit, players kept this year are left out. (Longer limits would need
+   * Every keeper option on a team, best surplus first. Players the rules
+   * don't allow (kept this year under a one-year limit, drafted in a banned
+   * early round) are left out. (Longer limits would need
    * earlier seasons' drafts; for now only this year's is checked.)
    */
   const keeperOptions = (team: LeagueTeam, slotOdds: number[]): KeeperOption[] =>
     team.players
-      .filter((p) => rules.keeperYears !== 1 || !keptThisYear.has(p.id))
+      .filter((p) => canKeep(rules, draftedRound.get(p.id), keptThisYear.has(p.id)))
       .map((p) => {
         const value = nextSeasonValue(p.id);
-        const costRound = keeperCostRound(draftedRound.get(p.id), value, draftRounds, rules);
+        const costRound = keeperCostRound(draftedRound.get(p.id), value, draftRounds, rules, keptThisYear.has(p.id));
         const cost = expectedPickValue(slotOdds, costRound, keepers);
         return { playerId: p.id, value, costRound, cost, surplus: keeperSurplus(value, cost) };
       })
