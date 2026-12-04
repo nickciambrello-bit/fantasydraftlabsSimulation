@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import DraftPlanClient from "./draft-plan-client";
 import MockPlanTabs from "../mock-plan-tabs";
 
-export default async function SimulatePage({ params }: { params: { id: string } }) {
+export default async function SimulatePage({ params, searchParams }: { params: { id: string }; searchParams: { slot?: string } }) {
   const supabase = createClient();
   const {
     data: { user },
@@ -34,7 +34,7 @@ export default async function SimulatePage({ params }: { params: { id: string } 
         roster, and turns it into a pick-by-pick plan: who to target, who&apos;s likely still there, and when to change course. Then
         practice it in the mock draft.
       </p>
-      <DraftPlanClient leagueId={league.id} rankingSources={rankingSources ?? []} />
+      <DraftPlanClient leagueId={league.id} rankingSources={rankingSources ?? []} initialSlot={Number(searchParams.slot) || null} />
     </main>
   );
 }

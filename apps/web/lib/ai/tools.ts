@@ -10,6 +10,7 @@ import {
   adpRoundForValue,
   applyTrade,
   bestProjectedLineup,
+  compareDraftSlots,
   DEFAULT_PICK_RATE,
   evaluateTrade,
   expectedPickValue,
@@ -1143,6 +1144,95 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           flags: (p.signals ?? []).map((s) => `${s.tone === "good" ? "+" : "-"} ${s.label}: ${s.why}`),
         })),
         boardNote: `Tier = players at a position who project about the same; between them, take the one the roster needs. Flags are last-season signals and ADP price fixes that held in 5-6 of 6 past seasons but are small (about 0.5-2.5 pts/game) and did not beat the draft price when combined, so they never change the order: use them to explain picks and break ties inside a tier. ${BOOM_BUST_NOTE}`,
+      };
+    })
+  );
+
+  server.registerTool(
+    "draft_slots",
+    {
+      title: "Best draft slot",
+      description:
+        "Which draft slot (pick 1 to the last pick) is best for this team next year, for when the draft lottery lets the person choose or rank their slots. For every slot it simulates many full drafts in the league's exact setup: each team's likely keeper is off the board and uses up the pick in his keeper round (saved keepers from the app's Keepers page, else each team's best projected keeper), traded picks, and opponents drafting with their real habits. It tries the main RB/WR openings at each slot and reports the starting lineup you usually end up with, its projected points per week as a range, how far behind the best slot each one is (with a margin), and the position to take at each pick. Takes 15-50 seconds.",
+      inputSchema: {
+        league_id: leagueId,
+        team,
+        depth: z.enum(["quick", "standard"]).optional().describe("quick = 20 drafts per opening per slot (default), standard = 40."),
+        rankings: z.string().optional().describe('Name of an uploaded ranking to use. Leave empty for the newest upload; "none" for market order.'),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; team?: string; depth?: "quick" | "standard"; rankings?: string }) => {
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
+      const [saved, ranking] = await Promise.all([savedKeepers(ctx, L.id), pickRankings(ctx, a.rankings)]);
+      const setup = await buildDraftRoomSetup({
+        sleeperLeagueId: id,
+        seed: `${L.id}|draft-room`,
+        leagueName: L.name,
+        sleeperUsername: d.sleeperUsername,
+        savedKeepers: saved,
+        rankings: ranking ? { name: ranking.name, entries: ranking.entries } : null,
+        rules: await fetchSavedRules(ctx.supabase, L.id),
+      });
+      const [users, rosters] = await Promise.all([fetchSleeperUsers(id), fetchSleeperRosters(id)]);
+      const names = buildManagerNameLookup(users, rosters);
+      const myTeam = !a.team && setup.userTeam ? setup.userTeam : String(findRoster(rosters, users, names, a.team, d).roster_id);
+      const n = setup.teams.length;
+      const planSetup: PlanSetup = {
+        players: setup.players,
+        keepers: setup.keepers,
+        teams: setup.teams.map((t) => t.id),
+        slotOdds: setup.slotOdds,
+        realOrder: setup.realOrder,
+        pickOwners: setup.pickOwners,
+        profiles: setup.profiles,
+        slots: setup.slots,
+        rounds: setup.rounds,
+        replacement: setup.replacement,
+        userTeam: myTeam,
+        userSlot: null,
+      };
+      const result = compareDraftSlots(planSetup, { runs: a.depth === "standard" ? 40 : 20, seed: `${myTeam}|slots` });
+      const teamName = (tid: string) => setup.teams.find((t) => t.id === tid)?.name ?? tid;
+      const pickLabel = (overall: number) => {
+        const round = Math.ceil(overall / n);
+        return `${round}.${String(overall - (round - 1) * n).padStart(2, "0")}`;
+      };
+      const realSlot = setup.realOrder ? setup.realOrder.indexOf(myTeam) + 1 : null;
+      return {
+        draftSeason: setup.draftSeason,
+        team: teamName(myTeam),
+        bestSlot: result.best,
+        slotsRankedBestFirst: result.ranked,
+        slotsWithinNoiseOfBest: result.slots.filter((s) => s.tiedWithBest).map((s) => s.slot),
+        sleeperDraftOrderSet: realSlot ? `Sleeper already has the draft order: this team picks ${realSlot}. Other teams keep their real spots in this comparison.` : null,
+        ifLotteryPicksForYou: result.byOdds === null ? null : `${r1(result.byOdds)} starting pts/wk on average, weighted by this team's draft-slot odds (season sim + Royal Rumble).`,
+        rankingsUsed: setup.rankings ? `${setup.rankings.name} (${setup.rankings.matched} matched, ${setup.rankings.added} added)` : "market order (no uploaded rankings)",
+        keepersAssumed: setup.keepers.map((k) => ({ team: teamName(k.teamId), player: k.player.name, position: k.player.position, round: k.round, source: k.source })),
+        managerHistorySeasons: setup.historySeasons,
+        draftsPerOpeningPerSlot: result.runs,
+        slots: result.slots.map((s) => ({
+          slot: s.slot,
+          chanceOfLandingHere: s.odds === null ? null : `${Math.round(s.odds * 100)}%`,
+          startingLineupPtsPerWeek: { average: r1(s.starters.mean), range10to90: `${r1(s.starters.low)}-${r1(s.starters.high)}` },
+          behindBestSlot: s.slot === result.best ? null : `${r1(-s.vsBest.mean)} pts/wk (margin ${r1(-s.vsBest.high)} to ${r1(-s.vsBest.low)})`,
+          withinNoiseOfBest: s.tiedWithBest,
+          pastSeasonsVsAverageSlot: `${s.past.pts >= 0 ? "+" : ""}${Math.round(s.past.pts)} pts/season, above average in ${s.past.seasonsAhead} of ${s.past.seasons} seasons`,
+          avgRosterRank: r1(s.finish),
+          top3RosterPct: Math.round(s.top3 * 100),
+          bestOpening: s.strategy.label,
+          yourKeeper: s.keepers.map((k) => `${k.player.name} uses pick ${pickLabel(k.overall)} (round ${k.round})`),
+          typicalLineup: s.lineup.map((l) => `${l.slot}: ${l.player ? `${l.player.name} (${l.player.position}, ${r1(l.weekly)}, ${l.keeper ? "keeper" : `round ${l.round ?? "?"}`})` : `waiver-level (${r1(l.weekly)})`}`),
+          picks: s.picks.map((p) => ({
+            pick: pickLabel(p.overall),
+            take: p.positions.slice(0, 2).map((x) => `${x.position} ${Math.round(x.share * 100)}%`).join(" / "),
+            usually: p.players.map((x) => `${x.player.name} (${Math.round(x.share * 100)}%)`),
+          })),
+        })),
+        howMuchToTrustIt:
+          "Backtest on 7 real seasons (2018-2025, 12-team, with and without keepers, docs/backtests/draft-slots.md): the simulation's slot ranking did not predict which slot really turned out best (rank correlation about 0; its pick did -5 pts/season vs an average slot, 95% CI -13 to +3). Real gaps between slots (about 48 pts/season best to worst) were mostly player luck. The one steady pattern: picks 9-12 beat the average slot in all 7 seasons, but only by about 4 pts/season (0.3 pts/week); picks 1-4 lagged in 6 of 7. Tell the person the slot matters much less than how they draft, and use the simulation mostly for the lineup and pick-by-pick plan at the slot they get.",
+        method:
+          "Starting lineup points per week are from projections in the league's scoring; ranges are the 10th-90th percentile of simulated drafts. Every slot uses the same simulated opponents and draft orders, so gaps between slots come from the slot. A gap whose margin reaches 0 is within the simulation's noise. Values = the app's draft board (market order + lineup need, half-strength price fixes). Player luck after the draft is not included and usually matters more than the slot.",
       };
     })
   );

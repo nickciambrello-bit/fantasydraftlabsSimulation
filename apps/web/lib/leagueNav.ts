@@ -24,7 +24,7 @@ type SubTab = { label: string; path: string; match: string[] };
 export const SUB_TABS: Record<LeagueSectionKey, SubTab[]> = {
   draft: [
     { label: "Prep", path: "", match: ["", "/settings", "/keepers", "/history"] },
-    { label: "Mock & plan", path: "/simulate", match: ["/simulate", "/mock-draft", "/draft-plans"] },
+    { label: "Mock & plan", path: "/simulate", match: ["/simulate", "/draft-slots", "/mock-draft", "/draft-plans"] },
     { label: "Draft day", path: "/live-draft", match: ["/live-draft"] },
   ],
   season: [
