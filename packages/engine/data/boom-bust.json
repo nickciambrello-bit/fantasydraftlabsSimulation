@@ -1,0 +1,148 @@
+{
+ "version": 1,
+ "about": "Season boom/bust odds by position and positional draft rank (research/boom-bust/boom_bust.py, docs/backtests/boom-bust.md). boom = top-12 finish (top-6 QB/TE); bust = under half the points players drafted at that spot usually score. p = 1 / (1 + exp(-(a + b*ln(rank)))). Tag 'held' lists outcomes where the tag pointed the same way in 5+ of 6 seasons; only those shift the odds (by 'shift' in log-odds).",
+ "seasons": [
+  2020,
+  2025
+ ],
+ "n": 932,
+ "boom_top": {
+  "QB": 6,
+  "RB": 12,
+  "WR": 12,
+  "TE": 6
+ },
+ "old_age": {
+  "QB": 35,
+  "RB": 28,
+  "WR": 30,
+  "TE": 30
+ },
+ "base": {
+  "boom": {
+   "QB": {
+    "a": 0.8624,
+    "b": -0.9295
+   },
+   "RB": {
+    "a": 2.1995,
+    "b": -1.2336
+   },
+   "WR": {
+    "a": 2.0948,
+    "b": -1.2209
+   },
+   "TE": {
+    "a": 1.1484,
+    "b": -1.1096
+   }
+  },
+  "bust": {
+   "QB": {
+    "a": -2.8012,
+    "b": 0.3215
+   },
+   "RB": {
+    "a": -2.8142,
+    "b": 0.4446
+   },
+   "WR": {
+    "a": -3.647,
+    "b": 0.5676
+   },
+   "TE": {
+    "a": -4.0471,
+    "b": 0.7836
+   }
+  }
+ },
+ "tags": {
+  "age": {
+   "held": [],
+   "shift": {
+    "boom": -0.091,
+    "bust": 0.104
+   },
+   "history": {
+    "n": 137,
+    "boom": 0.197,
+    "boom_base": 0.209,
+    "bust": 0.168,
+    "bust_base": 0.154
+   }
+  },
+  "injury_history": {
+   "held": [],
+   "shift": {
+    "boom": 0.13,
+    "bust": 0.187
+   },
+   "history": {
+    "n": 182,
+    "boom": 0.198,
+    "boom_base": 0.181,
+    "bust": 0.192,
+    "bust_base": 0.166
+   }
+  },
+  "new_team": {
+   "held": [],
+   "shift": {
+    "boom": -0.022,
+    "bust": 0.2
+   },
+   "history": {
+    "n": 124,
+    "boom": 0.129,
+    "boom_base": 0.131,
+    "bust": 0.21,
+    "bust_base": 0.179
+   }
+  },
+  "new_coach": {
+   "held": [],
+   "shift": {
+    "boom": -0.047,
+    "bust": -0.208
+   },
+   "history": {
+    "n": 203,
+    "boom": 0.172,
+    "boom_base": 0.178,
+    "bust": 0.138,
+    "bust_base": 0.164
+   }
+  },
+  "short_season": {
+   "held": [
+    "boom",
+    "bust"
+   ],
+   "shift": {
+    "boom": -0.495,
+    "bust": 0.502
+   },
+   "history": {
+    "n": 95,
+    "boom": 0.116,
+    "boom_base": 0.164,
+    "bust": 0.253,
+    "bust_base": 0.172
+   }
+  },
+  "rookie": {
+   "held": [],
+   "shift": {
+    "boom": -0.003,
+    "bust": 0.265
+   },
+   "history": {
+    "n": 114,
+    "boom": 0.114,
+    "boom_base": 0.114,
+    "bust": 0.237,
+    "bust_base": 0.193
+   }
+  }
+ }
+}

@@ -46,6 +46,26 @@ def season_preds(rows, s):
     return pr
 
 
+def risk_block(r, season):
+    """Age, share of games played in each of his last 3 seasons in the league (most recent first; None = not in the league
+    yet), new team and new head coach (both vs last season; only meaningful once this season's rosters are set)."""
+    first = pd.to_numeric(r.get("rookie_year"), errors="coerce")
+    if pd.isna(first):
+        first = pd.to_numeric(r.get("entry_year"), errors="coerce")
+    num = lambda x: 0.0 if x is None or pd.isna(x) else float(x)  # noqa: E731
+    games = []
+    for k in (1, 2, 3):
+        s = season - k
+        if pd.isna(first) or first > s:
+            games.append(None)
+        else:
+            games.append(round(float(min(1.0, num(r.get(f"g{k}")) / (16 if s <= 2020 else 17))), 3))
+    rookie = r.get("rookie") == 1
+    return {"age": r2(r.get("age")), "games": games,
+            "new_team": bool(not rookie and num(r.get("g1")) > 0 and r.get("same1") == 0),
+            "new_coach": bool(r.get("coach_change") == 1)}
+
+
 def pre_table(p):
     g = p["games"].clip(lower=1)
     return pd.DataFrame({"gsis_id": p["gsis_id"], "sleeper_id": p["sleeper_id"], "full_name": p["full_name"], "position": p["position"],
@@ -92,6 +112,8 @@ def main():
     # Draft-day flags the market misprices (docs/backtests/what-beats-adp.md): veterans coming off a season
     # of under 10 games are priced ~18% too high by ADP; rookies taken after round 7 ~5%.
     fl = cur.set_index("gsis_id")[["g1", "rookie"]]
+    # Risk tags in the app (engine projections/boomBust.ts, docs/backtests/boom-bust.md).
+    risk = cur.drop_duplicates("gsis_id").set_index("gsis_id")
     # Last season's usage/efficiency (this season so far once it has started): draft-board flags in the app.
     stats_season = season if has_current else season - 1
     try:
@@ -111,6 +133,8 @@ def main():
             "flags": {"rookie": bool(fl.at[p["gsis_id"], "rookie"] == 1) if p["gsis_id"] in fl.index else False,
                       "missed_last_season": bool(fl.at[p["gsis_id"], "rookie"] != 1 and fl.at[p["gsis_id"], "g1"] < 10) if p["gsis_id"] in fl.index else False},
         }
+        if p["gsis_id"] in risk.index:
+            out_players[key]["risk"] = risk_block(risk.loc[p["gsis_id"]], season)
         if last is not None and p["gsis_id"] in last.index:
             out_players[key]["last"] = shipped_block(last.loc[p["gsis_id"]], stats_season)
 

@@ -31,6 +31,8 @@ import {
   type WeeklyPlayer,
   type WeekRoster,
   weekRange,
+  weekBoomBust,
+  weekBoomThresholds,
 } from "@fantasy-labs/engine";
 import { buildDraftRoomSetup } from "@/lib/draftSetup";
 import { buildPlayoffPlan, stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
@@ -275,6 +277,9 @@ const team = z
   .optional()
   .describe("Team name, Sleeper username or roster id. Leave empty for the user's own team (from the Sleeper username saved with the league).");
 
+const BOOM_BUST_NOTE =
+  "boomPct / bustPct = season odds from how players drafted at the same spot at his position really finished in 2020-2025 (boom = top-12 season at his position, top-6 for QB/TE; bust = under half the points players drafted there usually score), moved only by risk tags that held in 5+ of 6 seasons. Risk tags (age, missed time, new team, new head coach) say in their text whether they moved the odds. No source we tested reliably predicts WHICH players boom or bust, and drafting by these odds did not beat ADP in the 4,203-league replay, so present them as risk information, never as predictions, and don't reorder picks by them.";
+
 const WEEK_METHOD =
   "Projection = Sleeper's weekly projection (league scoring) blended with Fantasy Draft Labs' own model (20-35% ours by position), which beat Sleeper alone in all 5 seasons tested (2021-2025). Floor / median / ceiling = 10th / 50th / 90th percentile: 8 in 10 games land between floor and ceiling, half land under the median (below the average because big games pull the average up). Team implied points and opponent-vs-position are context: both are already priced into the projection.";
 
@@ -481,7 +486,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     {
       title: "Weekly projections with floor and ceiling",
       description:
-        "This week's projection for players, each with a floor / median / ceiling (8 in 10 games land between floor and ceiling), Sleeper's and Fantasy Draft Labs' own numbers behind the blend, opponent, injury status, team implied points and how the opponent defends the position. Pick players by team (a roster), by name, or ask for the best free agents at a position. Use it for start/sit between specific players, matchup questions and waiver comparisons.",
+        "This week's projection for players, each with a floor / median / ceiling (8 in 10 games land between floor and ceiling), boom odds (a top-12 week at the position, top-6 QB/TE) and bust odds (under half the projection), Sleeper's and Fantasy Draft Labs' own numbers behind the blend, opponent, injury status, team implied points and how the opponent defends the position. Pick players by team (a roster), by name, or ask for the best free agents at a position. Use it for start/sit between specific players, matchup questions and waiver comparisons.",
       inputSchema: {
         league_id: leagueId,
         team: team.describe("A team's roster (team name, Sleeper username or roster id). Leave empty with no players/free_agents for the user's own team."),
@@ -525,6 +530,8 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         ids = (r.players ?? []).filter((pid) => posOk(projections.get(pid)?.position ?? "?"));
         scope = `${names[r.roster_id]?.name ?? `Team ${r.roster_id}`} roster`;
       }
+      // What a top-12 week (top-6 QB/TE) takes this week, from everyone's range.
+      const boomAt = weekBoomThresholds([...projections.keys()].map((pid) => weekPlayer(pid, projections.get(pid), scoring)));
       const rows = ids
         .map((pid) => weekPlayer(pid, projections.get(pid), scoring))
         .filter((p) => posOk(p.position) || !!a.players?.length)
@@ -538,11 +545,17 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           injuryStatus: p.status,
           rosteredBy: owner.get(p.id) ?? "free agent",
           ...weekOutlook(p, scoring),
+          ...(() => {
+            const bb = weekBoomBust(p.projection, p.position, boomAt[p.position]);
+            return { boomPct: bb ? Math.round(bb.boom * 100) : null, bustPct: bb ? Math.round(bb.bust * 100) : null };
+          })(),
           note: p.note,
         }));
       return {
         week,
         scope,
+        boomWeekTakes: Object.fromEntries(Object.entries(boomAt).map(([pos, pts]) => [pos, `${pts} pts`])),
+        boomBustNote: "boomPct = chance of a top-12 week at his position (top-6 for QB/TE: at least boomWeekTakes points this week); bustPct = chance he scores under half his projection. Both come from the same calibrated range as floor/ceiling, so they add no new prediction: they restate the range as odds. Use them as tie-breakers like floor vs ceiling.",
         ourModelCoversThisWeek: rows.some((r) => r.ourProjection !== null),
         players: rows,
         method: WEEK_METHOD,
@@ -1125,10 +1138,11 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           position: p.position,
           team: p.team,
           tier: p.tier ?? null,
+          boomPct: p.boomBust ? Math.round(p.boomBust.boom * 100) : null,
+          bustPct: p.boomBust ? Math.round(p.boomBust.bust * 100) : null,
           flags: (p.signals ?? []).map((s) => `${s.tone === "good" ? "+" : "-"} ${s.label}: ${s.why}`),
         })),
-        boardNote:
-          "Tier = players at a position who project about the same; between them, take the one the roster needs. Flags are last-season signals and ADP price fixes that held in 5-6 of 6 past seasons but are small (about 0.5-2.5 pts/game) and did not beat the draft price when combined, so they never change the order: use them to explain picks and break ties inside a tier.",
+        boardNote: `Tier = players at a position who project about the same; between them, take the one the roster needs. Flags are last-season signals and ADP price fixes that held in 5-6 of 6 past seasons but are small (about 0.5-2.5 pts/game) and did not beat the draft price when combined, so they never change the order: use them to explain picks and break ties inside a tier. ${BOOM_BUST_NOTE}`,
       };
     })
   );

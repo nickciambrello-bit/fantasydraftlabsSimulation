@@ -42,6 +42,9 @@ export type OurPlayerProjection = {
   flags?: { rookie: boolean; missed_last_season: boolean };
   /** Last season's usage and efficiency (this season so far once it starts); draft-board flags (draft/signals.ts). */
   last?: LastSeasonStats;
+  /** Risk-tag inputs (projections/boomBust.ts): age on Sept 1 of `season`, share of games played in each of the 3 seasons
+   *  before it (most recent first, null = not in the league yet), and new team / new head coach vs last season. */
+  risk?: { age: number | null; games: (number | null)[]; new_team: boolean; new_coach: boolean };
 };
 
 /** ADP price corrections, measured on 2020-2025 (each season's factor fitted on the other seasons: 0.81-0.86 and 0.90-0.99). */

@@ -1,0 +1,4 @@
+8404 team-seasons from real drafts
+adp                      vs ADP   +0.0  CI naive [+0.0,+0.0]  CI season [+0.0,+0.0]  beats ADP 0.00  rank% 0.69  {'2022': 0.0, '2023': 0.0, '2024': 0.0, '2025': 0.0}
+mktadj:need              vs ADP  +30.5  CI naive [+27.1,+33.8]  CI season [-20.1,+78.0]  beats ADP 0.59  rank% 0.74  {'2022': 25.9, '2023': 29.7, '2024': 67.7, '2025': -7.6}
+real                     vs ADP -135.9  CI naive [-140.9,-130.9]  CI season [-184.1,-86.8]  beats ADP 0.24  rank% 0.50  {'2022': -176.2, '2023': -116.8, '2024': -107.7, '2025': -141.2}

@@ -4,7 +4,7 @@
 // manager's drafting habits. Supabase-free so the AI connector can use it too;
 // the API route passes in saved keepers and uploaded rankings.
 
-import { boardSignals, boardTiers, DRAFT_BOARD_PRICE_FIX_STRENGTH, LEAGUE_CURVE_BLEND, marketPriceFix, leagueMarketOrder, positionPickCurve, replacementLevels, simulateRestOfSeason, type ManagerProfile, type PlayerFlags, type RoomPlayer } from "@fantasy-labs/engine";
+import { boardSignals, boardTiers, riskTags, seasonBoomBust, type RiskInfo, DRAFT_BOARD_PRICE_FIX_STRENGTH, LEAGUE_CURVE_BLEND, marketPriceFix, leagueMarketOrder, positionPickCurve, replacementLevels, simulateRestOfSeason, type ManagerProfile, type PlayerFlags, type RoomPlayer } from "@fantasy-labs/engine";
 import { ourProjections } from "@fantasy-labs/engine/our-projections";
 import { buildKeeperRankings, loadSeasonModel } from "@/lib/seasonModel";
 import type { LeagueRules } from "@/lib/leagueRules";
@@ -179,16 +179,52 @@ export function applyPriceFixes(players: RoomPlayer[], flags: Record<string, Pla
 }
 
 /**
- * Tiers and draft-board flags (engine draft/signals.ts). Display only: they
- * never change a player's value or board order (docs/backtests/market-signals.md).
+ * Risk-tag inputs for next year's draft. When the projections file is already
+ * for the draft season (preseason), it has everything; before that, this
+ * season's games so far count as the most recent season, and new team / new
+ * head coach aren't known yet.
  */
-export function annotateBoard(players: RoomPlayer[], draftSeason: number, flags = draftFlags(draftSeason)) {
+export function draftRiskInfo(draftSeason: number): Record<string, RiskInfo> {
+  const out: Record<string, RiskInfo> = {};
+  const fileSeason = ourProjections.season;
+  for (const [id, p] of Object.entries(ourProjections.players)) {
+    const r = p.risk;
+    if (!r) continue;
+    if (fileSeason === draftSeason) {
+      out[id] = { age: r.age, gamesShare: r.games, newTeam: r.new_team, newCoach: r.new_coach };
+    } else if (fileSeason === draftSeason - 1) {
+      const l = p.last;
+      const now = l && l.season === fileSeason && l.g_prev !== undefined && l.season_weeks ? Math.min(1, l.g_prev / l.season_weeks) : null;
+      out[id] = { age: r.age === null ? null : r.age + 1, gamesShare: [now, r.games[0], r.games[1]] };
+    }
+  }
+  return out;
+}
+
+/**
+ * Tiers, draft-board flags (engine draft/signals.ts), risk tags and season
+ * boom / bust odds (engine projections/boomBust.ts). Display only: they never
+ * change a player's value or board order (docs/backtests/market-signals.md,
+ * docs/backtests/boom-bust.md). `kept` = players already kept, so a player's
+ * draft spot at his position counts them.
+ */
+export function annotateBoard(players: RoomPlayer[], draftSeason: number, flags = draftFlags(draftSeason), risk = draftRiskInfo(draftSeason), kept: readonly RoomPlayer[] = []) {
   const signals = boardSignals(players, lastSeasonStats(draftSeason), flags);
   const tiers = boardTiers(players);
+  const posCount = new Map<string, number>();
   for (const p of players) {
     p.tier = tiers.get(p.id);
-    const s = signals.get(p.id);
-    if (s?.length) p.signals = s;
+    const pos = p.position ?? "?";
+    const k = (posCount.get(pos) ?? 0) + 1;
+    posCount.set(pos, k);
+    const keptAhead = kept.filter((x) => x.position === pos && x.weekly >= p.weekly).length;
+    const info = risk[p.sleeper_player_id ?? p.id];
+    const r = info ? riskTags(pos, info) : { keys: [], tags: [] };
+    const f = flags[p.sleeper_player_id ?? p.id];
+    const bb = seasonBoomBust(pos, k + keptAhead, [...r.keys, ...(f?.missed_last_season ? (["short_season"] as const) : []), ...(f?.rookie ? (["rookie"] as const) : [])]);
+    if (bb) p.boomBust = bb;
+    const s = [...(signals.get(p.id) ?? []), ...r.tags];
+    if (s.length) p.signals = s;
   }
 }
 
@@ -290,7 +326,7 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
   // tuned in docs/backtests/opponent-picks.md.
   if (!rankingInfo) players = leagueMarketOrder(players, curve, LEAGUE_CURVE_BLEND);
   players.forEach((p, i) => (p.rank = i + 1));
-  annotateBoard(players, draftSeason, flags);
+  annotateBoard(players, draftSeason, flags, draftRiskInfo(draftSeason), keepers.map((k) => k.player));
 
   // Sleeper's own draft order, once next year's draft is set up.
   let realOrder: string[] | null = null;
