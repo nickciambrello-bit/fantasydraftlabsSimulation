@@ -4,46 +4,24 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
+import {
+  applyMapping,
+  detectMapping,
+  EMPTY_MAPPING,
+  parsePastedTable,
+  parsePlainList,
+  type DetectedSource,
+  type Mapping,
+  type ParsedRanking,
+  type RawRow,
+} from "@/lib/rankingImport";
 
-type RawRow = Record<string, string>;
-
-type Mapping = {
-  nameCol: string;
-  nameCombined: boolean; // name column also contains team/bye, e.g. "Jahmyr Gibbs   DET (6)"
-  positionCol: string;
-  positionCombined: boolean; // position column has a rank suffix, e.g. "RB1"
-  teamCol: string; // "" if none / combined into name
-  byeCol: string; // "" if none / combined into name
-  rankCol: string;
-  adpCol: string; // "" if none
+const SOURCE_NOTE: Record<DetectedSource, string> = {
+  FantasyPros: "Looks like a FantasyPros export. Columns are filled in for you.",
+  Footballguys: "Looks like a Footballguys export. Columns are filled in for you.",
+  list: "Read as a list in rank order, one player per line.",
+  other: "Columns are filled in from the headers. Check them below.",
 };
-
-const EMPTY_MAPPING: Mapping = {
-  nameCol: "",
-  nameCombined: false,
-  positionCol: "",
-  positionCombined: false,
-  teamCol: "",
-  byeCol: "",
-  rankCol: "",
-  adpCol: "",
-};
-
-function extractNameTeamBye(raw: string) {
-  const byeMatch = raw.match(/\((\d{1,2})\)\s*$/);
-  const byeWeek = byeMatch ? Number(byeMatch[1]) : null;
-  const withoutBye = raw.replace(/\(\d{1,2}\)\s*$/, "").trim();
-  const teamMatch = withoutBye.match(/\s([A-Z]{2,4})\s*$/);
-  const team = teamMatch ? teamMatch[1] : null;
-  const name = team ? withoutBye.slice(0, withoutBye.length - team.length).trim() : withoutBye;
-  return { name, team, byeWeek };
-}
-
-function extractPositionRank(raw: string) {
-  const match = raw.match(/^([A-Za-z]+)(\d+)?$/);
-  if (!match) return { position: raw.trim().toUpperCase(), posRank: null as number | null };
-  return { position: match[1].toUpperCase(), posRank: match[2] ? Number(match[2]) : null };
-}
 
 export default function RankingsUploadPage() {
   const router = useRouter();
@@ -58,6 +36,48 @@ export default function RankingsUploadPage() {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<{ total: number; matched: number; unmatched: number } | null>(null);
+  const [mode, setMode] = useState<"file" | "paste">("file");
+  const [pasted, setPasted] = useState("");
+  const [listRows, setListRows] = useState<ParsedRanking[] | null>(null);
+  const [detected, setDetected] = useState<DetectedSource | null>(null);
+  const [showColumns, setShowColumns] = useState(false);
+
+  function loadTable(h: string[], r: RawRow[]) {
+    setHeaders(h);
+    setRows(r);
+    setListRows(null);
+    const d = detectMapping(h, r);
+    setMapping(d.mapping);
+    setDetected(d.source);
+    setShowColumns(!d.mapping.nameCol);
+    if (!sourceName && d.source !== "other") setSourceName(`${d.source} rankings`);
+  }
+
+  function handlePaste(text: string) {
+    setPasted(text);
+    setResult(null);
+    setError(null);
+    if (!text.trim()) {
+      setHeaders([]);
+      setRows([]);
+      setListRows(null);
+      setDetected(null);
+      return;
+    }
+    const table = parsePastedTable(text);
+    if (table) {
+      setSheetNames([]);
+      setWorkbook(null);
+      loadTable(table.headers, table.rows);
+      return;
+    }
+    const list = parsePlainList(text);
+    setHeaders([]);
+    setRows([]);
+    setListRows(list);
+    setDetected("list");
+    if (!list.length) setError("Couldn't find any players in that text.");
+  }
 
   function loadRowsFromSheet(wb: XLSX.WorkBook, sheetName: string) {
     const sheet = wb.Sheets[sheetName];
@@ -66,12 +86,14 @@ export default function RankingsUploadPage() {
       setError("That sheet doesn't look like it has any rows.");
       return;
     }
-    setHeaders(Object.keys(json[0]));
-    setRows(json.map((r) => {
-      const stringified: RawRow = {};
-      for (const key of Object.keys(r)) stringified[key] = String(r[key] ?? "");
-      return stringified;
-    }));
+    loadTable(
+      Object.keys(json[0]),
+      json.map((r) => {
+        const stringified: RawRow = {};
+        for (const key of Object.keys(r)) stringified[key] = String(r[key] ?? "");
+        return stringified;
+      })
+    );
     setError(null);
   }
 
@@ -94,10 +116,9 @@ export default function RankingsUploadPage() {
         setError("Couldn't find any rows in that CSV.");
         return;
       }
-      setHeaders(parsed.meta.fields ?? []);
-      setRows(parsed.data);
       setSheetNames([]);
       setWorkbook(null);
+      loadTable(parsed.meta.fields ?? [], parsed.data);
     } else {
       const buffer = await file.arrayBuffer();
       const wb = XLSX.read(buffer, { type: "array" });
@@ -114,47 +135,20 @@ export default function RankingsUploadPage() {
     if (workbook) loadRowsFromSheet(workbook, sheetName);
   }
 
-  function buildParsedRows() {
-    return rows.map((row) => {
-      let name = mapping.nameCol ? row[mapping.nameCol] ?? "" : "";
-      let team: string | null = mapping.teamCol ? row[mapping.teamCol] ?? null : null;
-      let byeWeek: number | null = mapping.byeCol ? Number(row[mapping.byeCol]) || null : null;
-
-      if (mapping.nameCombined && name) {
-        const extracted = extractNameTeamBye(name);
-        name = extracted.name;
-        team = team ?? extracted.team;
-        byeWeek = byeWeek ?? extracted.byeWeek;
-      }
-
-      let position: string | null = mapping.positionCol ? row[mapping.positionCol] ?? null : null;
-      if (mapping.positionCombined && position) {
-        position = extractPositionRank(position).position;
-      }
-
-      const rank = mapping.rankCol ? Number(row[mapping.rankCol]) || null : null;
-      const adp = mapping.adpCol ? Number(row[mapping.adpCol]) || null : null;
-
-      return {
-        rank,
-        adp,
-        playerNameRaw: mapping.nameCol ? row[mapping.nameCol] ?? "" : "",
-        playerNameClean: name.trim(),
-        position: position ? position.trim().toUpperCase() : null,
-        team: team ? team.trim().toUpperCase() : null,
-        byeWeek,
-      };
-    }).filter((r) => r.playerNameClean.length > 0);
+  function buildParsedRows(): ParsedRanking[] {
+    if (listRows) return listRows;
+    return applyMapping(rows, mapping);
   }
 
-  const preview = mapping.nameCol ? buildParsedRows().slice(0, 5) : [];
+  const allParsed = listRows ?? (mapping.nameCol ? buildParsedRows() : []);
+  const preview = allParsed.slice(0, 8);
 
   async function handleSubmit() {
     if (!sourceName.trim()) {
       setError("Give this ranking source a name first.");
       return;
     }
-    if (!mapping.nameCol) {
+    if (!listRows && !mapping.nameCol) {
       setError("You need to map at least the player name column.");
       return;
     }
@@ -174,6 +168,7 @@ export default function RankingsUploadPage() {
       if (!res.ok) throw new Error(data.error ?? "Upload failed.");
 
       setResult({ total: data.total, matched: data.matched, unmatched: data.unmatched });
+      router.refresh();
     } catch (err: any) {
       setError(err.message ?? "Something went wrong.");
     } finally {
@@ -190,11 +185,29 @@ export default function RankingsUploadPage() {
         &larr; Back to rankings
       </button>
 
-      <h1 className="mb-1 mt-3 text-xl font-semibold">Upload rankings</h1>
-      <p className="mb-6 text-sm text-fg-muted">
-        Upload a CSV or Excel file from any source. You'll map the columns
-        yourself, so it doesn't matter how the source formats things.
+      <h1 className="mb-1 mt-3 text-xl font-semibold">Import rankings</h1>
+      <p className="mb-4 text-sm text-fg-muted">
+        Bring your own board from FantasyPros, Footballguys or anywhere else: upload the file you exported, or copy the rankings table and
+        paste it. FantasyPros and Footballguys layouts are recognized automatically. Then pick it as the ranking source on Draft plan, Mock
+        draft or Draft day.
       </p>
+      <details className="mb-6 rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-fg-muted">
+        <summary className="cursor-pointer font-medium text-fg">How to get your rankings out of FantasyPros or Footballguys</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>
+            <b>FantasyPros:</b> open your cheat sheet (or Rankings, or ADP) for your scoring, then use the download / export button to save a
+            CSV. Upload it below. No download button on your plan? Select the rankings table on the page, copy it, and paste it below.
+          </li>
+          <li>
+            <b>Footballguys:</b> open your rankings (or Draft Dominator cheat sheet) and export or print to CSV/Excel, or select the rankings
+            table and copy it. Upload or paste below.
+          </li>
+          <li>Anything else works too: a spreadsheet, or a plain list with one player per line in your order.</li>
+        </ol>
+        <p className="mt-2 text-xs text-fg-subtle">
+          Your rankings stay in your account and only you can see them. We don&apos;t copy or share anyone&apos;s paid rankings.
+        </p>
+      </details>
 
       <div className="mb-6">
         <label className="mb-1 block text-sm text-fg-muted">
@@ -204,20 +217,52 @@ export default function RankingsUploadPage() {
           type="text"
           value={sourceName}
           onChange={(e) => setSourceName(e.target.value)}
-          placeholder="e.g. FantasyPros ADP"
+          placeholder="e.g. FantasyPros half-PPR, August"
           className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none focus:border-white/30"
         />
       </div>
 
-      <div className="mb-6">
-        <label className="mb-1 block text-sm text-fg-muted">File (CSV or Excel)</label>
-        <input
-          type="file"
-          accept=".csv,.xlsx,.xls"
-          onChange={handleFile}
-          className="block w-full text-sm text-fg-muted"
-        />
+      <div className="mb-3 inline-flex rounded-lg border border-white/10 p-0.5 text-sm">
+        {(["file", "paste"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMode(m)}
+            className={`rounded-md px-3 py-1.5 ${mode === m ? "bg-white/10 text-fg" : "text-fg-subtle hover:text-fg"}`}
+          >
+            {m === "file" ? "Upload a file" : "Paste"}
+          </button>
+        ))}
       </div>
+
+      {mode === "file" ? (
+        <div className="mb-6">
+          <label className="mb-1 block text-sm text-fg-muted">File (CSV or Excel)</label>
+          <input
+            type="file"
+            accept=".csv,.xlsx,.xls"
+            onChange={handleFile}
+            className="block w-full text-sm text-fg-muted"
+          />
+        </div>
+      ) : (
+        <div className="mb-6">
+          <label className="mb-1 block text-sm text-fg-muted">Paste the rankings table, or a list with one player per line</label>
+          <textarea
+            value={pasted}
+            onChange={(e) => handlePaste(e.target.value)}
+            rows={8}
+            placeholder={"RK\tPLAYER NAME\tTEAM\tPOS\n1\tJa'Marr Chase\tCIN\tWR1\n...\n\nor\n\n1. Ja'Marr Chase, WR, CIN\n2. Bijan Robinson, RB, ATL"}
+            className="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs outline-none focus:border-white/30"
+          />
+        </div>
+      )}
+
+      {detected && (
+        <p className="mb-4 rounded-md bg-accent-500/10 px-3 py-2 text-sm text-accent-300">
+          {SOURCE_NOTE[detected]} {allParsed.length > 0 && `${allParsed.length} players found.`}
+        </p>
+      )}
 
       {sheetNames.length > 1 && (
         <div className="mb-6">
@@ -238,7 +283,13 @@ export default function RankingsUploadPage() {
         </div>
       )}
 
-      {headers.length > 0 && (
+      {headers.length > 0 && !showColumns && (
+        <button type="button" onClick={() => setShowColumns(true)} className="mb-6 text-sm text-accent-300 hover:underline">
+          Adjust columns
+        </button>
+      )}
+
+      {headers.length > 0 && showColumns && (
         <div className="mb-6 space-y-4 rounded-lg border border-white/10 bg-white/5 p-4">
           <h2 className="text-sm font-medium uppercase tracking-wide text-fg-subtle">
             Map your columns
@@ -249,7 +300,7 @@ export default function RankingsUploadPage() {
           <label className="flex items-center gap-2 text-sm text-fg-muted">
             <input type="checkbox" checked={mapping.nameCombined}
               onChange={(e) => setMapping((m) => ({ ...m, nameCombined: e.target.checked }))} />
-            This column also has team + bye week jammed in, like "Jahmyr Gibbs&nbsp;&nbsp;DET (6)"
+            This column also has team, position or bye jammed in, like "Jahmyr Gibbs&nbsp;&nbsp;DET (6)" or "Christian McCaffrey (SF - RB)"
           </label>
 
           <ColumnSelect label="Position" headers={headers} value={mapping.positionCol}
@@ -269,7 +320,7 @@ export default function RankingsUploadPage() {
             </>
           )}
 
-          <ColumnSelect label="Rank" headers={headers} value={mapping.rankCol} allowNone
+          <ColumnSelect label="Rank (none = use the row order)" headers={headers} value={mapping.rankCol} allowNone
             onChange={(v) => setMapping((m) => ({ ...m, rankCol: v }))} />
           <ColumnSelect label="ADP (optional, if different from rank)" headers={headers} value={mapping.adpCol} allowNone
             onChange={(v) => setMapping((m) => ({ ...m, adpCol: v }))} />
@@ -324,7 +375,7 @@ export default function RankingsUploadPage() {
 
       <button
         onClick={handleSubmit}
-        disabled={uploading || headers.length === 0}
+        disabled={uploading || allParsed.length === 0}
         className="rounded-md bg-accent-500 px-4 py-2 text-sm font-medium text-black hover:bg-accent-400 disabled:opacity-50"
       >
         {uploading ? "Uploading and matching players..." : "Save ranking source"}

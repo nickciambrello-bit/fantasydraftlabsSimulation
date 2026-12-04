@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchSleeperPlayersLite, buildPlayerMatchIndex } from "@/lib/players";
+import { NFL_TEAMS } from "@/lib/rankingImport";
 
 type IncomingRow = {
   rank: number | null;
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   const body = await request.json();
   const { name, rows }: { name: string; rows: IncomingRow[] } = body;
 
-  if (!name || !Array.isArray(rows) || rows.length === 0) {
+  if (!name || !Array.isArray(rows) || rows.length === 0 || rows.length > 3000) {
     return NextResponse.json(
       { error: "Missing a name or rows to import." },
       { status: 400 }
@@ -48,8 +49,10 @@ export async function POST(request: Request) {
 
     let matchedCount = 0;
     const entryRows = rows.map((row) => {
-      const matched = index.match(row.playerNameClean, row.position);
-      if (matched) matchedCount += 1;
+      // Sleeper's defenses use the team code as their player id ("PHI").
+      const defenseId = row.position === "DEF" && row.team && NFL_TEAMS.has(row.team) ? row.team : null;
+      const matched = defenseId ? null : index.match(row.playerNameClean, row.position, row.team);
+      if (matched || defenseId) matchedCount += 1;
 
       return {
         ranking_source_id: source.id,
@@ -60,7 +63,7 @@ export async function POST(request: Request) {
         position: row.position,
         team: row.team,
         bye_week: row.byeWeek,
-        sleeper_player_id: matched?.player_id ?? null,
+        sleeper_player_id: defenseId ?? matched?.player_id ?? null,
       };
     });
 

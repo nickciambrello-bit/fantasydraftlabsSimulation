@@ -4,6 +4,7 @@
 // your next pick, your roster and needs), plus every team's title odds once
 // the draft is over.
 
+import { injuryForTool } from "@/lib/injuries";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { availabilityAtNextPick, postDraftOdds, recommendPick, starterImpact } from "@fantasy-labs/engine";
 import { buildDraftRoomSetup } from "./draftSetup";
@@ -72,7 +73,7 @@ export async function liveDraftAdvice(
     yourRoster: roster.map((p) => ({ name: p.name, position: p.position, pointsPerGame: r1(p.weekly) })),
     stillNeed: rosterNeeds(roster, setup.slots).map(slotLabel),
     recentPicks: state.recent.map((m) => ({ pick: label(m.pick), team: teamName(m.pick.teamId), player: m.player.name, position: m.player.position })),
-    bestAvailable: state.available.slice(0, 15).map((p) => ({ name: p.name, position: p.position, team: p.team, pointsPerGame: r1(p.weekly), addsToYourLineup: r1(fit(p)) })),
+    bestAvailable: state.available.slice(0, 15).map((p) => ({ name: p.name, position: p.position, team: p.team, pointsPerGame: r1(p.weekly), addsToYourLineup: r1(fit(p)), injury: injuryForTool(p.injury) ?? undefined })),
     expectedKeepersNotInSleeperYet: state.pendingKeepers.map((k) => ({ team: teamName(k.pick.teamId), player: k.player.name, round: k.pick.round })),
   };
 
