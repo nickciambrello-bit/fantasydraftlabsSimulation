@@ -4,6 +4,9 @@ import { redirect, notFound } from "next/navigation";
 import { bestProjectedLineup, startSitAdvice, swapStyle, type WeeklyPlayer } from "@fantasy-labs/engine";
 import { stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
 import { createClient } from "@/lib/supabase/server";
+import { InjuryTag } from "@/components/injury-tag";
+import { withLiveStatus, type InjuryInfo } from "@/lib/injuries";
+import { fetchInjuryReport } from "@/lib/players";
 import { logPredictions } from "@/lib/ledger/log";
 import { startSitPredictions } from "@/lib/ledger/predictions";
 import { buildManagerNameLookup, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
@@ -19,9 +22,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type Row = WeeklyPlayer & { name: string; team: string | null; opponent: string | null; status: string | null; note?: string };
+type Row = WeeklyPlayer & { name: string; team: string | null; opponent: string | null; status: string | null; injury?: InjuryInfo | null; note?: string };
 
-function toPlayer(id: string, proj: WeekProjection | undefined, scoring: Record<string, number>): Row {
+function toPlayer(id: string, proj: WeekProjection | undefined, scoring: Record<string, number>, report: Map<string, InjuryInfo>): Row {
   if (!proj) {
     return { id, name: id, position: "?", projection: 0, team: null, opponent: null, status: null, note: "No game this week" };
   }
@@ -34,6 +37,7 @@ function toPlayer(id: string, proj: WeekProjection | undefined, scoring: Record<
     team: proj.team,
     opponent: proj.opponent,
     status: proj.injuryStatus,
+    injury: withLiveStatus(report.get(id), proj.injuryStatus),
     note: out ? `${proj.injuryStatus}: not expected to play` : undefined,
   };
 }
@@ -115,9 +119,10 @@ export default async function StartSitPage({
     );
   }
 
-  const [matchups, projections] = await Promise.all([
+  const [matchups, projections, injuryReport] = await Promise.all([
     fetchMatchups(league.sleeper_league_id, week),
     fetchWeekProjections(state.season, week),
+    fetchInjuryReport(Number(state.season)),
   ]);
   const scoring = sleeperLeague.scoring_settings ?? {};
   const slots = sleeperLeague.roster_positions ?? [];
@@ -127,8 +132,8 @@ export default async function StartSitPage({
   const myIds = mine?.players ?? myRoster?.players ?? [];
   const opp = mine?.matchup_id ? matchups.find((m) => m.matchup_id === mine.matchup_id && m.roster_id !== myRosterId) : undefined;
 
-  const roster = myIds.map((id) => toPlayer(id, projections.get(id), scoring));
-  const oppPlayers = (opp?.players ?? []).map((id) => toPlayer(id, projections.get(id), scoring));
+  const roster = myIds.map((id) => toPlayer(id, projections.get(id), scoring, injuryReport));
+  const oppPlayers = (opp?.players ?? []).map((id) => toPlayer(id, projections.get(id), scoring, injuryReport));
   // Opponent: the lineup they have set; if they haven't set one, their best projected lineup.
   const oppSet = (opp?.starters ?? []).filter((id) => id && id !== "0");
   const oppStarters = oppSet.length
@@ -218,7 +223,7 @@ export default async function StartSitPage({
                   <td className="w-20 py-2 text-fg-subtle">{s.slot.replace("_", " ")}</td>
                   <td className="py-2">
                     {p ? p.name : <span className="text-fg-subtle">Empty</span>}
-                    {p?.status && <span className="ml-2 text-xs text-warn-300">{p.status}</span>}
+                    {p && <InjuryTag injury={p.injury} status={p.status} />}
                   </td>
                   <td className="py-2 text-fg-subtle">{p ? `${p.team ?? ""}${p.opponent ? ` vs ${p.opponent}` : ""}` : ""}</td>
                   <td className="py-2 text-right">{p ? fmt(p.projection) : ""}</td>
@@ -252,7 +257,8 @@ export default async function StartSitPage({
                 <td className="w-20 py-2 text-fg-subtle">{p.position}</td>
                 <td className="py-2">
                   {p.name}
-                  {(p.note || p.status) && <span className="ml-2 text-xs text-warn-300">{p.note ?? p.status}</span>}
+                  <InjuryTag injury={p.injury} status={p.status} />
+                  {p.note && <span className="ml-2 text-xs text-warn-300">{p.note}</span>}
                 </td>
                 <td className="py-2 text-right">{fmt(p.projection)}</td>
               </tr>

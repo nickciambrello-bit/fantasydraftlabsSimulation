@@ -1,16 +1,18 @@
 import type { RoomPlayer } from "@fantasy-labs/engine";
 import { Hint } from "./hint";
+import { InjuryTag } from "./injury-tag";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 // Tier badge, boom / bust odds and draft-board flags next to a player's name
 // (engine draft/signals.ts, projections/boomBust.ts). None of them change the
 // board order; hover or tap for the reason (see Hint).
-export function PlayerTags({ player }: { player: Pick<RoomPlayer, "position" | "tier" | "signals" | "boomBust"> }) {
+export function PlayerTags({ player }: { player: Pick<RoomPlayer, "position" | "tier" | "signals" | "boomBust" | "injury"> }) {
   const bb = player.boomBust;
   const top = player.position === "QB" || player.position === "TE" ? 6 : 12;
   return (
     <>
+      <InjuryTag injury={player.injury} />
       {player.tier !== undefined && (
         <Hint
           text={`Tier ${player.tier} at ${player.position}: players in a tier project about the same, so take the one your roster needs.`}

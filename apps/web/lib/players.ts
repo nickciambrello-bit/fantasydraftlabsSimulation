@@ -1,6 +1,8 @@
 // Helpers for turning messy uploaded ranking rows into clean, matchable
 // player records, and matching them against Sleeper's player database.
 
+import { buildInjuryReport, parseNflverseInjuries, type InjuryInfo, type PracticeReport } from "./injuries";
+
 const SUFFIXES = ["jr", "sr", "ii", "iii", "iv", "v"];
 
 // Strips punctuation, suffixes, and extra whitespace so names from different
@@ -102,6 +104,8 @@ type RawPlayer = {
   depth_chart_order?: number | null;
   depth_chart_position?: string | null;
   injury_status?: string | null;
+  injury_body_part?: string | null;
+  injury_notes?: string | null;
 };
 let playersDb: { at: number; raw: Record<string, RawPlayer> } | null = null;
 
@@ -153,9 +157,11 @@ export async function fetchRbDepthChart(): Promise<DepthChartRow[]> {
 export function buildPlayerMatchIndex(players: SleeperPlayerLite[]) {
   const byNameAndPosition = new Map<string, SleeperPlayerLite>();
   const byNameOnly = new Map<string, SleeperPlayerLite>();
+  const byNameAndTeam = new Map<string, SleeperPlayerLite>();
 
   for (const player of players) {
     const normalized = normalizePlayerName(player.full_name);
+    if (player.team) byNameAndTeam.set(`${normalized}|${player.team}`, player);
     if (player.position) {
       byNameAndPosition.set(`${normalized}|${player.position}`, player);
     }
@@ -168,8 +174,13 @@ export function buildPlayerMatchIndex(players: SleeperPlayerLite[]) {
   }
 
   return {
-    match(name: string, position: string | null): SleeperPlayerLite | null {
+    match(name: string, position: string | null, team?: string | null): SleeperPlayerLite | null {
       const normalized = normalizePlayerName(name);
+      // Same name and team settles most look-alikes (two players named Josh Allen, etc.).
+      if (team) {
+        const onTeam = byNameAndTeam.get(`${normalized}|${team}`);
+        if (onTeam && (!position || onTeam.position === position)) return onTeam;
+      }
       if (position) {
         const exact = byNameAndPosition.get(`${normalized}|${position}`);
         if (exact) return exact;
@@ -188,4 +199,35 @@ export async function fetchPlayerNames(): Promise<Map<string, { name: string; po
     out.set(id, { name: p.full_name ?? id, position: p.position });
   }
   return out;
+}
+
+let practiceCache: { at: number; season: number; map: Map<string, PracticeReport> } | null = null;
+
+/** nflverse's copy of the NFL practice report for a season (credit: nflverse), refreshed hourly. Empty if unavailable. */
+async function fetchPracticeReport(season: number): Promise<Map<string, PracticeReport>> {
+  if (practiceCache && practiceCache.season === season && Date.now() - practiceCache.at < 3600e3) return practiceCache.map;
+  try {
+    const res = await fetch(`https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_${season}.csv`, { cache: "no-store" });
+    const map = res.ok ? parseNflverseInjuries(await res.text()) : new Map<string, PracticeReport>();
+    practiceCache = { at: Date.now(), season, map };
+    return map;
+  } catch {
+    return new Map();
+  }
+}
+
+/**
+ * Injury status (Sleeper) plus the latest NFL practice report (nflverse) for
+ * every fantasy player with injury news, keyed by Sleeper player id. Statuses
+ * here can be up to 12 hours old; pages with this week's projections override
+ * them with Sleeper's live status (withLiveStatus). Never throws: no report
+ * just means no injury tags.
+ */
+export async function fetchInjuryReport(season: number = new Date().getUTCMonth() < 2 ? new Date().getUTCFullYear() - 1 : new Date().getUTCFullYear()): Promise<Map<string, InjuryInfo>> {
+  try {
+    const [raw, practice] = await Promise.all([sleeperPlayersDb(), fetchPracticeReport(season)]);
+    return buildInjuryReport(raw, practice);
+  } catch {
+    return new Map();
+  }
 }

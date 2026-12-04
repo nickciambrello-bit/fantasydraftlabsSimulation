@@ -10,7 +10,7 @@ import { buildKeeperRankings, loadSeasonModel } from "@/lib/seasonModel";
 import type { LeagueRules } from "@/lib/leagueRules";
 import { fetchLeagueSeasonChain, fetchSleeperDraftDetail, fetchSleeperDrafts, fetchSleeperDraftPicks, fetchSleeperRosters } from "@/lib/sleeper";
 import { fetchTradedPicks } from "@/lib/sleeperSeason";
-import { normalizePlayerName } from "@/lib/players";
+import { fetchInjuryReport, normalizePlayerName } from "@/lib/players";
 
 const DRAFTABLE = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
 
@@ -245,7 +245,7 @@ export type DraftSetupInput = {
 };
 
 export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<DraftRoomSetup> {
-  const [model, tradedPicks, sleeperUser] = await Promise.all([
+  const [model, tradedPicks, sleeperUser, injuries] = await Promise.all([
     loadSeasonModel(input.sleeperLeagueId, input.seed, input.rules),
     fetchTradedPicks(input.sleeperLeagueId),
     input.sleeperUsername
@@ -253,6 +253,7 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null)
       : Promise.resolve(null),
+    fetchInjuryReport(),
   ]);
   const { rosters, names, draftSeason, draftRounds: rounds, slots } = model;
   const teams = rosters.map((r) => ({ id: String(r.roster_id), name: names[r.roster_id]?.name ?? `Team ${r.roster_id}` }));
@@ -329,6 +330,11 @@ export async function buildDraftRoomSetup(input: DraftSetupInput): Promise<Draft
   if (!rankingInfo) players = leagueMarketOrder(players, curve, LEAGUE_CURVE_BLEND);
   players.forEach((p, i) => (p.rank = i + 1));
   annotateBoard(players, draftSeason, flags, draftRiskInfo(draftSeason), keepers.map((k) => k.player));
+  // Injury tags: display only, after the order is set.
+  for (const p of [...players, ...keepers.map((k) => k.player)]) {
+    const inj = injuries.get(p.sleeper_player_id ?? p.id);
+    if (inj) p.injury = inj;
+  }
 
   // Sleeper's own draft order, once next year's draft is set up.
   let realOrder: string[] | null = null;

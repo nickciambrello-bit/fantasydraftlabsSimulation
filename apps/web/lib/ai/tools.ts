@@ -41,7 +41,8 @@ import { logPredictions } from "@/lib/ledger/log";
 import { outlookPredictions, startSitPredictions, tradePrediction, waiverPredictions } from "@/lib/ledger/predictions";
 import { loadLedger, summarizeLedger } from "@/lib/ledger/report";
 import { loadClaims } from "@/lib/faabClaims";
-import { normalizePlayerName } from "@/lib/players";
+import { fetchInjuryReport, normalizePlayerName } from "@/lib/players";
+import { describeInjury, injuryForTool, injurySeverity, withLiveStatus, type InjuryInfo } from "@/lib/injuries";
 import { buildKeeperRankings, keeperCostRound, loadSeasonModel, makeNextSeasonValue } from "@/lib/seasonModel";
 import { canKeep, fetchSavedRules } from "@/lib/leagueRules";
 import { loadManagerTendencies } from "@/lib/managerTendencies";
@@ -294,7 +295,7 @@ const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper f
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
 The person signed in with their Fantasy Draft Labs account; tools only reach leagues they connected in the app (call my_leagues to see them). If they have none, send them to the app to connect a Sleeper league.
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
-Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. For trash talk, recaps and videos, league_storylines has weekly awards, power rankings, roasts, head-to-head history and share-card pictures. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
+Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). injury_report lists injured players across the league (status, body part, latest NFL practice report, starters at risk); injury fields elsewhere carry the same summary. Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. For trash talk, recaps and videos, league_storylines has weekly awards, power rankings, roasts, head-to-head history and share-card pictures. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
 Each league's rules (keeper count and cost, undrafted penalty, keeper years, draft order and lottery, playoff seeding) come from its League rules page in the app; JandO's are: 1 keeper kept at the round he was drafted (undrafted: next-season ADP round + 2) for one year, snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
 
@@ -379,9 +380,10 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const roster = findRoster(rosters, users, names, a.team, d);
       const week = currentWeek(state);
-      const [now, next] = await Promise.all([
+      const [now, next, injuries] = await Promise.all([
         fetchWeekProjections(state.season, week),
         fetchWeekProjections(state.season, week + 1).catch(() => new Map<string, WeekProjection>()),
+        fetchInjuryReport(Number(state.season)),
       ]);
       const scoring = league.scoring_settings ?? {};
       const reserve = new Set(roster.reserve ?? []);
@@ -394,6 +396,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           position: now.get(pid) ? p.position : fallback?.position ?? "?",
           nflTeam: p.team ?? fallback?.team ?? null,
           injuryStatus: p.status ?? fallback?.injuryStatus ?? null,
+          injury: injuryForTool(withLiveStatus(injuries.get(pid), now.get(pid) ? p.status : fallback?.injuryStatus)),
           slot: reserve.has(pid) ? "IR" : taxi.has(pid) ? "Taxi" : undefined,
           [`week${week}Projection`]: r1(p.projection),
           [`week${week}Range`]: now.get(pid) ? (({ floor, median, ceiling }) => ({ floor, median, ceiling }))(weekOutlook(p, scoring)) : null,
@@ -406,6 +409,70 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         ...teamLabel(names, users, roster),
         record: `${roster.settings.wins}-${roster.settings.losses}${roster.settings.ties ? `-${roster.settings.ties}` : ""}`,
         players,
+      };
+    })
+  );
+
+  server.registerTool(
+    "injury_report",
+    {
+      title: "Injury report",
+      description:
+        "Injured players on the league's rosters (or one team's): Sleeper's game status (Questionable, Doubtful, Out, IR, PUP, suspended) with body part, the latest official NFL practice report (did not practice / limited / full, via nflverse), whether he is in that team's Sleeper starting lineup this week, and which teams are hit hardest. Use it for lineup checks before kickoff, waiver urgency, and league banter.",
+      inputSchema: {
+        league_id: leagueId,
+        team: team.describe("One team (team name, Sleeper username or roster id). Leave empty for every team in the league."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; team?: string }) => {
+      const { id, d } = await resolveLeague(ctx, a.league_id);
+      const { state, rosters, users, names } = await loadLeagueBasics(id);
+      const week = currentWeek(state);
+      const [projections, injuries, matchups] = await Promise.all([
+        fetchWeekProjections(state.season, week).catch(() => new Map<string, WeekProjection>()),
+        fetchInjuryReport(Number(state.season)),
+        fetchMatchups(id, week),
+      ]);
+      const teams = a.team ? [findRoster(rosters, users, names, a.team, d)] : rosters;
+      const rank = { out: 0, doubtful: 1, questionable: 2 } as Record<string, number>;
+      const report = teams.map((r) => {
+        const starters = new Set((matchups.find((m) => m.roster_id === r.roster_id)?.starters ?? []).filter((x) => x && x !== "0"));
+        const reserve = new Set(r.reserve ?? []);
+        const hurt = (r.players ?? [])
+          .map((pid) => {
+            const proj = projections.get(pid);
+            const info: InjuryInfo | null = withLiveStatus(injuries.get(pid), proj ? proj.injuryStatus : undefined);
+            if (!info || (!info.status && info.practice?.level === "FP")) return null;
+            return {
+              player: proj?.name ?? pid,
+              position: proj?.position ?? null,
+              nflTeam: proj?.team ?? null,
+              status: info.status,
+              bodyPart: info.bodyPart,
+              practice: info.practice ? `${info.practice.level} (week ${info.practice.week})` : null,
+              summary: describeInjury(info),
+              inStartingLineup: starters.has(pid),
+              onIrSlot: reserve.has(pid),
+              severity: injurySeverity(info.status),
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => !!x)
+          .sort((x, y) => Number(y.inStartingLineup) - Number(x.inStartingLineup) || (rank[x.severity ?? ""] ?? 3) - (rank[y.severity ?? ""] ?? 3));
+        const startersOut = hurt.filter((h) => h.inStartingLineup && h.severity === "out").map((h) => h.player);
+        const startersQuestionable = hurt.filter((h) => h.inStartingLineup && (h.severity === "questionable" || h.severity === "doubtful")).map((h) => h.player);
+        return { ...teamLabel(names, users, r), startersOut, startersQuestionable, injured: hurt };
+      });
+      return {
+        week,
+        teamsHitHardest: [...report]
+          .sort((x, y) => y.startersOut.length * 2 + y.startersQuestionable.length - (x.startersOut.length * 2 + x.startersQuestionable.length) || y.injured.length - x.injured.length)
+          .slice(0, 3)
+          .filter((t) => t.injured.length)
+          .map((t) => ({ team: t.team, startersOut: t.startersOut.length, startersQuestionable: t.startersQuestionable.length, injuredOnRoster: t.injured.length })),
+        teams: report,
+        sources:
+          "Game status and body part: Sleeper, live this week. Practice: the NFL's official practice report via nflverse (DNP = did not practice, LP = limited, FP = full); it can lag a day or two, so check the week it names. A starter listed Out still in a Sleeper lineup scores 0: flag it.",
       };
     })
   );
@@ -424,7 +491,8 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const me = findRoster(rosters, users, names, a.team, d);
       const week = a.week ?? currentWeek(state);
-      const [matchups, projections] = await Promise.all([fetchMatchups(id, week), fetchWeekProjections(state.season, week)]);
+      const [matchups, projections, injuries] = await Promise.all([fetchMatchups(id, week), fetchWeekProjections(state.season, week), fetchInjuryReport(Number(state.season))]);
+      const injuryOf = (pid: string, status: string | null | undefined) => injuryForTool(withLiveStatus(injuries.get(pid), status));
       const scoring = league.scoring_settings ?? {};
       const slots = league.roster_positions ?? [];
       const mine = matchups.find((m) => m.roster_id === me.roster_id);
@@ -465,7 +533,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         sleeperLineupMatchesAdvice: current.size === 0 ? null : ![...starterIds].some((x) => !current.has(x)),
         recommendedLineup: advice.lineup.map((s) => {
           const p = s.player ? byId.get(s.player.id) : null;
-          return { slot: s.slot, player: p?.name ?? null, nflTeam: p?.team ?? null, opponent: p?.opponent ?? null, status: p?.status ?? null, ...(p ? weekOutlook(p, scoring) : { projection: 0 }) };
+          return { slot: s.slot, player: p?.name ?? null, nflTeam: p?.team ?? null, opponent: p?.opponent ?? null, status: p?.status ?? null, injury: p ? injuryOf(p.id, p.status) : null, ...(p ? weekOutlook(p, scoring) : { projection: 0 }) };
         }),
         changesFromProjectionLineup: advice.changes.map((c) => ({
           start: nameOf(c.in.id),
@@ -482,7 +550,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         bench: roster
           .filter((p) => !starterIds.has(p.id))
           .sort((x, y) => y.projection - x.projection)
-          .map((p) => ({ player: p.name, position: p.position, ...weekOutlook(p, scoring), note: p.note ?? p.status ?? undefined })),
+          .map((p) => ({ player: p.name, position: p.position, ...weekOutlook(p, scoring), injury: injuryOf(p.id, p.status), note: p.note ?? p.status ?? undefined })),
         method: `${WEEK_METHOD} Each player's week is simulated 6,000 times from that range. Opponent uses the lineup set in Sleeper, or their best projected lineup. Out/IR/suspended = 0. The lineup maximizes the chance to WIN, not projected points: as an underdog it can trade a little projection for ceiling, as a favorite for floor (only when the gain beats simulation noise). It differs from the highest-projected lineup in under 1% of weeks, and on 88,000 real team-weeks (2024-25) those differences won about as often as the highest-projected lineup: treat floor vs ceiling as a tie-breaker.`,
       };
     })
@@ -508,7 +576,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const { id, d } = await resolveLeague(ctx, a.league_id);
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const week = a.week ?? currentWeek(state);
-      const projections = await fetchWeekProjections(state.season, week);
+      const [projections, injuries] = await Promise.all([fetchWeekProjections(state.season, week), fetchInjuryReport(Number(state.season))]);
       const scoring = league.scoring_settings ?? {};
       const owner = new Map<string, string>();
       for (const r of rosters) for (const pid of r.players ?? []) owner.set(pid, names[r.roster_id]?.name ?? `Team ${r.roster_id}`);
@@ -550,6 +618,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           nflTeam: p.team,
           opponent: p.opponent,
           injuryStatus: p.status,
+          injury: injuryForTool(withLiveStatus(injuries.get(p.id), p.status)),
           rosteredBy: owner.get(p.id) ?? "free agent",
           ...weekOutlook(p, scoring),
           ...(() => {
@@ -597,9 +666,10 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const weekNumbers = Array.from({ length: Math.max(1, lastWeek - week + 1) }, (_, i) => week + i);
       const isFaab = settings.waiver_type === 2;
       const budget = settings.waiver_budget || 100;
-      const [weekly, claims] = await Promise.all([
+      const [weekly, claims, injuries] = await Promise.all([
         Promise.all(weekNumbers.map((w) => fetchWeekProjections(state.season, w))),
         isFaab ? loadClaims(id, week, budget, scoring).catch(() => [] as FaabClaim[]) : Promise.resolve([] as FaabClaim[]),
+        fetchInjuryReport(Number(state.season)),
       ]);
       const info = new Map<string, WeekProjection>();
       for (const map of weekly) for (const [pid, p] of map) if (!info.has(pid)) info.set(pid, p);
@@ -676,6 +746,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
             position: pi?.position,
             nflTeam: pi?.team ?? null,
             injuryStatus: pi?.injuryStatus ?? null,
+            injury: injuryForTool(withLiveStatus(injuries.get(p.player.id), pi?.injuryStatus)),
             projectedPointsOverWindow: r1(total(p.player.id)),
             thisWeek: info.get(p.player.id) && weeklyNow.get(p.player.id)
               ? (({ projection, floor, median, ceiling }) => ({ projection, floor, median, ceiling }))(weekOutlook(weekPlayer(p.player.id, weeklyNow.get(p.player.id), scoring), scoring))
@@ -1181,6 +1252,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           boomPct: p.boomBust ? Math.round(p.boomBust.boom * 100) : null,
           bustPct: p.boomBust ? Math.round(p.boomBust.bust * 100) : null,
           flags: (p.signals ?? []).map((s) => `${s.tone === "good" ? "+" : "-"} ${s.label}: ${s.why}`),
+          injury: injuryForTool(p.injury),
         })),
         boardNote: `Tier = players at a position who project about the same; between them, take the one the roster needs. Flags are last-season signals and ADP price fixes that held in 5-6 of 6 past seasons but are small (about 0.5-2.5 pts/game) and did not beat the draft price when combined, so they never change the order: use them to explain picks and break ties inside a tier. ${BOOM_BUST_NOTE}`,
       };

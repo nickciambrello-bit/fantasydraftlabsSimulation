@@ -45,7 +45,7 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
       <p className="eyebrow mt-3">League rules</p>
       <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight">{league.name}</h1>
       <p className="mb-6 mt-2 text-sm text-fg-subtle">
-        Every tool uses these rules. The top part comes straight from Sleeper. The rest Sleeper doesn&apos;t know, so set it once here.
+        Every tool uses these rules. Most come straight from Sleeper. Switch on any house rules Sleeper doesn&apos;t know about.
         {!existingSettings?.confirmed && " These are suggested defaults until you save."}
       </p>
 
@@ -60,6 +60,8 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
           />
           <Row label="Playoff teams" value={String(sleeperLeague.settings?.playoff_teams ?? "?")} />
           <Row label="Game vs league median" value={sleeperLeague.settings?.league_average_match === 1 ? "Yes, every week" : "No"} />
+          <Row label="Divisions" value={sleeperLeague.settings?.divisions ? String(sleeperLeague.settings.divisions) : "None"} />
+          <Row label="Keepers per team" value={sleeperKeepers ? String(sleeperKeepers) : "None"} />
           <div>
             <dt className="mb-2 text-fg-muted">Roster</dt>
             <dd className="flex flex-wrap gap-2">
@@ -73,12 +75,12 @@ export default async function LeagueSettingsPage({ params }: { params: { id: str
           </div>
         </dl>
 
-        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-fg-subtle">Your league&apos;s rules</h2>
+        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-fg-subtle">House rules</h2>
         <RulesForm
           leagueId={league.id}
           initial={rules}
           keepersEnabled={keepersEnabled}
-          sleeperKeepers={sleeperKeepers}
+          sleeper={{ keepers: sleeperKeepers, divisions: Number(sleeperLeague.settings?.divisions ?? 0), playoffTeams: Number(sleeperLeague.settings?.playoff_teams ?? 0) }}
           base={{
             scoring_type: scoringType,
             scoring_settings: sleeperLeague.scoring_settings,

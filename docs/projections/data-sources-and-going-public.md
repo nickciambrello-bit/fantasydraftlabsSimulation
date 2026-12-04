@@ -40,6 +40,19 @@ The same facts live in code: each plug-in in `packages/projections/fdl_proj/sour
 - Terms as published: API keys by request. The pricing page lists a free key for non-production use, a Premium key ($8.99/month, included with their HOF plan) for "personal & non-commercial apps", and a custom Commercial license with redistribution rights. Their API terms (2020) also forbid redistributing the data and using it to compete with FantasyPros.
 - Why it's here: expert consensus is the classic thing to blend with. If we ever want it, the Premium key is the cheap personal option. A public or paid product needs their Commercial license.
 
+### Injury status and practice reports (December 2026)
+
+- **Game status, body part, notes:** Sleeper's player database (fetched at most twice a day per server, same as before) and Sleeper's weekly projections (live status). Same Sleeper terms as above: fine for personal use, needs Sleeper's license for a paid product. Swap point: `fetchInjuryReport` in `apps/web/lib/players.ts`.
+- **Practice participation (DNP / limited / full):** nflverse's copy of the NFL's official practice report (`injuries_<season>.csv`, nflverse-data releases). Sleeper's free API has no practice data. Credit nflverse wherever it is shown (the tag's tooltip does). It lags the real report by a day or two, so every tag names the week.
+- **Licensed replacements:** SportsDataIO, Sportradar or Rotowire injury feeds. The app only needs `InjuryInfo` from `apps/web/lib/injuries.ts`, so a new feed is one function.
+- Injury tags are display only. They do not change any projection, value or board order; the old rule (Out / IR / suspended project 0 this week) is unchanged.
+
+### Rankings people import themselves (FantasyPros, Footballguys, any site)
+
+- The person uploads a file they exported, or pastes a table they copied, from their own account. We store it privately in their account (row-level security) and use it only for their own boards. We never scrape FantasyPros or Footballguys, never fetch their pages with someone's login, and never show one person's imported rankings to anyone else.
+- That matches both sites' terms for personal use. A public "consensus from FantasyPros" feature would need FantasyPros' Commercial license; Footballguys has no public API.
+- Code: `apps/web/lib/rankingImport.ts` (recognizes FantasyPros cheat sheet, rankings and ADP exports, Footballguys exports and plain lists), page `/rankings/upload`.
+
 ## Rules the code follows so going public doesn't need a rebuild
 
 1. **One plug-in per source, same shape every time.** Stats, rosters, schedules and market (ADP) each have a small module. A licensed feed is a new module with the same functions and columns; the model doesn't change.

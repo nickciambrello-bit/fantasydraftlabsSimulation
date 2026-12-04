@@ -13,7 +13,7 @@ Goal: any home league can describe its own rules, and every simulation, keeper v
 | Lottery | None; weighted drawing (choose teams in it, picks drawn, chances per team); equal-odds drawing; Royal Rumble |
 | Playoffs | Teams and byes (from Sleeper); division winners get nothing extra / a guaranteed seed / the top seeds; last N seeds by most points; weekly game against the league median (read from Sleeper automatically) |
 
-Presets: Standard, JandO, Lottery for non-playoff teams, No tanking (consolation winner first), Escalating keepers.
+On the page, everything Sleeper knows is imported automatically (size, scoring, roster, playoff teams, divisions, keeper count, median game). The rest are **house rules**: on/off switches, each with its few details, defined in one list in `apps/web/lib/houseRules.ts` (Keepers, Draft lottery, Different draft order, Wild card by total points, Division winners get a playoff edge). To add a house rule, add one entry there; a test checks that every LeagueRules setting belongs to exactly one switch.
 
 ## Common home-league rules not supported yet
 
@@ -26,4 +26,4 @@ Ranked by how often they come up and how much they change the numbers:
 5. **Taxi squads and rookie drafts** (dynasty), and multi-year keeper histories from earlier seasons (only this year's keepers are read from Sleeper, so a 2-or-more-year limit can't yet check years before that).
 6. **Playoff reseeding and two-week championship games** (Sleeper settings; the sim reseeds every round and plays one week per round).
 
-Next step after this: let a commissioner paste the league's rulebook and have Claude fill in these settings, with a "here's what I understood" check, and flag anything that doesn't fit.
+New house rules get added to the switch list as leagues ask for them.

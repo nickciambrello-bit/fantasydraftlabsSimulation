@@ -3,6 +3,9 @@ import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
 import { faabBidAdvice, rankPickups, SLOT_ELIGIBILITY, type FaabClaim, type WeekRoster } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
+import { InjuryTag } from "@/components/injury-tag";
+import { withLiveStatus } from "@/lib/injuries";
+import { fetchInjuryReport } from "@/lib/players";
 import { logPredictions } from "@/lib/ledger/log";
 import { waiverPredictions } from "@/lib/ledger/predictions";
 import { loadClaims } from "@/lib/faabClaims";
@@ -104,11 +107,12 @@ export default async function WaiversPage({
   const weekNumbers = Array.from({ length: Math.max(1, lastWeek - week + 1) }, (_, i) => week + i);
 
   const isFaab = settings.waiver_type === 2;
-  const [weeklyProjections, claims] = await Promise.all([
+  const [weeklyProjections, claims, injuryReport] = await Promise.all([
     Promise.all(weekNumbers.map((w) => fetchWeekProjections(state.season, w))),
     isFaab
       ? loadClaims(league.sleeper_league_id, week, settings.waiver_budget || 100, scoring).catch(() => [] as FaabClaim[])
       : Promise.resolve([] as FaabClaim[]),
+    fetchInjuryReport(Number(state.season)),
   ]);
 
   const info = new Map<string, WeekProjection>();
@@ -245,7 +249,7 @@ export default async function WaiversPage({
                     <span className="text-xs text-fg-subtle">
                       {info2?.position} {info2?.team ?? ""}
                     </span>
-                    {info2?.injuryStatus && <span className="ml-2 text-xs text-warn-300">{info2.injuryStatus}</span>}
+                    <InjuryTag injury={withLiveStatus(injuryReport.get(p.player.id), info2?.injuryStatus)} />
                   </span>
                   <span className={p.netPoints > 0.05 ? "text-good-300" : "text-fg-subtle"}>+{fmt(p.netPoints)} pts</span>
                 </div>

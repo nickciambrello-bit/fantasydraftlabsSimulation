@@ -14,11 +14,13 @@ import {
   type TeamOutlook,
 } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
+import { InjuryTag } from "@/components/injury-tag";
+import { withLiveStatus } from "@/lib/injuries";
 import { logPredictions } from "@/lib/ledger/log";
 import { outlookPredictions, tradePrediction } from "@/lib/ledger/predictions";
 import { keeperCostRound, makeAgeOf, makeNextSeasonValue, rulesSimOptions, sleeperSimOptions } from "@/lib/seasonModel";
 import { canKeep, describeDraftOrder, fetchSavedRules, resolveRules } from "@/lib/leagueRules";
-import { fetchPlayerBirthDates } from "@/lib/players";
+import { fetchInjuryReport, fetchPlayerBirthDates } from "@/lib/players";
 import { buildTradeContext, counterOffers, tradeQuery, tradeWorth, type FullTrade } from "@/lib/tradeTools";
 import { buildManagerNameLookup, fetchSleeperDraftPicks, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
@@ -138,12 +140,13 @@ export default async function TradePage({
   const playoffNumbers = Array.from({ length: rounds }, (_, i) => playoffStart + i).filter((w) => w >= week);
   const allNumbers = [...regularNumbers, ...playoffNumbers];
 
-  const [projectionMaps, matchupLists, tradedPicks, draftPicks, birthDates] = await Promise.all([
+  const [projectionMaps, matchupLists, tradedPicks, draftPicks, birthDates, injuryReport] = await Promise.all([
     Promise.all(allNumbers.map((w) => fetchWeekProjections(state.season, w))),
     Promise.all(regularNumbers.map((w) => fetchMatchups(league.sleeper_league_id, w))),
     fetchTradedPicks(league.sleeper_league_id),
     fetchSleeperDraftPicks(league.sleeper_league_id).catch(() => []),
     fetchPlayerBirthDates().catch(() => new Map<string, string>()),
+    fetchInjuryReport(Number(state.season)),
   ]);
 
   // Next season's draft picks: every team's own rounds, moved where they've been traded.
@@ -340,7 +343,7 @@ export default async function TradePage({
               <input type="checkbox" name={name} value={id} defaultChecked={chosen.includes(id)} />
               <span className="flex-1">
                 {label(id)} <span className="text-xs text-fg-subtle">{info.get(id)?.position ?? ""} {info.get(id)?.team ?? ""}</span>
-                {info.get(id)?.injuryStatus && <span className="ml-1 text-xs text-warn-300">{info.get(id)?.injuryStatus}</span>}
+                <InjuryTag injury={withLiveStatus(injuryReport.get(id), info.get(id)?.injuryStatus)} />
               </span>
               <span className="text-xs text-fg-subtle">{fmt(ros(id))}</span>
             </label>
