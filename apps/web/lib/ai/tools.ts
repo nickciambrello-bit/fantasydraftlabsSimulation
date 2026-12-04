@@ -1312,7 +1312,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     {
       title: "League trade history",
       description:
-        "Every completed trade in the league over the last few seasons with hindsight: what each team got, how many points those players scored in that team's starting lineup after the trade (rest of that season), and which player each traded pick turned into. Use it for 'who won that trade', a manager's trading habits, or what similar deals have looked like in this league.",
+        "Every completed trade in the league over the last few seasons, graded as of now (re-graded every week): what each team got, a score (value each side has gotten so far), each side's share and letter grade (A way ahead, C about even, F way behind), how the grade moved (4 weeks in, end of each season, now), and which player each traded pick turned into. Use it for 'who won that trade', a manager's trading habits, or what similar deals have looked like in this league.",
       inputSchema: {
         league_id: leagueId,
         seasons: z.number().int().min(1).max(5).default(3),
@@ -1330,8 +1330,8 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         rows = rows.filter((row) => row.sides.some((s) => s.rosterId === r.roster_id));
       }
       return {
-        trades: rows,
-        note: "starterPoints = points the received players scored in the receiving team's starting lineup from the trade week to the end of that season. Picks show the player taken with them once that draft happened.",
+        trades: rows.map(({ timeline: _timeline, ...row }) => row),
+        note: "value = points the received players scored in the receiving team's starting lineup since the trade (all seasons since, so keepers keep counting) + traded picks. A pick counts at this league's typical value for its round until used, then as the drafted player's starter points for the team that picked (plus the round's typical value for the rest of his first season). Grades compare each side's share with an even split; null = too early. checkpoints = the grade 4 weeks in, at the end of each season and now.",
       };
     })
   );

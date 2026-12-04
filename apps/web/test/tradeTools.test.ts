@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LeagueTeam, SimWeek, TeamOutlook } from "@fantasy-labs/engine";
 import { buildTradeContext, counterOffers, findTrades, tradeQuery, tradeWorth } from "@/lib/tradeTools";
-import { summarizeTrade } from "@/lib/tradeHistory";
+import { gradeFor, gradeTrade, pickRoundValues, type DraftInfo, type SeasonWeeks } from "@/lib/tradeHistory";
 import { DEFAULT_RULES } from "@/lib/leagueRules";
 
 // Two-QB/two-RB league with one-slot lineups so a 2-for-1 forces a drop.
@@ -94,25 +94,75 @@ describe("trade finder", () => {
   });
 });
 
-describe("trade history", () => {
-  it("counts received players' starter points after the trade and names what picks became", () => {
-    const weeks = [
-      [{ roster_id: 1, matchup_id: 1, starters: ["p1"], players: ["p1"], points: 10, players_points: { p1: 10 } }],
-      [{ roster_id: 2, matchup_id: 1, starters: ["p1"], players: ["p1"], points: 12, players_points: { p1: 12 } }],
-      [{ roster_id: 2, matchup_id: 1, starters: [], players: ["p1"], points: 0, players_points: { p1: 30 } }],
-    ];
-    const row = summarizeTrade(
-      { type: "trade", status: "complete", leg: 2, roster_ids: [1, 2], adds: { p1: 2 }, draft_picks: [{ season: "2026", round: 1, roster_id: 2, previous_owner_id: 2, owner_id: 1 }] },
+describe("trade history grades", () => {
+  const m = (rid: number, starters: string[], pts: Record<string, number>) => ({ roster_id: rid, matchup_id: 1, starters, players: Object.keys(pts), points: Object.values(pts).reduce((a, b) => a + b, 0), players_points: pts });
+  const name = (r: number) => `Team ${r}`;
+  const player = (id: string) => ({ name: id.toUpperCase(), position: "RB" });
+
+  it("grades by share of value against an even split", () => {
+    expect(gradeFor(70, 2, 200)).toBe("A");
+    expect(gradeFor(58, 2, 200)).toBe("B");
+    expect(gradeFor(50, 2, 200)).toBe("C");
+    expect(gradeFor(40, 2, 200)).toBe("D");
+    expect(gradeFor(20, 2, 200)).toBe("F");
+    expect(gradeFor(90, 2, 10)).toBeNull(); // too early
+  });
+
+  it("counts starter points since the trade, across seasons, and values unused picks at the round's typical worth", () => {
+    // 2025: trade in week 2. Team 2 gets p1 (starts weeks 2 and 4, benched week 3).
+    // 2026: Team 2 keeps p1 and starts him week 1.
+    const s2025: SeasonWeeks = { season: 2025, weeks: [[m(2, ["p1"], { p1: 50 })], [m(2, ["p1"], { p1: 12 })], [m(2, [], { p1: 30 })], [m(2, ["p1"], { p1: 20 })]] };
+    const s2026: SeasonWeeks = { season: 2026, weeks: [[m(2, ["p1"], { p1: 18 })]] };
+    const drafts = new Map<number, DraftInfo>();
+    const row = gradeTrade(
+      { type: "trade", status: "complete", leg: 2, roster_ids: [1, 2], adds: { p1: 2 }, draft_picks: [{ season: "2027", round: 1, roster_id: 2, previous_owner_id: 2, owner_id: 1 }] },
       2025,
-      weeks,
-      (r) => `Team ${r}`,
-      (id) => ({ name: id.toUpperCase(), position: "RB" }),
-      () => "Rookie Star (RB)"
+      [s2026, s2025],
+      drafts,
+      () => 40,
+      name,
+      player
     );
     const two = row.sides.find((s) => s.rosterId === 2)!;
-    expect(two.starterPoints).toBe(12); // week 2 as a starter; week 3 on the bench doesn't count
+    expect(two.starterPoints).toBe(50); // 12 + 20 + 18; week 1 was before the trade, week 3 on the bench
     const one = row.sides.find((s) => s.rosterId === 1)!;
-    expect(one.picks[0]).toMatchObject({ season: 2026, round: 1, fromTeam: "Team 2", became: "Rookie Star (RB)" });
-    expect(row.summary).toMatch(/Team 2 got 12 more starter points/);
+    expect(one.picks[0]).toMatchObject({ season: 2027, round: 1, fromTeam: "Team 2", became: null, value: 40, estimated: true });
+    expect(row.score).toBe("Team 1 40 – Team 2 50");
+    expect(two.share).toBeCloseTo(55.6, 1);
+    expect(two.grade).toBe("C");
+    expect(row.timeline.map((t) => `${t.season}-${t.week}`)).toEqual(["2025-2", "2025-3", "2025-4", "2026-1"]);
+    expect(row.checkpoints.map((c) => c.label)).toEqual(["Now"]); // short test seasons: no 4-weeks-in or end-of-season marks
+  });
+
+  it("switches a used pick to the drafted player's points for the team that picked", () => {
+    const s2025: SeasonWeeks = { season: 2025, weeks: [[m(2, ["vet"], { vet: 10 })], [m(2, ["vet"], { vet: 10 })]] };
+    // 2026 draft: Team 1 used Team 2's round-1 pick (slot 5) on "rook", who scores 60 + 60.
+    const s2026: SeasonWeeks = { season: 2026, weeks: [[m(1, ["rook"], { rook: 60 })], [m(1, ["rook"], { rook: 60 })]] };
+    const drafts = new Map<number, DraftInfo>([
+      [2026, { slotOf: new Map([[2, 5]]), picks: [{ round: 1, pick_no: 5, draft_slot: 5, roster_id: 1, player_id: "rook", is_keeper: false, metadata: { first_name: "Rook", last_name: "Ie", position: "WR" } }] }],
+    ]);
+    const row = gradeTrade(
+      { type: "trade", status: "complete", leg: 1, roster_ids: [1, 2], adds: { vet: 2 }, draft_picks: [{ season: "2026", round: 1, roster_id: 2, previous_owner_id: 2, owner_id: 1 }] },
+      2025,
+      [s2025, s2026],
+      drafts,
+      () => 100,
+      name,
+      player
+    );
+    const one = row.sides.find((s) => s.rosterId === 1)!;
+    // 2 of a 2-week season played: no expected points left, 120 actual.
+    expect(one.picks[0]).toMatchObject({ became: "Rook Ie (WR)", value: 120, estimated: false });
+    expect(one.grade).toBe("A");
+    // Before the 2026 season the pick counted at its typical 100 vs the vet's 20.
+    expect(row.timeline[0].shares[0]).toBeGreaterThan(80);
+  });
+
+  it("learns the typical value of a pick by round from finished seasons", () => {
+    const weeks = Array.from({ length: 14 }, () => [m(1, ["a"], { a: 10 }), m(2, ["b"], { b: 5 })]);
+    const picks = ["a", "b", "a", "b", "a", "b", "a", "b"].map((id, i) => ({ round: 1, pick_no: i + 1, draft_slot: i + 1, roster_id: id === "a" ? 1 : 2, player_id: id, is_keeper: false, metadata: {} }));
+    const value = pickRoundValues([{ season: 2025, weeks }], new Map([[2025, { picks, slotOf: new Map() }]]));
+    expect(value(1)).toBe(105); // (140 + 70) / 2
+    expect(value(9)).toBeGreaterThan(0); // no data: generic curve
   });
 });
