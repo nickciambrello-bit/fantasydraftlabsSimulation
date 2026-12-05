@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "factcheck": "vite-node scripts/factcheck-jando.ts",
-    "backtest:picks": "vite-node scripts/backtest-opponent-picks.ts"
+    "backtest:picks": "vite-node scripts/backtest-opponent-picks.ts",
+    "rehearse": "vite-node --config vitest.config.ts scripts/rehearse-draft.ts"
   },
   "dependencies": {
     "@fantasy-labs/engine": "workspace:*",
