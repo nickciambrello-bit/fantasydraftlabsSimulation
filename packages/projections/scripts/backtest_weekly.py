@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fdl_proj.dataset import load_history  # noqa: E402
 from fdl_proj.ranges import weekly_ranges  # noqa: E402
 from fdl_proj.sources import nflverse  # noqa: E402
-from fdl_proj.weekly import WeeklyModel, build_week_rows, defense_allowed, vegas, weekly_points  # noqa: E402
+from fdl_proj.weekly import FEATS, FEATS_V2, WeeklyModel, build_week_rows, defense_allowed, vegas, weekly_points  # noqa: E402
 
 REC = 0.5
 
@@ -46,7 +46,11 @@ def all_rows(pre, first, last):
         inj = nflverse.injuries(s)
         inj["season"] = s
         n = 18 if s >= 2021 else 17
-        out.append(build_week_rows(s, pre, wp, vg, dfa, inj, range(1, n + 1)))
+        try:
+            snaps = nflverse.snap_counts(s)
+        except Exception:
+            snaps = None
+        out.append(build_week_rows(s, pre, wp, vg, dfa, inj, range(1, n + 1), snaps))
         print("rows", s, file=sys.stderr, flush=True)
     return pd.concat(out, ignore_index=True)
 
@@ -57,6 +61,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--first-test", type=int, default=2021)
     ap.add_argument("--last", type=int, default=2025)
+    ap.add_argument("--v1", action="store_true", help="the v1 feature set (no snap counts / role changes), for before/after")
     a = ap.parse_args()
     p = pd.read_csv(a.preds, dtype={"sleeper_id": str})
     pre = preseason_table(p)
@@ -65,7 +70,7 @@ def main():
     rows["pre_half"] = rows["pre_pts"] + REC * rows["pre_rec"]
     res = []
     for s in range(a.first_test, a.last + 1):
-        m = WeeklyModel().fit(rows[rows["season"] < s])
+        m = WeeklyModel(FEATS if a.v1 else FEATS_V2).fit(rows[rows["season"] < s])
         te = rows[(rows["season"] == s)].copy()
         pr = m.predict(te)
         te["model"] = (pr["p_std"] + REC * pr["p_rec"]).values
@@ -81,7 +86,7 @@ def main():
     # every projected player-week, played or not (for the head-to-head with Sleeper: weekly_compare.py)
     r[["season", "week", "gsis_id", "sleeper_id", "full_name", "position", "team", "opp", "n", "inj", "pre_half", "to_date", "model",
        "actual", "played", "implied", "implied_rel", "spread", "home", "def_rel", "prac", "depth_rank", "l3_pts", "l3_tgt_sh",
-       "l3_car_sh", "std_pts"]].to_csv(os.path.join(a.out, "weekly-preds-all.csv"), index=False)
+       "l3_car_sh", "std_pts", "snap_l1", "snap_l3", "gap", "vac_tgt", "vac_car"]].to_csv(os.path.join(a.out, "weekly-preds-all.csv"), index=False)
     g[["season", "week", "gsis_id", "sleeper_id", "full_name", "position", "pre_half", "to_date", "model", "actual"]].to_csv(
         os.path.join(a.out, "weekly-preds.csv"), index=False)
     json.dump(weekly_ranges(g), open(os.path.join(a.out, "weekly-ranges.json"), "w"), indent=1)

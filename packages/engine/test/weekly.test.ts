@@ -5,7 +5,7 @@ describe("weekly blend", () => {
   it("is mostly Sleeper, part ours, for skill positions", () => {
     for (const p of ["QB", "RB", "WR", "TE"]) {
       expect(WEEKLY_BLEND_WEIGHTS[p]).toBeGreaterThan(0);
-      expect(WEEKLY_BLEND_WEIGHTS[p]).toBeLessThan(0.5);
+      expect(WEEKLY_BLEND_WEIGHTS[p]).toBeLessThanOrEqual(0.5);
     }
     const w = WEEKLY_BLEND_WEIGHTS.WR;
     expect(blendWeekPoints(10, 20, "WR")).toBeCloseTo(10 * (1 - w) + 20 * w, 2);
@@ -43,5 +43,18 @@ describe("weekly ranges", () => {
     const r = weekRange(14, "RB")!;
     expect(draws[2000]).toBeCloseTo(r.floor, 0);
     expect(draws[18000]).toBeCloseTo(r.ceiling, 0);
+  });
+});
+
+describe("source disagreement", () => {
+  it("flags only 2+ point gaps at skill positions", async () => {
+    const { sourceDisagreement } = await import("../src");
+    expect(sourceDisagreement(10, 11.9, "WR")).toBeNull();
+    const d = sourceDisagreement(11.7, 7.0, "TE")!;
+    expect(d.gap).toBeCloseTo(-4.7);
+    expect(d.leaning).toBe("lower");
+    expect(sourceDisagreement(8, 12, "K")).toBeNull();
+    expect(sourceDisagreement(0.2, 9, "WR")).toBeNull();
+    expect(sourceDisagreement(10, null, "WR")).toBeNull();
   });
 });

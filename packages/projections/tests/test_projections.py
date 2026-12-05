@@ -107,3 +107,22 @@ class Ranges(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WeeklyV2(unittest.TestCase):
+    def test_v2_features_and_fit(self):
+        from fdl_proj.weekly import FEATS as WF, FEATS_V2, WeeklyModel
+        self.assertTrue(set(WF) < set(FEATS_V2))
+        for f in ("snap_l1", "snap_l3", "gap", "vac_tgt", "vac_car"):
+            self.assertIn(f, FEATS_V2)
+        rng = np.random.default_rng(1)
+        n = 600
+        d = pd.DataFrame({f: rng.random(n) for f in FEATS_V2})
+        d["snap_l1"] = np.where(rng.random(n) < 0.1, np.nan, d["snap_l1"])  # missing snaps are allowed
+        d["played"] = True
+        d["y_std"] = 10 * d["snap_l3"] + rng.normal(size=n)
+        d["y_rec"] = d["y_ptd"] = 1.0
+        for c in ("gsis_id", "sleeper_id", "full_name", "position", "team", "season", "week", "opp", "inj"):
+            d[c] = 0
+        p = WeeklyModel(FEATS_V2).fit(d).predict(d)
+        self.assertGreater(np.corrcoef(p["p_std"], d["snap_l3"])[0, 1], 0.8)

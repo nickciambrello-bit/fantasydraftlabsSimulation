@@ -16,6 +16,7 @@ season out), so every number below is out of sample.
 from __future__ import annotations
 
 import json
+import os
 import sys
 
 import numpy as np
@@ -190,6 +191,8 @@ def main():
                 qs = ratios["quantiles"]
                 g.loc[te, f"now{q}"] = [v * np.interp(q * 100, np.arange(101), qs[p]) for p, v in zip(g[te].position, g[te].app)]
     final_w = fit_weights(g)
+    if os.environ.get("BLEND_WEIGHTS"):  # keep a chosen set (e.g. when a fresh season doesn't back the refit)
+        final_w = json.loads(os.environ["BLEND_WEIGHTS"])
     final_table = fit_ratio_table(g.assign(blend=blend(g, final_w)), "blend")
 
     L = ["# Weekly projections: ours vs Sleeper vs a blend", "",

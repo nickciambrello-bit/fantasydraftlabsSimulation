@@ -89,3 +89,28 @@ No real change in one league's 312 matchups (differences are noise). The calibra
 - Grade the blend live: the prediction ledger now logs the blended numbers, so the Track record page shows it week by week.
 - Re-check the Sleeper edit question after week 13 (scheduled).
 - Our model loses most on injury returns and role changes; news-aware inputs (snap counts, beat reports) are where a future edge could come from.
+
+## Update, Dec 5 2026: model v2 (snap counts and role changes) + disagreement flag
+
+Nick asked why the app's weekly numbers look like Sleeper's (they do: the blend is mostly Sleeper, typical change ~0.3 points) and asked for (1) a flag when the two disagree by 2+ points and (2) a better model, giving ours more weight only if accuracy says so.
+
+**New inputs** (all free, nflverse): offensive snap share last game and last 3 games (Pro Football Reference via nflverse), weeks since he last played (injury returns), and the target/carry share of teammates who have been playing but are Doubtful/Out this week (vacated volume).
+
+Same 18,790 player-weeks, 2021-2025, every number out of sample:
+
+| | v1 (before) | v2 (after) |
+|---|---|---|
+| Ours alone, RMSE | 6.431 | **6.394** (better 5/5 seasons) |
+| Ours alone, correlation | 0.545 | 0.552 |
+| Blend, RMSE (same 20-35% weights) | 6.263 | **6.255** (better 5/5 seasons) |
+| Blend with refitted weights (25-50% ours) | | 6.254 |
+| Start/sit pairs right (app today 63.27%) | 63.35% | 63.45% |
+| 2+ point splits: real score moved our way | 54.1% | 55.1% |
+
+**Fresh test, 2026 weeks 1-12** (2,395 player-weeks): ours alone 6.598 -> 6.574 (better), blend at the same weights 6.343 -> 6.344, blend with the refitted higher weights 6.350, Sleeper (app today) 6.345.
+
+**Decision.** v2 replaces v1 (better on its own in all 6 seasons). Our share in the blend stays at 20-35%: the higher weights the refit wanted were no better on 2021-2025 (6.254 vs 6.255) and slightly worse on 2026, so per the before/after rule they don't ship. Ranges re-fitted on the v2 blend: 8.7% / 49.9% / 89.1% under floor / median / ceiling on 2026.
+
+**Disagreement flag.** When ours and Sleeper's differ by 2+ points (league scoring), Claude's tools return a `sourcesDisagree` note and the Start/Sit page shows "Our model +x.x vs Sleeper". In 2021-2025 that happened in about 28% of graded player-weeks; the real score moved our way 55% of the time, by about a third of the gap on average, which is what the blend already does. So it's a lean, not a reason to overrule the blend.
+
+What could still move our share up: news our box-score inputs can't see (beat-writer reports, coach quotes, depth-chart moves mid-week). Those need a paid feed or reading the news, so they're left for later.

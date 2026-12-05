@@ -19,7 +19,7 @@ INFO = register(SourceInfo(
     key="nflverse",
     name="nflverse (nflverse-data releases, nfldata schedules)",
     url="https://github.com/nflverse/nflverse-data",
-    provides=("weekly player stats", "weekly rosters + player ids (incl. Sleeper ids)", "depth charts", "injury reports",
+    provides=("weekly player stats", "weekly rosters + player ids (incl. Sleeper ids)", "depth charts", "injury reports", "snap counts (from Pro Football Reference)",
               "schedules, Vegas lines, head coaches"),
     terms=("Open data and MIT-licensed code, free to use; credit nflverse. nflverse notes that the NFL data it serves "
            "'belong to their respective owners, and are governed by their terms of use', so reselling raw data is a grey area."),
@@ -126,3 +126,13 @@ def season_roster(season: int, refresh: bool = False) -> pd.DataFrame:
     d = pd.read_csv(p, low_memory=False, usecols=lambda c: c in cols)
     d["week"] = 0  # one row per player: treat as the preseason roster
     return d
+
+
+def snap_counts(season: int, refresh: bool = False) -> pd.DataFrame:
+    """Offensive snap share per player-week (regular season), keyed by gsis_id. nflverse takes these from Pro Football Reference."""
+    p = _fetch(f"{BASE}/snap_counts/snap_counts_{season}.csv", f"snaps_{season}.csv", refresh)
+    d = pd.read_csv(p, low_memory=False, usecols=["season", "game_type", "week", "pfr_player_id", "offense_pct"])
+    d = d[d["game_type"] == "REG"]
+    pfr = pd.read_csv(_fetch(f"{BASE}/players/players.csv", "players.csv"), low_memory=False, usecols=["gsis_id", "pfr_id"]).dropna()
+    d = d.merge(pfr, left_on="pfr_player_id", right_on="pfr_id")
+    return d[["season", "week", "gsis_id", "offense_pct"]].drop_duplicates(["season", "week", "gsis_id"])

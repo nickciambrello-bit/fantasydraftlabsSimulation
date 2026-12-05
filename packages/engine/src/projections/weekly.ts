@@ -57,3 +57,27 @@ export function weekRange(projection: number, position: string): WeekRange | nul
   const r = (x: number) => Math.round(x * 10) / 10;
   return { floor: r(Math.max(0, projection * q[10])), median: r(projection * q[50]), ceiling: r(projection * q[90]) };
 }
+
+/** How far apart ours and Sleeper's must be (league points) before we point it out. */
+export const DISAGREEMENT_POINTS = 2;
+
+export type SourceDisagreement = { gap: number; leaning: "higher" | "lower"; note: string };
+
+/**
+ * When our model and Sleeper's differ by 2+ points, a plain-language note.
+ * Backtest 2021-2025 (docs/backtests/weekly-projections.md): in those weeks
+ * the real score moved our way 54% of the time, by about a third of the gap
+ * on average, which is what the blend already does. So it's a "lean", not a
+ * reason to overrule the blend.
+ */
+export function sourceDisagreement(sleeper: number, ours: number | null | undefined, position: string): SourceDisagreement | null {
+  if (ours === null || ours === undefined || !Number.isFinite(ours) || sleeper < 0.5 || !(position in WEEKLY_BLEND_WEIGHTS)) return null;
+  const gap = Math.round((ours - sleeper) * 10) / 10;
+  if (Math.abs(gap) < DISAGREEMENT_POINTS) return null;
+  const leaning = gap > 0 ? "higher" : "lower";
+  return {
+    gap,
+    leaning,
+    note: `Our model has him ${Math.abs(gap).toFixed(1)} pts ${leaning} than Sleeper (${ours.toFixed(1)} vs ${sleeper.toFixed(1)}). When the two split like this, the real score lands on our side a bit more often than not, so lean ${leaning === "higher" ? "up" : "down"}; the blend already does that.`,
+  };
+}

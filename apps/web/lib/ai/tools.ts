@@ -32,6 +32,7 @@ import {
   type WeeklyPlayer,
   type WeekRoster,
   weekRange,
+  sourceDisagreement,
   weekBoomBust,
   weekBoomThresholds,
 } from "@fantasy-labs/engine";
@@ -252,6 +253,7 @@ function weekOutlook(p: ReturnType<typeof weekPlayer>, scoring: Record<string, n
     ceiling: range ? range.ceiling : null,
     sleeperProjection: proj && !out ? r1(sleeperProjectedPoints(proj.stats, scoring, p.position)) : null,
     ourProjection: ours === null ? null : r1(ours),
+    sourcesDisagree: proj && !out && ours !== null ? sourceDisagreement(sleeperProjectedPoints(proj.stats, scoring, p.position), ours, p.position)?.note ?? null : null,
     teamImpliedPoints: ctx?.team_total ?? null,
     opponentVsPosition:
       ctx?.opp_vs_pos === null || ctx?.opp_vs_pos === undefined
@@ -288,7 +290,7 @@ const BOOM_BUST_NOTE =
   "boomPct / bustPct = season odds from how players drafted at the same spot at his position really finished in 2020-2025 (boom = top-12 season at his position, top-6 for QB/TE; bust = under half the points players drafted there usually score), moved only by risk tags that held in 5+ of 6 seasons. Risk tags (age, missed time, new team, new head coach) say in their text whether they moved the odds. No source we tested reliably predicts WHICH players boom or bust, and drafting by these odds did not beat ADP in the 4,203-league replay, so present them as risk information, never as predictions, and don't reorder picks by them.";
 
 const WEEK_METHOD =
-  "Projection = Sleeper's weekly projection (league scoring) blended with Fantasy Draft Labs' own model (20-35% ours by position), which beat Sleeper alone in all 5 seasons tested (2021-2025). Floor / median / ceiling = 10th / 50th / 90th percentile: 8 in 10 games land between floor and ceiling, half land under the median (below the average because big games pull the average up). Team implied points and opponent-vs-position are context: both are already priced into the projection.";
+  "Projection = Sleeper's weekly projection (league scoring) blended with Fantasy Draft Labs' own model (20-35% ours by position), which beat Sleeper alone in all 5 seasons tested (2021-2025). Floor / median / ceiling = 10th / 50th / 90th percentile: 8 in 10 games land between floor and ceiling, half land under the median (below the average because big games pull the average up). Team implied points and opponent-vs-position are context: both are already priced into the projection. sourcesDisagree appears when our model and Sleeper's differ by 2+ points: mention it, as a lean, not a reason to overrule the blend.";
 
 const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper fantasy football league, using the same simulation engine as the Fantasy Draft Labs web app.
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
