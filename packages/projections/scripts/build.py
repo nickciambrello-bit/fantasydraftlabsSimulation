@@ -23,12 +23,12 @@ from fdl_proj.dataset import load_history, season_rows  # noqa: E402
 from fdl_proj.model import SeasonModel, score, std_points  # noqa: E402
 from fdl_proj.ranges import apply_ranges, fit_ranges, weekly_ranges  # noqa: E402
 from fdl_proj.sources import describe_sources, nflverse  # noqa: E402
-from fdl_proj.weekly import WeeklyModel, build_week_rows, defense_allowed, vegas, weekly_points  # noqa: E402
+from fdl_proj.weekly import FEATS_V2, WeeklyModel, build_week_rows, defense_allowed, vegas, weekly_points  # noqa: E402
 
 TRAIN_FROM = 2015
 STAT = ["passing_yards", "passing_tds", "passing_interceptions", "rushing_yards", "rushing_tds", "receiving_yards",
         "receiving_tds", "fumbles_lost", "receptions"]
-VERSION = "season-v1 / weekly-v1"
+VERSION = "season-v1 / weekly-v2"
 
 
 def r2(x):
@@ -169,24 +169,24 @@ def weekly_block(season, weekly, hist, now, out_players, all_weeks_csv=None):
     for s in sorted(hist["season"].unique()):
         inj = _inj(s)
         n = 18 if s >= 2021 else 17
-        train.append(build_week_rows(int(s), pre_all, wp, vg, dfa, inj, range(1, n + 1)))
+        train.append(build_week_rows(int(s), pre_all, wp, vg, dfa, inj, range(1, n + 1), _snaps(s)))
     train = pd.concat(train, ignore_index=True)
     # ranges from a held-out season, then refit on everything
     last = train["season"].max()
-    m = WeeklyModel().fit(train[train["season"] < last])
+    m = WeeklyModel(FEATS_V2).fit(train[train["season"] < last])
     ho = train[(train["season"] == last) & train["played"]].copy()
     hp = m.predict(ho)
     ho["model"] = (hp["p_std"] + 0.5 * hp["p_rec"]).values
     wr = weekly_ranges(ho.assign(actual=ho["half"]))
-    m = WeeklyModel().fit(train)
+    m = WeeklyModel(FEATS_V2).fit(train)
     if all_weeks_csv:
-        past = build_week_rows(season, pre_all, wp, vg, dfa, _inj(season), range(1, nxt + 1))
+        past = build_week_rows(season, pre_all, wp, vg, dfa, _inj(season), range(1, nxt + 1), _snaps(season))
         pp = m.predict(past)
         pp["model"] = pp["p_std"] + 0.5 * pp["p_rec"]
         pp["actual"] = past["half"].values
         pp["played"] = past["played"].values
         pp.to_csv(all_weeks_csv, index=False)
-    rows = build_week_rows(season, pre_all, wp, vg, dfa, _inj(season), range(nxt, nxt + 1))
+    rows = build_week_rows(season, pre_all, wp, vg, dfa, _inj(season), range(nxt, nxt + 1), _snaps(season))
     if rows.empty:
         return None
     pr = m.predict(rows)
@@ -224,6 +224,13 @@ def next_week(season, wp):
         pass
     played = wp[wp["season"] == season]["week"].max()
     return int(played) + 1 if pd.notna(played) else 1
+
+
+def _snaps(s):
+    try:
+        return nflverse.snap_counts(int(s))
+    except Exception:
+        return None
 
 
 def _inj(s):

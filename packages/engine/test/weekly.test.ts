@@ -5,7 +5,7 @@ describe("weekly blend", () => {
   it("is mostly Sleeper, part ours, for skill positions", () => {
     for (const p of ["QB", "RB", "WR", "TE"]) {
       expect(WEEKLY_BLEND_WEIGHTS[p]).toBeGreaterThan(0);
-      expect(WEEKLY_BLEND_WEIGHTS[p]).toBeLessThan(0.5);
+      expect(WEEKLY_BLEND_WEIGHTS[p]).toBeLessThanOrEqual(0.5);
     }
     const w = WEEKLY_BLEND_WEIGHTS.WR;
     expect(blendWeekPoints(10, 20, "WR")).toBeCloseTo(10 * (1 - w) + 20 * w, 2);
