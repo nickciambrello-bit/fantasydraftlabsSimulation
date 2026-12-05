@@ -18,11 +18,12 @@ create table if not exists public.projection_snapshots (
   kind text not null,
   week int not null default 0,
   sleeper_id text not null,
-  -- 'ours' (packages/projections), 'sleeper_adp', 'sleeper_proj'.
+  -- 'ours' (packages/projections), 'sleeper_adp', 'sleeper_proj', 'espn_proj', 'espn_rank'.
   source text not null,
   -- ours: {"line": [std, rec, pass_td], "p10": .., "p50": .., "p90": .., "games": ..}
   -- sleeper_adp: {"adp_half_ppr": .., "adp_ppr": .., ...}
-  -- sleeper_proj: {"line": [std, rec, pass_td]}
+  -- sleeper_proj / espn_proj: {"line": [std, rec, pass_td]} (espn_* also carry espn_id)
+  -- espn_rank: {"rank_ppr": .., "rank_std": .., "adp": ..} (ESPN's default draft ranks that day)
   value jsonb not null,
   created_at timestamptz not null default now(),
   unique (taken_on, season, kind, week, sleeper_id, source)

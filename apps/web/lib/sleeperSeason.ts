@@ -3,6 +3,7 @@
 
 import { blendWeekPoints, currentFantasyWeek, projectionScale, scoreLine, scoringFromSleeper, type OurWeekProjection } from "@fantasy-labs/engine";
 import { ourProjections } from "@fantasy-labs/engine/our-projections";
+import { fetchEspnWeek } from "./espnWeekly";
 
 export type NflState = { week: number; season: string; season_type: string; display_week?: number; season_start_date?: string | null };
 
@@ -45,6 +46,8 @@ export type WeekProjection = {
   stats: Record<string, number>;
   /** Our own projection for this player and week, when the bundled file covers this week (see attachOurWeek). */
   ours?: OurWeekProjection;
+  /** ESPN's projected stat line (Sleeper's keys), for the same week we have ours (see attachEspnWeek). */
+  espnStats?: Record<string, number>;
 };
 
 const POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"];
@@ -78,7 +81,21 @@ export async function fetchWeekProjections(season: string | number, week: number
       stats: r.stats ?? {},
     });
   }
-  return attachOurWeek(out, season, week);
+  attachOurWeek(out, season, week);
+  // ESPN joins the blend only for the week our own number covers (the current week), as in the benchmark.
+  if (!past && Number(season) === ourProjections.season && ourProjections.week?.week === week) {
+    attachEspnWeek(out, await fetchEspnWeek(Number(season), week));
+  }
+  return out;
+}
+
+/** Adds ESPN's projected stat line to each player it covers (docs/backtests/beat-the-sites.md). */
+export function attachEspnWeek(map: Map<string, WeekProjection>, espn: Map<string, Record<string, number>>): Map<string, WeekProjection> {
+  for (const [pid, p] of map) {
+    const st = espn.get(pid);
+    if (st) p.espnStats = st;
+  }
+  return map;
 }
 
 /**
@@ -109,10 +126,13 @@ export function projectedPoints(
   stats: Record<string, number>,
   scoring: Record<string, number> | null | undefined,
   position: string,
-  ours?: OurWeekProjection | null
+  ours?: OurWeekProjection | null,
+  espnStats?: Record<string, number> | null
 ): number {
   const sleeper = sleeperProjectedPoints(stats, scoring, position);
-  return ours ? blendWeekPoints(sleeper, ourWeekPointsFor(ours, scoring, position), position) : sleeper;
+  const espn = espnStats ? statPoints(espnStats, scoring, position) : null;
+  if (!ours && espn === null) return sleeper;
+  return blendWeekPoints(sleeper, ours ? ourWeekPointsFor(ours, scoring, position) : null, position, espn);
 }
 
 /** Sleeper's projection alone, in league scoring, with the fact-check correction. */
@@ -179,7 +199,7 @@ export async function fetchTransactions(leagueId: string, week: number, past = f
 export function positionRanks(projections: Map<string, WeekProjection>, scoring: Record<string, number>): Map<string, number> {
   const byPos = new Map<string, { id: string; pts: number }[]>();
   for (const p of projections.values()) {
-    const pts = projectedPoints(p.stats, scoring, p.position, p.ours);
+    const pts = projectedPoints(p.stats, scoring, p.position, p.ours, p.espnStats);
     if (!byPos.has(p.position)) byPos.set(p.position, []);
     byPos.get(p.position)!.push({ id: p.playerId, pts });
   }

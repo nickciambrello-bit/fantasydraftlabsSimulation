@@ -25,3 +25,45 @@ describe("weekly blend in the app", () => {
     expect(projectedPoints(p.stats, half, "RB")).toBeCloseTo(14.5, 2);
   });
 });
+
+describe("ESPN as a third weekly source", () => {
+  it("reads ESPN's stat line in Sleeper's keys and adds league-free totals", async () => {
+    const { espnStatsToSleeper, parseEspnWeeks, matchToSleeper } = await import("@/lib/espnWeekly");
+    const st = espnStatsToSleeper({ "24": 60, "25": 0.5, "53": 4, "42": 30, "72": 0.1 });
+    expect(st).toMatchObject({ rush_yd: 60, rush_td: 0.5, rec: 4, rec_yd: 30, fum_lost: 0.1 });
+    expect(st.pts_half_ppr).toBeCloseTo(6 + 3 + 3 - 0.2 + 2, 2);
+    const weeks = parseEspnWeeks(
+      {
+        players: [
+          {
+            player: {
+              id: 5,
+              fullName: "Espn Back",
+              defaultPositionId: 2,
+              stats: [
+                { seasonId: 2026, scoringPeriodId: 14, statSourceId: 1, statSplitTypeId: 1, stats: { "24": 70 } },
+                { seasonId: 2026, scoringPeriodId: 14, statSourceId: 0, statSplitTypeId: 1, stats: { "24": 150 } },
+                { seasonId: 2025, scoringPeriodId: 14, statSourceId: 1, statSplitTypeId: 1, stats: { "24": 10 } },
+              ],
+            },
+          },
+          { player: { id: 6, fullName: "A Kicker", defaultPositionId: 5, stats: [{ seasonId: 2026, scoringPeriodId: 14, statSourceId: 1, statSplitTypeId: 1, stats: { "80": 2 } }] } },
+        ],
+      },
+      2026
+    );
+    expect([...weeks.keys()]).toEqual([14]);
+    expect(weeks.get(14)!.map((l) => l.stats.rush_yd)).toEqual([70]);
+    const m = matchToSleeper(weeks.get(14)!, { byEspnId: new Map([["5", "1"]]) });
+    expect(m.get("1")!.rush_yd).toBe(70);
+  });
+  it("blends Sleeper, ours and ESPN in league scoring", async () => {
+    const { WEEKLY_ESPN_WEIGHTS } = await import("@fantasy-labs/engine");
+    const { attachEspnWeek } = await import("@/lib/sleeperSeason");
+    const p = attachEspnWeek(new Map([["1", rb()]]), new Map([["1", { rush_yd: 100, rec: 2, rec_yd: 10 }]])).get("1")!;
+    const espn = 10 + 1 + 1; // 100 rush yds, 2 catches, 10 rec yds in half-PPR
+    const [wo, we] = WEEKLY_ESPN_WEIGHTS.RB;
+    expect(projectedPoints(p.stats, half, "RB", ours, p.espnStats)).toBeCloseTo(wo * 18 + we * espn + (1 - wo - we) * 14.5, 1);
+    expect(projectedPoints(p.stats, half, "RB", null, p.espnStats)).toBeCloseTo(14.5 + (we / (1 - wo)) * (espn - 14.5), 1);
+  });
+});

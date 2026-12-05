@@ -15,20 +15,37 @@ import blendData from "../../data/weekly-blend.json";
 
 type Band = { from: number; to: number; n: number; q: number[] };
 
-const DATA = blendData as unknown as { weights: Record<string, number>; ratios: Record<string, Band[]> };
+const DATA = blendData as unknown as { weights: Record<string, number>; espn_weights?: Record<string, [number, number]>; ratios: Record<string, Band[]> };
 
 /** Share of OUR weekly projection in the blend, by position (the rest is Sleeper's). K and DEF: Sleeper only. */
 export const WEEKLY_BLEND_WEIGHTS: Record<string, number> = DATA.weights;
 
 /**
- * This week's projection: Sleeper's (already in league scoring, with the
- * fact-check correction) blended with ours. Falls back to Sleeper's when we
- * have no number for the player, and keeps Sleeper's when it is near zero
- * (Sleeper knows he isn't playing or has lost his role).
+ * When ESPN's weekly projection is also available: [share of ours, share of ESPN], the rest Sleeper's.
+ * Benchmark (docs/backtests/beat-the-sites.md): typical miss 6.232 -> 6.209 on 2021-2025 (each season fitted
+ * on the others, better in 4 of 5) and 6.267 -> 6.248 on 2026 weeks 1-13, which nothing was fitted on.
  */
-export function blendWeekPoints(sleeper: number, ours: number | null | undefined, position: string): number {
+export const WEEKLY_ESPN_WEIGHTS: Record<string, [number, number]> = DATA.espn_weights ?? {};
+
+/**
+ * This week's projection: Sleeper's (already in league scoring, with the
+ * fact-check correction) blended with ours and, when we have it, ESPN's.
+ * Falls back to fewer sources when one is missing, and keeps Sleeper's when it
+ * is near zero (Sleeper knows he isn't playing or has lost his role).
+ */
+export function blendWeekPoints(sleeper: number, ours: number | null | undefined, position: string, espn?: number | null): number {
+  const ok = (x: number | null | undefined): x is number => x !== null && x !== undefined && Number.isFinite(x);
+  if (sleeper < 0.5) return sleeper;
+  const three = WEEKLY_ESPN_WEIGHTS[position];
+  if (three && ok(espn)) {
+    const [wo, we] = three;
+    if (ok(ours)) return Math.round((wo * ours + we * espn + (1 - wo - we) * sleeper) * 100) / 100;
+    // no number of ours: Sleeper and ESPN in the same proportion as in the three-way blend
+    const k = we / (1 - wo);
+    return Math.round((k * espn + (1 - k) * sleeper) * 100) / 100;
+  }
   const w = WEEKLY_BLEND_WEIGHTS[position] ?? 0;
-  if (ours === null || ours === undefined || !Number.isFinite(ours) || w === 0 || sleeper < 0.5) return sleeper;
+  if (!ok(ours) || w === 0) return sleeper;
   return Math.round((w * ours + (1 - w) * sleeper) * 100) / 100;
 }
 
