@@ -6,7 +6,7 @@
 export type CardKind = "story" | "rivalry" | "roast";
 
 export type CardPayload =
-  | { k: "story"; L: string; label: string; h: string; f: string[] }
+  | { k: "story"; L: string; label: string; h: string; f: string[]; cw?: number }
   | { k: "rivalry"; L: string; w: number; a: { n: string; rec: string; pf: number }; b: { n: string; rec: string; pf: number }; lines: string[] }
   | { k: "roast"; L: string; n: string; lines: string[] };
 

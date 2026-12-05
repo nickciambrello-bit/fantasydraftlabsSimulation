@@ -20,7 +20,8 @@ export default async function TrashTalkPage({ params, searchParams }: { params: 
   if (!league) notFound();
 
   const b = await loadBanter(league.sleeper_league_id, { week: searchParams.week ? Number(searchParams.week) : undefined });
-  const main = b.cards.filter((c) => !c.id.startsWith("roast-"));
+  const featured = b.cards.find((c) => c.id === "card-of-the-week");
+  const main = b.cards.filter((c) => !c.id.startsWith("roast-") && c !== featured);
   const roasts = b.cards
     .filter((c) => c.id.startsWith("roast-"))
     .map((c) => ({ id: c.id, team: b.roasts.find((r) => `roast-${r.rosterId}` === c.id)?.team ?? c.title, caption: c.caption, src: c.imagePath }));
@@ -56,6 +57,22 @@ export default async function TrashTalkPage({ params, searchParams }: { params: 
         <p className="mt-6 rounded-xl border border-white/10 bg-white/5 p-5 text-sm text-fg-muted">No games played yet this season. Cards show up after week 1.</p>
       ) : (
         <>
+          {featured && b.cardOfTheWeek && (
+            <section className="mt-8 grid items-center gap-5 rounded-2xl border border-warn-400/30 bg-warn-400/[0.06] p-4 sm:grid-cols-[minmax(0,1fr)_320px] sm:p-6">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-warn-300">Card of the week · Week {b.week}</p>
+                <h2 className="mt-1 font-display text-2xl font-semibold">{b.cardOfTheWeek.headline}</h2>
+                <ul className="mt-3 space-y-1 text-sm text-fg-muted">
+                  {b.cardOfTheWeek.facts.map((f, i) => (
+                    <li key={i}>{f}</li>
+                  ))}
+                </ul>
+                <p className="mt-4 text-xs text-fg-subtle">Monte&apos;s pick from everything that happened this week. A new one every week.</p>
+              </div>
+              <ShareTile id={featured.id} title={featured.title} caption={featured.caption} src={featured.imagePath} compact />
+            </section>
+          )}
+
           <h2 className="mb-3 mt-8 font-display text-lg font-semibold">Monte&apos;s takes after week {b.week}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {main.map((c) => (

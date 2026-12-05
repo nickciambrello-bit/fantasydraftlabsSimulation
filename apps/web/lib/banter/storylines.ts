@@ -32,6 +32,8 @@ export type Storyline = {
   teams: string[];
   /** How good a story it is: higher goes first. */
   heat: number;
+  /** It's about the week just played (not the season as a whole). */
+  fresh?: boolean;
 };
 
 export type TradeLite = {
@@ -141,13 +143,13 @@ export function pickStorylines(x: StoryInput): Storyline[] {
     const wk = x.week?.find((t) => t.rosterId === bench.rosterId);
     if (wk && wk.opponentPoints !== null && wk.points < wk.opponentPoints && wk.optimal > wk.opponentPoints)
       facts.push(`This week: lost by ${f1(wk.opponentPoints - wk.points)} with ${f1(wk.optimal - wk.points)} points sitting on the bench.`);
-    out.push({ kind: "bench", label: "Can't set a lineup", headline: `${T(bench.rosterId)} has a great team. It's just on the bench.`, facts, teams: [T(bench.rosterId)], heat: 8 + (facts.length > 1 ? 3 : 0) });
+    out.push({ kind: "bench", label: "Can't set a lineup", headline: `${T(bench.rosterId)} has a great team. It's just on the bench.`, facts, teams: [T(bench.rosterId)], heat: 8 + (facts.length > 1 ? 3 : 0), fresh: facts.length > 1 });
   }
   // Streaks (a fraud's streak is already in its story).
   const frauds = new Set(out.filter((o) => o.kind === "fraud").flatMap((o) => o.teams));
   for (const l of all) {
     if (l.streak >= 4 && !frauds.has(T(l.rosterId)))
-      out.push({ kind: "heater", label: "On a heater", headline: `${T(l.rosterId)} has won ${l.streak} straight.`, facts: [`${recordOf(l)}, ${r0(l.pointsFor)} points.`], teams: [T(l.rosterId)], heat: 4 + l.streak / 2 });
+      out.push({ kind: "heater", label: "On a heater", headline: `${T(l.rosterId)} has won ${l.streak} straight.`, facts: [`${recordOf(l)}, ${r0(l.pointsFor)} points.`], teams: [T(l.rosterId)], heat: 4 + l.streak / 2, fresh: true });
     if (l.streak <= -4)
       out.push({
         kind: "freefall",
@@ -156,6 +158,7 @@ export function pickStorylines(x: StoryInput): Storyline[] {
         facts: [`${recordOf(l)}.${l.best ? ` Last time they felt good: ${f1(l.best.points)} in week ${l.best.week}.` : ""}`],
         teams: [T(l.rosterId)],
         heat: 5 - l.streak / 2,
+        fresh: true,
       });
   }
   // Team names writing checks the team can't cash.
@@ -211,7 +214,7 @@ export function pickStorylines(x: StoryInput): Storyline[] {
   // Lowest score of the season.
   const low = [...all].filter((l) => l.worst).sort((a, b) => a.worst!.points - b.worst!.points)[0];
   if (low?.worst)
-    out.push({ kind: "lowscore", label: "Rock bottom", headline: `Lowest score of the season: ${T(low.rosterId)}, ${f1(low.worst.points)} in week ${low.worst.week}.`, facts: [], teams: [T(low.rosterId)], heat: 4 + (low.worst.week === x.weekNumber ? 4 : 0) });
+    out.push({ kind: "lowscore", label: "Rock bottom", headline: `Lowest score of the season: ${T(low.rosterId)}, ${f1(low.worst.points)} in week ${low.worst.week}.`, facts: [], teams: [T(low.rosterId)], heat: 4 + (low.worst.week === x.weekNumber ? 4 : 0), fresh: low.worst.week === x.weekNumber });
   // This week: robbed, blowout.
   if (x.week?.length) {
     const byPts = [...x.week].sort((a, b) => b.points - a.points);
@@ -225,6 +228,7 @@ export function pickStorylines(x: StoryInput): Storyline[] {
         facts: [`${T(robbed.opponent!)} put up ${f1(robbed.opponentPoints!)} on them.`],
         teams: [T(robbed.rosterId), T(robbed.opponent!)],
         heat: 5 + (4 - rank),
+        fresh: true,
       });
     const blow = [...x.week].filter((t) => t.opponentPoints !== null && t.points > t.opponentPoints).sort((a, b) => b.points - b.opponentPoints! - (a.points - a.opponentPoints!))[0];
     if (blow && blow.points - blow.opponentPoints! >= 40)
@@ -235,6 +239,7 @@ export function pickStorylines(x: StoryInput): Storyline[] {
         facts: [`Final: ${f1(blow.points)} to ${f1(blow.opponentPoints!)}.`],
         teams: [T(blow.opponent!), T(blow.rosterId)],
         heat: 4 + (blow.points - blow.opponentPoints!) / 25,
+        fresh: true,
       });
   }
   // Toilet bowl: the bottom of the standings late in the year.
@@ -252,6 +257,17 @@ export function pickStorylines(x: StoryInput): Storyline[] {
   // One story per team for the name check and a streak is plenty.
   const named = new Set(out.filter((o) => o.kind === "name").flatMap((o) => o.teams));
   return out.filter((o) => !(o.kind === "heater" && named.has(o.teams[0]))).sort((a, b) => b.heat - a.heat);
+}
+
+/**
+ * The card of the week: one standout story for the group chat. Stories about
+ * the week just played get a boost so it changes week to week, and last
+ * week's pick (same kind, same team) is skipped.
+ */
+export function cardOfTheWeek(stories: Storyline[], previous: Storyline | null = null): Storyline | null {
+  const same = (a: Storyline, b: Storyline) => a.kind === b.kind && a.teams[0] === b.teams[0];
+  const pool = stories.filter((s) => !previous || !same(s, previous));
+  return [...pool].sort((a, b) => b.heat + (b.fresh ? 3 : 0) - (a.heat + (a.fresh ? 3 : 0)))[0] ?? null;
 }
 
 export type Rivalry = {
