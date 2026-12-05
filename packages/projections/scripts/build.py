@@ -23,7 +23,7 @@ from fdl_proj.dataset import load_history, season_rows  # noqa: E402
 from fdl_proj.model import SeasonModel, score, std_points  # noqa: E402
 from fdl_proj.ranges import apply_ranges, fit_ranges, weekly_ranges  # noqa: E402
 from fdl_proj.sources import describe_sources, nflverse  # noqa: E402
-from fdl_proj.weekly import FEATS_V2, WeeklyModel, build_week_rows, defense_allowed, vegas, weekly_points  # noqa: E402
+from fdl_proj.weekly import FEATS_V2, RankingModel, WeeklyModel, build_week_rows, ranking_lists, defense_allowed, vegas, weekly_points  # noqa: E402
 
 TRAIN_FROM = 2015
 STAT = ["passing_yards", "passing_tds", "passing_interceptions", "rushing_yards", "rushing_tds", "receiving_yards",
@@ -165,12 +165,16 @@ def weekly_block(season, weekly, hist, now, out_players, all_weeks_csv=None):
     dfa = defense_allowed(wp)
     nxt = next_week(season, wp)
     pre_all = pd.concat([pre_table(hist), pre_table(now)], ignore_index=True)
-    train = []
+    train, train_all = [], []
     for s in sorted(hist["season"].unique()):
         inj = _inj(s)
         n = 18 if s >= 2021 else 17
         train.append(build_week_rows(int(s), pre_all, wp, vg, dfa, inj, range(1, n + 1), _snaps(s)))
+        # rankings also learn from players with no preseason number (they change teammates' vacated volume too, so the
+        # app's weekly numbers keep their own rows and stay exactly as before)
+        train_all.append(build_week_rows(int(s), pre_all, wp, vg, dfa, inj, range(1, n + 1), _snaps(s), with_walk_ons=True))
     train = pd.concat(train, ignore_index=True)
+    train_all = pd.concat(train_all, ignore_index=True)
     # ranges from a held-out season, then refit on everything
     last = train["season"].max()
     m = WeeklyModel(FEATS_V2).fit(train[train["season"] < last])
@@ -187,8 +191,11 @@ def weekly_block(season, weekly, hist, now, out_players, all_weeks_csv=None):
         pp["played"] = past["played"].values
         pp.to_csv(all_weeks_csv, index=False)
     rows = build_week_rows(season, pre_all, wp, vg, dfa, _inj(season), range(nxt, nxt + 1), _snaps(season))
+    rows_all = build_week_rows(season, pre_all, wp, vg, dfa, _inj(season), range(nxt, nxt + 1), _snaps(season), with_walk_ons=True)
     if rows.empty:
         return None
+    # Our own weekly rankings (expected half-PPR points, ours only): public rankings page + FantasyPros accuracy entry.
+    rankings = ranking_lists(RankingModel().fit(train_all).predict(rows_all.reset_index(drop=True)))
     pr = m.predict(rows)
     pr["implied"] = rows["implied"].values
     pr["def_rel"] = rows["def_rel"].values
@@ -208,7 +215,11 @@ def weekly_block(season, weekly, hist, now, out_players, all_weeks_csv=None):
             # context for explanations (already priced into the projection; adding them again made it worse)
             "team_total": r2(p["implied"]), "opp_vs_pos": r2(p["def_rel"]),
         }
-    return {"week": nxt, "ranges": wr}
+    return {"week": nxt, "ranges": wr, "rankings": {
+        "scoring": "half-PPR", "made_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "about": ("Our own weekly rankings: expected half-PPR points = points if he plays x chance he plays, from public NFL stats "
+                  "only (nflverse), no other site's projections or rankings."),
+        **rankings}}
 
 
 def next_week(season, wp):

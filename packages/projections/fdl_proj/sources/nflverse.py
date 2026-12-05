@@ -42,6 +42,7 @@ STAT_COLS = [
     "passing_2pt_conversions", "carries", "rushing_yards", "rushing_tds", "rushing_fumbles_lost",
     "rushing_2pt_conversions", "receptions", "targets", "receiving_yards", "receiving_tds",
     "receiving_fumbles_lost", "receiving_2pt_conversions", "special_teams_tds",
+    "air_yards_share", "wopr",  # weekly model v3 (quality of targets)
 ]
 
 
@@ -136,3 +137,22 @@ def snap_counts(season: int, refresh: bool = False) -> pd.DataFrame:
     pfr = pd.read_csv(_fetch(f"{BASE}/players/players.csv", "players.csv"), low_memory=False, usecols=["gsis_id", "pfr_id"]).dropna()
     d = d.merge(pfr, left_on="pfr_player_id", right_on="pfr_id")
     return d[["season", "week", "gsis_id", "offense_pct"]].drop_duplicates(["season", "week", "gsis_id"])
+
+
+def redzone(season: int, refresh: bool = False) -> pd.DataFrame:
+    """Red-zone opportunities per player-week from nflverse play-by-play (regular season): targets and carries inside the
+    opponent's 20, carries inside the 5, plus the team's totals. Reads only the columns needed."""
+    p = _fetch(f"{BASE}/pbp/play_by_play_{season}.parquet", f"pbp_{season}.parquet", refresh)
+    d = pd.read_parquet(p, columns=["season", "week", "season_type", "posteam", "yardline_100", "rusher_player_id",
+                                     "receiver_player_id", "pass_attempt", "rush_attempt", "two_point_attempt"])
+    d = d[(d["season_type"] == "REG") & (d["yardline_100"] <= 20) & (d["two_point_attempt"] != 1)]
+    rec = d[d["pass_attempt"] == 1].dropna(subset=["receiver_player_id"])
+    rus = d[d["rush_attempt"] == 1].dropna(subset=["rusher_player_id"])
+    t = rec.groupby(["season", "week", "posteam", "receiver_player_id"]).size().rename("rz_tgt")
+    c = rus.groupby(["season", "week", "posteam", "rusher_player_id"]).size().rename("rz_car")
+    g = rus[rus["yardline_100"] <= 5].groupby(["season", "week", "posteam", "rusher_player_id"]).size().rename("gl_car")
+    t.index.names = c.index.names = g.index.names = ["season", "week", "team", "gsis_id"]
+    out = pd.concat([t, c, g], axis=1).fillna(0).reset_index()
+    tm = d.groupby(["season", "week", "posteam"]).agg(tm_rz_tgt=("pass_attempt", "sum"), tm_rz_car=("rush_attempt", "sum"))
+    tm.index.names = ["season", "week", "team"]
+    return out.merge(tm.reset_index(), on=["season", "week", "team"], how="left")

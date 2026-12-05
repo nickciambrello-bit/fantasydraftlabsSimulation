@@ -12,6 +12,9 @@ name: Projections
 on:
   schedule:
     - cron: "0 11 * 6-12,1 *"
+    # Sunday 10:30 AM ET in season: refresh the public weekly rankings with Saturday's injury news before kickoff
+    # (FantasyPros grades the rankings published at kickoff).
+    - cron: "30 15 * 9-12,1 0"
   workflow_dispatch:
 
 permissions:
