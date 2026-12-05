@@ -25,6 +25,7 @@ describe("public rankings (ours only)", () => {
   it("keeps the weekly order the model wrote and explains low chances to play", () => {
     const l = weeklyList(file, "QB")!;
     expect(l.week).toBe(14);
+    expect(l.inactivesCheckedAt).toBeNull();
     expect(l.rows.map((r) => r.name)).toEqual(["Q1", "Q2"]);
     expect(l.rows[1].note).toBe("Questionable, 60% to play");
     expect(weeklyList(file, "RB")!.rows[1].note).toBe("Out");

@@ -87,6 +87,8 @@ export type OurRankedPlayer = {
 export type OurWeeklyRankings = {
   scoring: string;
   made_at: string;
+  /** Set when game-day inactives were applied (Sunday mornings). */
+  inactives_checked_at?: string;
   about: string;
   QB: OurRankedPlayer[];
   RB: OurRankedPlayer[];

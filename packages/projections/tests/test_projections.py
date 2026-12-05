@@ -184,3 +184,25 @@ class WeeklyRankings(unittest.TestCase):
                           "l3_att": [35, 3, 0, 0], "inj": [3, 0, 0, 0]})
         q = add_qb_out(d)
         self.assertEqual(list(q["qb_out"]), [1.0, 1.0, 1.0, 0.0])
+
+
+class Inactives(unittest.TestCase):
+    def test_ruled_out_players_drop_to_the_bottom(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+        from apply_inactives import apply
+        doc = {"week": {"week": 14, "rankings": {
+            "QB": [{"gsis_id": "a", "xpts": 20.0, "play": 1.0, "injury": None},
+                   {"gsis_id": "b", "xpts": 18.0, "play": 0.9, "injury": "Questionable"},
+                   {"gsis_id": "c", "xpts": 10.0, "play": 1.0, "injury": None}],
+            "RB": [], "WR": [], "TE": []}}}
+        n = apply(doc, {"a": "Out", "b": "Questionable"}, "2026-12-06T16:40:00+00:00")
+        qb = doc["week"]["rankings"]["QB"]
+        self.assertEqual(n, 1)
+        self.assertEqual([p["gsis_id"] for p in qb], ["b", "c", "a"])  # questionable players keep our number
+        self.assertEqual((qb[2]["xpts"], qb[2]["play"], qb[2]["injury"]), (0.0, 0.0, "Out"))
+        self.assertEqual(doc["week"]["rankings"]["inactives_checked_at"], "2026-12-06T16:40:00+00:00")
+
+    def test_no_rankings_no_change(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+        from apply_inactives import apply
+        self.assertEqual(apply({"week": None}, {"a": "Out"}, "x"), 0)

@@ -53,7 +53,8 @@ export default function ExpertRankingsPage({ searchParams }: { searchParams: { v
       ) : (
         <>
           <p className="mt-6 text-xs text-fg-muted">
-            Updated {fmtDate(list.madeAt)}. Download:{" "}
+            Updated {fmtDate(list.madeAt)}.
+            {list.inactivesCheckedAt ? ` Game-day inactives checked ${fmtDate(list.inactivesCheckedAt)}.` : ""} Download:{" "}
             <a className="text-accent-400 hover:underline" href={`/api/expert-rankings?view=${view}&pos=${pos}&format=tsv`}>tab-delimited</a>
             {" · "}
             <a className="text-accent-400 hover:underline" href={`/api/expert-rankings?view=${view}&pos=${pos}&format=csv`}>CSV</a>

@@ -15,6 +15,9 @@ on:
     # Sunday 10:30 AM ET in season: refresh the public weekly rankings with Saturday's injury news before kickoff
     # (FantasyPros grades the rankings published at kickoff).
     - cron: "30 15 * 9-12,1 0"
+    # Sunday 11:40 AM ET in season (two UTC times to cover daylight saving): game-day inactives come out ~90 minutes
+    # before the 1 PM games; drop ruled-out players to the bottom of the public rankings (scripts/apply_inactives.py).
+    - cron: "40 15,16 * 9-12,1 0"
   workflow_dispatch:
 
 permissions:
@@ -26,6 +29,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event.schedule != '40 15,16 * 9-12,1 0'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -57,4 +61,23 @@ jobs:
           git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
           git add packages/engine/data/our-projections.json
           git commit -m "Projections: rebuild ($(date -u +%Y-%m-%d))"
+          git pull --rebase && git push
+
+  inactives:
+    if: github.event.schedule == '40 15,16 * 9-12,1 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Mark game-day inactives in the public rankings
+        run: python packages/projections/scripts/apply_inactives.py packages/engine/data/our-projections.json
+      - name: Commit
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add packages/engine/data/our-projections.json
+          git commit -m "Rankings: game-day inactives ($(date -u +%Y-%m-%d))"
           git pull --rebase && git push

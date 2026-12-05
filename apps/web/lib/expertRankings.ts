@@ -21,7 +21,11 @@ export type RankRow = {
   note: string;
 };
 
-export type RankList = { view: RankView; season: number; week: number | null; madeAt: string; pos: RankPosition; rows: RankRow[] };
+export type RankList = {
+  view: RankView; season: number; week: number | null; madeAt: string; pos: RankPosition; rows: RankRow[];
+  /** Weekly only: when game-day inactives were last applied. */
+  inactivesCheckedAt?: string | null;
+};
 
 // Deeper than FantasyPros' minimums (weekly 20 QB / 50 RB / 60 WR / 15 TE; draft pool 25 / 50 / 60 / 20).
 export const DRAFT_DEPTH: Record<RankPosition, number> = { QB: 40, RB: 80, WR: 110, TE: 45 };
@@ -38,7 +42,7 @@ export function weeklyList(file: Pick<OurProjectionFile, "season" | "week">, pos
   const r = file.week?.rankings;
   if (!r || !r[pos]) return null;
   return {
-    view: "weekly", season: file.season, week: file.week!.week, madeAt: r.made_at, pos,
+    view: "weekly", season: file.season, week: file.week!.week, madeAt: r.made_at, pos, inactivesCheckedAt: r.inactives_checked_at ?? null,
     rows: r[pos].map((p, i) => ({
       rank: i + 1, name: p.name, team: p.team, pos, opp: p.opp, points: p.xpts, play: p.play, note: weeklyNote(p),
     })),
