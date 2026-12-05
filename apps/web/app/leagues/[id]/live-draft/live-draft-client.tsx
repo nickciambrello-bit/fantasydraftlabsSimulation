@@ -6,8 +6,10 @@ import { availabilityAtNextPick, postDraftOdds, recommendPick, rosterScore, star
 import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
 import type { DraftDiscovery } from "@/lib/draftDiscovery";
 import { buildLiveState, buildPool, parseDraftId, rosterNeeds, slotFits, slotLabel, type LiveDraft, type LivePick, type LiveTradedPick } from "@/lib/liveDraft";
+import { playRehearsal, rehearsalReport, type MyRehearsalPick, type RehearsalOpponents } from "@/lib/rehearsal";
 
 type Feed = { draft: LiveDraft; picks: LivePick[]; tradedPicks: LiveTradedPick[] };
+type Rehearsal = { mine: Record<number, MyRehearsalPick>; opponents: RehearsalOpponents; attempt: number; clock: number; speed: number };
 
 const TABS = ["ALL", "QB", "RB", "WR", "TE", "FLEX", "K", "DEF"] as const;
 const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
@@ -90,6 +92,11 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   const [alertsOn, setAlertsOn] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   const alerted = useRef<string>("");
+  // Dress rehearsal: you draft, everyone else repeats their real picks (or drafts by habit).
+  const [reh, setReh] = useState<Rehearsal | null>(null);
+  const [rehOptions, setRehOptions] = useState<{ opponents: RehearsalOpponents; clock: number; speed: number }>({ opponents: "real", clock: 60, speed: 400 });
+  const [revealed, setRevealed] = useState(0);
+  const turnStart = useRef<{ overall: number; at: number } | null>(null);
 
   // League setup: player values, keepers, manager habits (same as the mock draft).
   useEffect(() => {
@@ -139,6 +146,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
     setUpdatedAt(cached?.at ?? null);
     setUpTo(null);
     setPlaying(false);
+    setReh(null);
     refresh();
   }, [refresh, draftId]);
   // Phones pause timers in the background: catch up as soon as the page is visible or back online.
@@ -170,7 +178,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   }, []);
 
   const pool = useMemo(() => (setup ? buildPool(setup) : []), [setup]);
-  const state = useMemo(() => {
+  const baseState = useMemo(() => {
     if (!setup || !feed || feed.draft.draft_id !== draftId) return null;
     return buildLiveState({
       setup,
@@ -184,7 +192,36 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
     });
   }, [setup, feed, draftId, pool, discovery, myTeamOverride, upTo]);
 
-  const replay = feed?.draft.status === "complete";
+  // Dress rehearsal: the draft played forward from your picks so far, revealed one pick at a time.
+  const leagueIds = discovery?.leagueIds.length ? discovery.leagueIds : setup ? [setup.sleeperLeagueId] : [];
+  const rehTeam = reh ? myTeamOverride || baseState?.userTeam || null : null;
+  const rehRun = useMemo(() => {
+    if (!reh || !rehTeam || !setup || !feed || feed.draft.draft_id !== draftId) return null;
+    return playRehearsal({
+      setup,
+      draft: feed.draft,
+      realPicks: feed.picks,
+      tradedPicks: feed.tradedPicks,
+      pool,
+      leagueIds,
+      myTeam: rehTeam,
+      mine: reh.mine,
+      opponents: reh.opponents,
+      profiles: setup.profiles,
+      seed: `${draftId}|${reh.attempt}`,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reh, rehTeam, setup, feed, draftId, pool, discovery]);
+  const rehLast = useMemo(() => (rehRun ? Math.max(0, ...rehRun.picks.filter((p) => !p.is_keeper).map((p) => p.pick_no)) : 0), [rehRun]);
+  const state = useMemo(() => {
+    if (!rehRun || !setup || !feed) return baseState;
+    if (revealed >= rehLast) return rehRun.state;
+    return buildLiveState({ setup, draft: { ...feed.draft, status: "drafting" }, picks: rehRun.picks, tradedPicks: feed.tradedPicks, pool, leagueIds, userTeam: rehTeam, upTo: revealed });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rehRun, revealed, rehLast, baseState, setup, feed, pool, rehTeam]);
+  const rehDone = !!rehRun && rehRun.done && revealed >= rehLast;
+
+  const replay = feed?.draft.status === "complete" && !reh;
   const lastPickNo = useMemo(() => Math.max(0, ...(feed?.picks ?? []).filter((p) => !p.is_keeper).map((p) => p.pick_no)), [feed]);
 
   // Replay a finished draft one pick at a time, to practise before the real one.
@@ -207,8 +244,8 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   const userTeam = state?.userTeam ?? null;
   const onClock = state?.onClock ?? null;
   const myTurn = !!onClock && !!userTeam && onClock.teamId === userTeam;
-  const key = state ? `${draftId}|${rankingId}|${userTeam}|${state.made.size}|${state.remaining.length}` : "";
-  const live = feed?.draft.status === "drafting" && upTo == null;
+  const key = state ? `${draftId}|${rankingId}|${userTeam}|${state.made.size}|${state.remaining.length}|${reh ? `r${reh.attempt}` : ""}` : "";
+  const live = (feed?.draft.status === "drafting" && upTo == null && !reh) || (!!reh && !rehDone);
   const myNextIndex = state && userTeam ? state.remaining.findIndex((p) => p.teamId === userTeam) : -1;
 
   // "You're up soon": sound, buzz, a notification if the page is in the background, and the tab title.
@@ -319,7 +356,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   }, [state, tab, search]);
   const impact = (p: RoomPlayer) => (setup ? starterImpact(p, myRoster, setup.slots, setup.replacement) : 0);
 
-  const finished = !!feed && feed.draft.status === "complete" && upTo == null;
+  const finished = !!feed && feed.draft.status === "complete" && upTo == null && !reh;
   const outlook = useMemo(
     () =>
       finished && state && setup
@@ -328,6 +365,65 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [finished, key, setup]
   );
+
+  // Rehearsal: reveal the other teams' picks one at a time, at the chosen speed.
+  useEffect(() => {
+    if (!rehRun || !reh || revealed >= rehLast) return;
+    if (reh.speed === 0) {
+      setRevealed(rehLast);
+      return;
+    }
+    const next = state?.onClock?.overall ?? rehLast;
+    const t = setTimeout(() => setRevealed(Math.min(rehLast, next)), reh.speed);
+    return () => clearTimeout(t);
+  }, [rehRun, reh, revealed, rehLast, state]);
+
+  const rehMyTurn = !!reh && myTurn && !!onClock && revealed >= rehLast;
+  useEffect(() => {
+    if (rehMyTurn && onClock && turnStart.current?.overall !== onClock.overall) turnStart.current = { overall: onClock.overall, at: Date.now() };
+  }, [rehMyTurn, onClock]);
+  const secondsUsed = rehMyTurn && onClock && turnStart.current?.overall === onClock.overall ? Math.max(0, Math.floor((now - turnStart.current.at) / 1000)) : 0;
+  const clockLeft = reh && reh.clock > 0 && rehMyTurn ? Math.max(0, reh.clock - secondsUsed) : null;
+
+  const draftPlayer = useCallback(
+    (playerId: string, timedOut = false) => {
+      if (!reh || !onClock || !rehMyTurn) return;
+      const seconds = turnStart.current?.overall === onClock.overall ? Math.round((Date.now() - turnStart.current.at) / 1000) : 0;
+      const coach = rec?.key === key ? rec.result.results[0]?.player ?? null : null;
+      setReh({
+        ...reh,
+        mine: { ...reh.mine, [onClock.overall]: { playerId, coachTopId: coach?.id ?? null, coachTopName: coach?.name ?? null, seconds: timedOut && reh.clock ? reh.clock : seconds, timedOut } },
+      });
+      setRevealed(onClock.overall);
+    },
+    [reh, onClock, rehMyTurn, rec, key]
+  );
+  // Pick clock ran out: like Sleeper's autopick, take the coach's top pick (or the best player left).
+  useEffect(() => {
+    if (clockLeft !== 0 || !state) return;
+    const coach = rec?.key === key ? rec.result.results[0]?.player : null;
+    const pick = coach ?? state.available[0];
+    if (pick) draftPlayer(pick.id, true);
+  }, [clockLeft, state, rec, key, draftPlayer]);
+
+  const startRehearsal = (attempt = 1) => {
+    setUpTo(null);
+    setPlaying(false);
+    setRevealed(0);
+    turnStart.current = null;
+    const opponents = feed?.draft.status === "complete" ? rehOptions.opponents : "habits";
+    setReh({ mine: {}, attempt, opponents, clock: rehOptions.clock, speed: rehOptions.speed });
+  };
+
+  const report = useMemo(() => {
+    if (!rehDone || !rehRun || !reh || !rehTeam || !setup || !feed) return null;
+    const realState =
+      feed.draft.status === "complete"
+        ? buildLiveState({ setup, draft: feed.draft, picks: feed.picks, tradedPicks: feed.tradedPicks, pool, leagueIds, userTeam: rehTeam })
+        : null;
+    return rehearsalReport({ run: rehRun, realState, myTeam: rehTeam, mine: reh.mine, slots: setup.slots, replacement: setup.replacement, season: setup.season, seed: draftId });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rehDone, rehRun]);
 
   if (setupError) return <p className="rounded-lg border border-bad-500/30 bg-bad-500/10 p-4 text-sm text-bad-200">{setupError}</p>;
 
@@ -431,7 +527,9 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
       {state && setup && feed && (
         <>
           <StatusBar
-            draft={feed.draft}
+            draft={reh ? { ...feed.draft, status: rehDone ? "complete" : "drafting" } : feed.draft}
+            rehearsal={!!reh}
+            clockLeft={clockLeft}
             replay={replay}
             upTo={upTo}
             onClock={onClock}
@@ -505,6 +603,100 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
             </p>
           )}
 
+          {!reh && userTeam && (feed.draft.status === "complete" || feed.draft.status === "pre_draft") && (
+            <section className="rounded-xl border border-accent-500/30 bg-accent-500/5 p-4 text-sm">
+              <p className="text-xs uppercase tracking-wide text-accent-300/80">Draft-night dress rehearsal</p>
+              <h2 className="mt-1 text-lg font-semibold">Practise the whole draft here before the real one</h2>
+              <p className="mt-1 text-fg-muted">
+                You draft for {teamName(userTeam) === "You" ? "your team" : teamName(userTeam)} with the coach beside you, just like draft night.{" "}
+                {feed.draft.status === "complete"
+                  ? "The other teams repeat what they really took in this draft; if you grab one of their players, that manager picks by their usual habits instead."
+                  : "The other teams draft by their managers' real habits from past drafts, with expected keepers held in their rounds."}{" "}
+                At the end you see how your roster compares{feed.draft.status === "complete" ? " with the one you really drafted" : ""}.
+              </p>
+              <div className="mt-3 flex flex-wrap items-end gap-3">
+                {feed.draft.status === "complete" && (
+                  <label className="text-xs">
+                    <span className="mb-1 block text-fg-subtle">Other teams</span>
+                    <select
+                      value={rehOptions.opponents}
+                      onChange={(e) => setRehOptions({ ...rehOptions, opponents: e.target.value as RehearsalOpponents })}
+                      className="rounded-md border border-white/10 bg-black/30 px-2 py-1.5 outline-none"
+                    >
+                      <option value="real">Make their real picks</option>
+                      <option value="habits">Draft by their habits (a new draft)</option>
+                    </select>
+                  </label>
+                )}
+                <label className="text-xs">
+                  <span className="mb-1 block text-fg-subtle">Your pick clock</span>
+                  <select value={rehOptions.clock} onChange={(e) => setRehOptions({ ...rehOptions, clock: Number(e.target.value) })} className="rounded-md border border-white/10 bg-black/30 px-2 py-1.5 outline-none">
+                    <option value={0}>No clock</option>
+                    <option value={30}>30 seconds</option>
+                    <option value={60}>1 minute</option>
+                    <option value={90}>90 seconds</option>
+                    <option value={120}>2 minutes</option>
+                  </select>
+                </label>
+                <label className="text-xs">
+                  <span className="mb-1 block text-fg-subtle">Other teams&apos; picks</span>
+                  <select value={rehOptions.speed} onChange={(e) => setRehOptions({ ...rehOptions, speed: Number(e.target.value) })} className="rounded-md border border-white/10 bg-black/30 px-2 py-1.5 outline-none">
+                    <option value={0}>Instant</option>
+                    <option value={400}>Quick</option>
+                    <option value={2000}>Draft-night pace</option>
+                  </select>
+                </label>
+                <button onClick={() => startRehearsal(1)} className="rounded-md bg-accent-500 px-4 py-1.5 text-sm font-medium text-black hover:bg-accent-400">
+                  Start the rehearsal
+                </button>
+              </div>
+              <p className="mt-2 text-[11px] text-fg-subtle">
+                Not your team? Change &quot;Your team&quot; above first. If the clock runs out, the coach&apos;s top pick is made for you, like Sleeper&apos;s autopick.
+                Nothing is sent to Sleeper.
+              </p>
+            </section>
+          )}
+
+          {reh && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-accent-500/30 bg-accent-500/5 px-4 py-2 text-sm">
+              <span className="mr-auto text-fg-muted">
+                {rehDone
+                  ? "Rehearsal over. Your scorecard is below."
+                  : rehMyTurn
+                    ? "Your pick: tap Draft next to a player."
+                    : `Other teams picking${reh.opponents === "real" ? " (their real picks)" : " (by their habits)"}...`}
+                {rehRun && rehRun.changed.length > 0 && (
+                  <span className="ml-1 text-xs text-fg-subtle">
+                    {rehRun.changed.length} team{rehRun.changed.length === 1 ? "" : "s"} had to change {rehRun.changed.length === 1 ? "its" : "their"} pick because of yours.
+                  </span>
+                )}
+              </span>
+              {!rehDone && reh.speed > 0 && revealed < rehLast && (
+                <button onClick={() => setRevealed(rehLast)} className="rounded-md border border-accent-400/40 px-3 py-1 text-xs">
+                  Skip to my pick
+                </button>
+              )}
+              <button onClick={() => startRehearsal(reh.attempt + 1)} className="rounded-md border border-accent-400/40 px-3 py-1 text-xs">
+                Start over
+              </button>
+              <button onClick={() => setReh(null)} className="rounded-md border border-white/10 px-3 py-1 text-xs">
+                End rehearsal
+              </button>
+            </div>
+          )}
+
+          {rehDone && report && reh && (
+            <RehearsalScorecard
+              report={report}
+              mine={reh.mine}
+              realPicks={feed.draft.status === "complete" ? feed.picks : []}
+              nameOf={(id) => pool.find((p) => p.id === id)?.name ?? null}
+              label={(overall) => pickLabel({ round: Math.ceil(overall / n), overall })}
+              onAgain={() => startRehearsal(reh.attempt + 1)}
+              hasReal={feed.draft.status === "complete"}
+            />
+          )}
+
           {replay && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-info-500/30 bg-info-500/5 px-4 py-2 text-sm text-info-100">
               <span className="mr-auto">
@@ -549,8 +741,15 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                 <p className="mt-2 text-sm text-fg-muted">Playing out the rest of the draft for each option...</p>
               ) : (
                 <>
-                  <h2 className="mt-1 text-lg font-semibold">
-                    Take {top.player.name} <span className="text-sm font-normal text-fg-subtle">{top.player.position} · {top.player.team ?? "FA"}</span>
+                  <h2 className="mt-1 flex flex-wrap items-center gap-2 text-lg font-semibold">
+                    <span>
+                      Take {top.player.name} <span className="text-sm font-normal text-fg-subtle">{top.player.position} · {top.player.team ?? "FA"}</span>
+                    </span>
+                    {rehMyTurn && (
+                      <button onClick={() => draftPlayer(top.player.id)} className="rounded-md bg-accent-500 px-3 py-1 text-sm font-medium text-black hover:bg-accent-400">
+                        Draft him
+                      </button>
+                    )}
                   </h2>
                   <ul className="mt-2 space-y-1.5 text-sm text-fg-muted">
                     <li>
@@ -577,6 +776,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                           <th className="px-2 text-right">Roster at end</th>
                           <th className="px-2 text-right">Adds now</th>
                           <th className="px-2 text-right">There next pick</th>
+                          {rehMyTurn && <th />}
                         </tr>
                       </thead>
                       <tbody>
@@ -591,12 +791,19 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                             </td>
                             <td className="px-2 text-right">+{fmt(r.impact)}</td>
                             <td className="px-2 text-right">{r.survival === null ? "-" : pct(r.survival)}</td>
+                            {rehMyTurn && (
+                              <td className="pl-2 text-right">
+                                <button onClick={() => draftPlayer(r.player.id)} className="rounded border border-accent-400/50 px-2 py-0.5 text-accent-200 hover:bg-accent-500/15">
+                                  Draft
+                                </button>
+                              </td>
+                            )}
                           </tr>
                         ))}
                       </tbody>
                     </table>
                     <p className="mt-2 text-[11px] text-fg-subtle">
-                      Make the pick in the Sleeper app; this page picks it up within a few seconds. Each option was drafted and the rest of the draft
+                      {reh ? "Rehearsal: tap Draft on any option, or on anyone in Best available below." : "Make the pick in the Sleeper app; this page picks it up within a few seconds."} Each option was drafted and the rest of the draft
                       played out {rec!.result.rollouts} times with opponents picking by their habits.
                     </p>
                   </div>
@@ -679,6 +886,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                     <th className="text-right">Pts/G</th>
                     <th className="text-right">Adds</th>
                     <th className="hidden text-right sm:table-cell">At your pick</th>
+                    {rehMyTurn && <th />}
                   </tr>
                 </thead>
                 <tbody>
@@ -695,6 +903,13 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                         <td className="text-right">{fmt(p.weekly)}</td>
                         <td className="text-right text-fg-muted">+{fmt(fit)}</td>
                         <td className="hidden text-right text-fg-muted sm:table-cell">{chance && nextMine ? pct(chance.get(p.id) ?? 0) : "-"}</td>
+                        {rehMyTurn && (
+                          <td className="pl-2 text-right">
+                            <button onClick={() => draftPlayer(p.id)} className="rounded border border-accent-400/50 px-2 py-0.5 text-xs text-accent-200 hover:bg-accent-500/15">
+                              Draft
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -829,8 +1044,15 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                 top ? (
                   <>
                     <p className="text-xs text-accent-300">You&apos;re on the clock · {pickLabel(onClock!)}</p>
-                    <p className="text-base font-semibold">
-                      Take {top.player.name} <span className="text-xs font-normal text-fg-subtle">{top.player.position}</span>
+                    <p className="flex items-center justify-between gap-2 text-base font-semibold">
+                      <span>
+                        Take {top.player.name} <span className="text-xs font-normal text-fg-subtle">{top.player.position}</span>
+                      </span>
+                      {rehMyTurn && (
+                        <button onClick={() => draftPlayer(top.player.id)} className="shrink-0 rounded-md bg-accent-500 px-3 py-1 text-sm font-medium text-black">
+                          Draft{clockLeft != null ? ` · ${clockLeft}s` : ""}
+                        </button>
+                      )}
                     </p>
                     {rec && rec.key === key && rec.result.results.length > 1 && (
                       <p className="text-xs text-fg-muted">
@@ -857,6 +1079,91 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   );
 }
 
+function RehearsalScorecard(props: {
+  report: ReturnType<typeof rehearsalReport>;
+  mine: Record<number, MyRehearsalPick>;
+  realPicks: readonly LivePick[];
+  nameOf: (id: string) => string | null;
+  label: (overall: number) => string;
+  onAgain: () => void;
+  hasReal: boolean;
+}) {
+  const { report: r, mine, realPicks, nameOf, label, onAgain, hasReal } = props;
+  const ord = (k: number) => `${k}${k % 10 === 1 && k !== 11 ? "st" : k % 10 === 2 && k !== 12 ? "nd" : k % 10 === 3 && k !== 13 ? "rd" : "th"}`;
+  const realName = (overall: number) => {
+    const p = realPicks.find((x) => x.pick_no === overall && !x.is_keeper);
+    if (!p) return null;
+    return nameOf(p.player_id) ?? ([p.metadata?.first_name, p.metadata?.last_name].filter(Boolean).join(" ") || null);
+  };
+  const diff = r.realScore != null ? r.myScore - r.realScore : null;
+  const rows = Object.entries(mine)
+    .map(([o, m]) => ({ overall: Number(o), ...m }))
+    .sort((a, b) => a.overall - b.overall);
+  return (
+    <section className="rounded-xl border border-accent-500/30 bg-accent-500/5 p-4 text-sm">
+      <p className="text-xs uppercase tracking-wide text-accent-300/80">Rehearsal scorecard</p>
+      <h2 className="mt-1 text-lg font-semibold">
+        Your roster: {fmt(r.myScore)} pts/wk
+        {r.myRank ? `, the ${r.myRank === 1 ? "title favorite" : `${ord(r.myRank)}-best title odds of ${r.teams}`} (${fmt(r.myTitlePct ?? 0)}%)` : ""}.
+      </h2>
+      <ul className="mt-2 space-y-1 text-fg-muted">
+        {hasReal && diff != null && (
+          <li>
+            <b>Against the real draft.</b> The roster you really drafted projects to {fmt(r.realScore!)} pts/wk
+            {r.realTitlePct != null ? ` (${fmt(r.realTitlePct)}% title odds)` : ""}, so this rehearsal came out{" "}
+            {Math.abs(diff) < 0.5 ? "about even" : `${fmt(Math.abs(diff))} pts/wk ${diff > 0 ? "better" : "worse"}`}.
+          </li>
+        )}
+        <li>
+          <b>The coach.</b> You went with the coach&apos;s top pick {r.followedCoach} of {r.coachAsked} time{r.coachAsked === 1 ? "" : "s"}
+          {r.picks > r.coachAsked ? ` (${r.picks - r.coachAsked} pick${r.picks - r.coachAsked === 1 ? "" : "s"} made before the coach had finished)` : ""}.
+        </li>
+        <li>
+          <b>The clock.</b> {Math.round(r.avgSeconds)} seconds a pick on average, slowest {r.slowest}s
+          {r.timedOut ? `; the clock ran out ${r.timedOut} time${r.timedOut === 1 ? "" : "s"} and the coach picked for you` : ""}.
+        </li>
+      </ul>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead className="text-fg-subtle">
+            <tr>
+              <th className="py-1 pr-2">Pick</th>
+              <th className="px-2">You took</th>
+              <th className="px-2">Coach said</th>
+              {hasReal && <th className="px-2">Really taken there</th>}
+              <th className="px-2 text-right">Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((m) => (
+              <tr key={m.overall} className="border-t border-white/10">
+                <td className="py-1.5 pr-2 text-fg-subtle">{label(m.overall)}</td>
+                <td className="px-2">
+                  <b>{nameOf(m.playerId) ?? m.playerId}</b>
+                  {m.timedOut && <span className="ml-1 text-warn-200">(clock)</span>}
+                </td>
+                <td className={`px-2 ${m.coachTopId && m.coachTopId !== m.playerId ? "text-warn-100" : "text-fg-muted"}`}>
+                  {m.coachTopName ?? "-"}
+                </td>
+                {hasReal && <td className="px-2 text-fg-muted">{realName(m.overall) ?? "-"}</td>}
+                <td className="px-2 text-right text-fg-muted">{m.seconds}s</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button onClick={onAgain} className="rounded-md bg-accent-500 px-3 py-1.5 text-xs font-medium text-black hover:bg-accent-400">
+          Run it again
+        </button>
+        <span className="text-[11px] text-fg-subtle">
+          Points use this year&apos;s player values and 2,000 simulated seasons, so treat it as practice, not a grade of the real draft.
+        </span>
+      </div>
+    </section>
+  );
+}
+
 function StatusBar(props: {
   draft: LiveDraft;
   replay: boolean;
@@ -868,14 +1175,17 @@ function StatusBar(props: {
   secondsAgo: number | null;
   made: number;
   total: number;
+  rehearsal?: boolean;
+  clockLeft?: number | null;
 }) {
-  const { draft, replay, upTo, onClock, myTurn, label, teamName, secondsAgo, made, total } = props;
+  const { draft, replay, upTo, onClock, myTurn, label, teamName, secondsAgo, made, total, rehearsal, clockLeft } = props;
   let text: string;
   if (replay && upTo == null) text = `Finished draft · ${made} of ${total} picks`;
   else if (draft.status === "pre_draft") text = `Waiting for the draft to start${draft.start_time ? ` (${new Date(draft.start_time).toLocaleString()})` : ""}`;
   else if (draft.status === "paused") text = `Paused · next up ${onClock ? `${label} ${teamName(onClock.teamId)}` : ""}`;
   else if (onClock) text = `Pick ${label} · ${myTurn ? "You're on the clock" : `${teamName(onClock.teamId)} on the clock`}`;
   else text = "Draft complete";
+  if (rehearsal) text = `Dress rehearsal · ${text}`;
   const live = !replay && draft.status === "drafting";
   return (
     <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm ${myTurn ? "border-accent-500/40 bg-accent-500/10" : "border-white/10 bg-white/5"}`}>
@@ -883,7 +1193,12 @@ function StatusBar(props: {
         {live && <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent-400" />}
         <span className={myTurn ? "font-medium text-accent-200" : "text-fg-muted"}>{text}</span>
       </span>
-      {!replay && secondsAgo !== null && <span className="text-xs text-fg-subtle">Checked Sleeper {secondsAgo < 5 ? "just now" : `${secondsAgo}s ago`}</span>}
+      {rehearsal && clockLeft != null && (
+        <span className={`rounded px-2 py-0.5 font-mono text-sm ${clockLeft <= 10 ? "bg-bad-500/20 text-bad-200" : "bg-white/10 text-fg-muted"}`} aria-live="polite">
+          {Math.floor(clockLeft / 60)}:{String(clockLeft % 60).padStart(2, "0")}
+        </span>
+      )}
+      {!rehearsal && !replay && secondsAgo !== null && <span className="text-xs text-fg-subtle">Checked Sleeper {secondsAgo < 5 ? "just now" : `${secondsAgo}s ago`}</span>}
     </div>
   );
 }
