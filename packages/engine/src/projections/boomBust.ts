@@ -194,3 +194,57 @@ export function weekBoomBust(projection: number, position: string, boomAt: numbe
   if (bust === null || boom === null) return null;
   return { boom: r2(boom), bust: r2(1 - bust) };
 }
+
+// ------------------------------------------------------------------ sportsbook-style lines (display only)
+
+/** American odds for a chance p (no house cut): 0.25 -> "+300", 0.6 -> "-150". Rounded like a sportsbook board. */
+export function americanOdds(p: number): string {
+  const q = Math.min(0.995, Math.max(0.005, p));
+  const round = (x: number) => (x >= 1000 ? Math.round(x / 50) * 50 : Math.round(x / 5) * 5);
+  if (q >= 0.5) return `-${Math.max(100, round((100 * q) / (1 - q)))}`;
+  return `+${Math.max(100, round((100 * (1 - q)) / q))}`;
+}
+
+export type WeekBettingLine = {
+  /** Our over/under line: the median week, as an x.5 number so there's no push. */
+  line: number;
+  over: string;
+  under: string;
+  /** Boom: a top-12 week at his position (top-6 QB/TE) takes at least `boomAt` points. */
+  boomAt: number | null;
+  boom: string | null;
+  boomPct: number | null;
+  /** Dud: under half his projection. */
+  dudUnder: number;
+  dud: string;
+  dudPct: number;
+};
+
+/**
+ * This week's projection written as a sportsbook board: an over/under at his median with odds on each side, plus odds
+ * on a boom week and on a dud. Everything is read off the same calibrated weekly range as the floor / ceiling and boom /
+ * bust odds, so it is a new way to show the range, not a new prediction. No house cut: the over and under add to 100%.
+ */
+export function weekBettingLine(projection: number, position: string, boomAt: number | undefined): WeekBettingLine | null {
+  if (!(projection > 0)) return null;
+  const atLeast = (x: number) => weekChanceAtLeast(projection, position, x);
+  if (atLeast(0) === null) return null;
+  let lo = 0;
+  let hi = projection * 4 + 10;
+  for (let k = 0; k < 40; k++) {
+    const mid = (lo + hi) / 2;
+    if ((atLeast(mid) ?? 0) > 0.5) lo = mid;
+    else hi = mid;
+  }
+  const line = Math.floor((lo + hi) / 2) + 0.5;
+  const pOver = atLeast(line) ?? 0;
+  const dudUnder = Math.floor(projection / 2) + 0.5;
+  const pDud = 1 - (atLeast(dudUnder) ?? 0);
+  const boomLine = boomAt === undefined ? null : Math.ceil(boomAt);
+  const pBoom = boomLine === null ? null : atLeast(boomLine);
+  return {
+    line, over: americanOdds(pOver), under: americanOdds(1 - pOver),
+    boomAt: boomLine, boom: pBoom === null ? null : americanOdds(pBoom), boomPct: pBoom === null ? null : r2(pBoom),
+    dudUnder, dud: americanOdds(pDud), dudPct: r2(pDud),
+  };
+}
