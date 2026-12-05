@@ -68,6 +68,32 @@ export function marketPriceFix(flags: { rookie?: boolean; missed_last_season?: b
   return m;
 }
 
+/** One player in our own weekly rankings (expected half-PPR points; ours only, no other site's numbers). */
+export type OurRankedPlayer = {
+  gsis_id: string;
+  sleeper_id: string | null;
+  name: string;
+  team: string;
+  opp: string;
+  /** Half-PPR points if he plays. */
+  pts: number;
+  /** Chance he plays (0-1). */
+  play: number;
+  /** pts x play: what the ranking sorts by. */
+  xpts: number;
+  injury: string | null;
+};
+
+export type OurWeeklyRankings = {
+  scoring: string;
+  made_at: string;
+  about: string;
+  QB: OurRankedPlayer[];
+  RB: OurRankedPlayer[];
+  WR: OurRankedPlayer[];
+  TE: OurRankedPlayer[];
+};
+
 export type OurProjectionFile = {
   generated_at: string;
   as_of: string;
@@ -75,7 +101,7 @@ export type OurProjectionFile = {
   model: string;
   about: string;
   credits: string[];
-  week: { week: number } | null;
+  week: { week: number; rankings?: OurWeeklyRankings } | null;
   /** Keyed by Sleeper player id (or "gsis:<id>" when Sleeper's id is unknown). */
   players: Record<string, OurPlayerProjection>;
 };

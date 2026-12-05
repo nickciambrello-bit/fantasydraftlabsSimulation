@@ -28,6 +28,52 @@ FEATS = ["pre_pts", "pre_rec", "pre_ptd", "pre_att", "pre_car", "pre_tgt", "n", 
 #   gap: weeks since he last played (1 = played last week; big = coming back from injury)
 #   vac_tgt / vac_car: target and carry share of teammates who played recently but are Doubtful/Out this week
 FEATS_V2 = FEATS + ["snap_l1", "snap_l3", "gap", "vac_tgt", "vac_car"]
+# v3 (Dec 2026, FantasyPros-style ranking work): quality of targets and the latest game
+#   l3_ays / l3_wopr: air-yards share and weighted opportunity (1.5 x target share + 0.7 x air-yards share), last 3 games
+#   l1_half / l1_tgt / l1_car: last game played;  std_snap: snap share over the season so far;  walk_on: no preseason number
+FEATS_V3 = FEATS_V2 + ["l3_ays", "l3_wopr", "l1_half", "l1_tgt", "l1_car", "std_snap", "walk_on"]
+# v4: red-zone role (season to date, from play-by-play) and whether the team's starting QB is Doubtful/Out this week
+FEATS_V4 = FEATS_V3 + ["rz_tgt_sh", "rz_car_sh", "gl_car_pg", "rz_opp_pg", "qb_out"]
+
+
+def add_redzone(rows: pd.DataFrame, rz: pd.DataFrame) -> pd.DataFrame:
+    """Season-to-date red-zone shares BEFORE each row's week (only games already played)."""
+    if rz is None or rz.empty:
+        for c in ("rz_tgt_sh", "rz_car_sh", "gl_car_pg", "rz_opp_pg"):
+            rows[c] = np.nan
+        return rows
+    z = rz.sort_values("week")
+    out = []
+    for (s, gid), g in z.groupby(["season", "gsis_id"]):
+        cs = g[["rz_tgt", "rz_car", "gl_car", "tm_rz_tgt", "tm_rz_car"]].cumsum()
+        out.append(pd.DataFrame({"season": s, "gsis_id": gid, "rz_week": g["week"].values, "c_tgt": cs["rz_tgt"].values,
+                                 "c_car": cs["rz_car"].values, "c_gl": cs["gl_car"].values, "c_ttgt": cs["tm_rz_tgt"].values,
+                                 "c_tcar": cs["tm_rz_car"].values, "c_n": np.arange(1, len(g) + 1)}))
+    c = pd.concat(out, ignore_index=True).sort_values("rz_week")
+    r = rows.reset_index().rename(columns={"index": "_i"})
+    r["_wk"] = (r["week"] - 1).astype("int64")
+    r["season"] = r["season"].astype("int64")
+    c["_season"] = c["season"].astype("int64")
+    c = c.drop(columns=["season"]).rename(columns={"_season": "season"})
+    c["rz_week"] = c["rz_week"].astype("int64")
+    r = pd.merge_asof(r.sort_values("_wk"), c.rename(columns={"rz_week": "_wk"}), on="_wk", by=["season", "gsis_id"],
+                      direction="backward")
+    r["rz_tgt_sh"] = r["c_tgt"] / r["c_ttgt"].replace(0, np.nan)
+    r["rz_car_sh"] = r["c_car"] / r["c_tcar"].replace(0, np.nan)
+    r["gl_car_pg"] = r["c_gl"] / r["c_n"]
+    r["rz_opp_pg"] = (r["c_tgt"] + r["c_car"]) / r["c_n"]
+    r = r.sort_values("_i").set_index("_i")
+    r.index.name = None
+    return r.drop(columns=["_wk", "c_tgt", "c_car", "c_gl", "c_ttgt", "c_tcar", "c_n"])
+
+
+def add_qb_out(rows: pd.DataFrame) -> pd.DataFrame:
+    """1 if the QB with the most pass attempts on the team (last 3 games) is Doubtful/Out this week."""
+    q = rows[rows["position"] == "QB"].sort_values("l3_att", ascending=False).drop_duplicates(["season", "week", "team"])
+    q = q[q["l3_att"].fillna(0) >= 15][["season", "week", "team", "inj"]].rename(columns={"inj": "_qinj"})
+    rows = rows.merge(q, on=["season", "week", "team"], how="left")
+    rows["qb_out"] = (rows["_qinj"].fillna(0) >= 2).astype(float)
+    return rows.drop(columns=["_qinj"])
 TARGETS = ("y_std", "y_rec", "y_ptd")
 
 
@@ -81,11 +127,29 @@ def latest_defense(wp: pd.DataFrame, season: int, k: float = 4.0) -> pd.DataFram
     return g.rename(columns={"opponent_team": "opp"})[["opp", "position", "def_rel_latest"]]
 
 
+def walk_ons(pre: pd.DataFrame, cur: pd.DataFrame, season: int) -> pd.DataFrame:
+    """Players who have played this season but had no preseason projection (signed late, undrafted, called up).
+    Their preseason columns stay empty; the model learns from what they have done since (walk_on = 1)."""
+    have = set(pre["gsis_id"])
+    c = cur[~cur["gsis_id"].isin(have) & cur["position"].isin(["QB", "RB", "WR", "TE"])].sort_values("week")
+    if c.empty:
+        return pre.iloc[0:0]
+    last = c.groupby("gsis_id").last().reset_index()
+    name = last["name"] if "name" in last else None
+    return pd.DataFrame({"gsis_id": last["gsis_id"], "sleeper_id": None, "full_name": name, "position": last["position"],
+                         "team": last["team"], "season": season, "walk_on": 1.0})
+
+
 def build_week_rows(season: int, pre: pd.DataFrame, wp: pd.DataFrame, vg: pd.DataFrame, dfa: pd.DataFrame,
-                    inj: pd.DataFrame | None, weeks: range, snaps: pd.DataFrame | None = None) -> pd.DataFrame:
-    """One row per (player, week) for players with a preseason projection. Uses only weeks before `week` + pregame info."""
-    pre = pre[pre["season"] == season]
+                    inj: pd.DataFrame | None, weeks: range, snaps: pd.DataFrame | None = None,
+                    with_walk_ons: bool = False) -> pd.DataFrame:
+    """One row per (player, week) for players with a preseason projection (plus, with_walk_ons, players who have played
+    this season without one). Uses only weeks before `week` + pregame info."""
+    pre = pre[pre["season"] == season].copy()
     cur = wp[wp["season"] == season]
+    pre["walk_on"] = 0.0
+    if with_walk_ons:
+        pre = pd.concat([pre, walk_ons(pre, cur, season)], ignore_index=True)
     out = []
     by_player = {k: g.sort_values("week") for k, g in cur.groupby("gsis_id")}
     snap_by = {}
@@ -101,7 +165,7 @@ def build_week_rows(season: int, pre: pd.DataFrame, wp: pd.DataFrame, vg: pd.Dat
             h = g[g["week"] < w] if g is not None else None
             if h is None or h.empty:
                 stats.append((0, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, None,
-                              np.nan, np.nan, np.nan))
+                              np.nan, np.nan, np.nan) + (np.nan,) * 6)
                 continue
             l3 = h.tail(3)
             sn = snap_by.get(gid)
@@ -110,14 +174,20 @@ def build_week_rows(season: int, pre: pd.DataFrame, wp: pd.DataFrame, vg: pd.Dat
                           h["targets"].mean(), l3["half"].mean(), l3["targets"].mean(), l3["carries"].mean(), l3["attempts"].mean(),
                           l3["tgt_sh"].mean(), l3["car_sh"].mean(), h["team"].iat[-1],
                           sn.iat[-1] if sn is not None and len(sn) else np.nan, sn.tail(3).mean() if sn is not None and len(sn) else np.nan,
-                          float(w - h["week"].iat[-1])))
+                          float(w - h["week"].iat[-1]),
+                          l3["air_yards_share"].mean() if "air_yards_share" in l3 else np.nan,
+                          l3["wopr"].mean() if "wopr" in l3 else np.nan,
+                          h["half"].iat[-1], h["targets"].iat[-1], h["carries"].iat[-1],
+                          sn.mean() if sn is not None and len(sn) else np.nan))
         s = pd.DataFrame(stats, columns=["n", "std_pts", "std_rec", "std_ptd", "std_att", "std_car", "std_tgt", "l3_pts", "l3_tgt",
-                                         "l3_car", "l3_att", "l3_tgt_sh", "l3_car_sh", "cur_team", "snap_l1", "snap_l3", "gap"],
+                                         "l3_car", "l3_att", "l3_tgt_sh", "l3_car_sh", "cur_team", "snap_l1", "snap_l3", "gap",
+                                         "l3_ays", "l3_wopr", "l1_half", "l1_tgt", "l1_car", "std_snap"],
                          index=base.index)
         base = pd.concat([base, s], axis=1)
         base["team"] = base["cur_team"].fillna(base["team"])
         out.append(base.drop(columns=["cur_team"]))
     rows = pd.concat(out, ignore_index=True)
+    rows = rows[(rows["walk_on"] == 0) | (rows["n"] > 0)]  # a walk-on only once he has played
     rows = rows.merge(vg[vg["season"] == season][["week", "team", "opp", "home", "implied", "implied_rel", "spread"]], on=["week", "team"], how="inner")
     rows = rows.merge(dfa[dfa["season"] == season][["week", "opp", "position", "def_rel"]], on=["week", "opp", "position"], how="left")
     if rows["def_rel"].isna().any():
@@ -149,6 +219,25 @@ def build_week_rows(season: int, pre: pd.DataFrame, wp: pd.DataFrame, vg: pd.Dat
     return rows
 
 
+PLAY_FEATS = ["inj", "prac", "gap", "n", "snap_l1", "snap_l3", "std_snap", "depth_rank", "pre_pts", "l3_pts", "l1_half", "walk_on",
+              "is_qb", "is_rb", "is_wr", "is_te", "week"]
+
+
+class PlayModel:
+    """Chance a player suits up this week, from what is known on Friday (injury report, practice, whether he has been
+    playing, snap share, depth chart). Rankings need expected points = chance he plays x points if he plays."""
+
+    def fit(self, rows: pd.DataFrame) -> "PlayModel":
+        from sklearn.ensemble import HistGradientBoostingClassifier
+        self.m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=80,
+                                                l2_regularization=1.0, random_state=0)
+        self.m.fit(rows[PLAY_FEATS], rows["played"].astype(int))
+        return self
+
+    def predict(self, rows: pd.DataFrame) -> np.ndarray:
+        return self.m.predict_proba(rows[PLAY_FEATS])[:, 1]
+
+
 class WeeklyModel:
     def __init__(self, feats: list[str] | None = None):
         self.feats = feats or FEATS
@@ -157,8 +246,9 @@ class WeeklyModel:
         d = rows[rows["played"]]
         self.models = {}
         for t in TARGETS:
-            m = HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=80,
-                                              l2_regularization=1.0, random_state=0)
+            kw = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=80, l2_regularization=1.0, random_state=0)
+            kw.update(getattr(self, "params", None) or {})
+            m = HistGradientBoostingRegressor(**kw)
             m.fit(d[self.feats], d[t])
             self.models[t] = m
         return self
@@ -168,3 +258,53 @@ class WeeklyModel:
         for t in TARGETS:
             out[t.replace("y_", "p_")] = np.clip(self.models[t].predict(rows[self.feats]), 0 if t != "y_std" else -2, None)
         return out
+
+
+# ---- Weekly rankings (our own numbers only), graded the FantasyPros way: research/fp-accuracy, docs/backtests/fantasypros-accuracy.md
+# Recipe picked on 2021-2025 and confirmed on 2026 weeks 1-12 (not used to pick it): v3 features incl. walk-ons, a smoother
+# model (bigger leaves), 20% of the season-to-date average mixed in, times the chance he plays.
+RANK_FEATS = FEATS_V3
+RANK_PARAMS = {"min_samples_leaf": 200, "max_leaf_nodes": 15}
+RANK_TO_DATE = 0.2
+
+
+def to_date_avg(rows: pd.DataFrame, rec: float = 0.5) -> pd.Series:
+    """Season-to-date half-PPR average, shrunk toward the preseason number (4 games of it mixed in)."""
+    sh = rows["std_pts"] + rec * rows["std_rec"]
+    ph = rows["pre_pts"] + rec * rows["pre_rec"]
+    return pd.Series(np.where(rows["n"] > 0, (4 * ph.fillna(sh) + rows["n"] * sh.fillna(0)) / (4 + rows["n"]), ph), index=rows.index)
+
+
+class RankingModel:
+    """Points if he plays (smoother weekly model + season-to-date) and the chance he plays; ranks use their product."""
+
+    def fit(self, rows: pd.DataFrame) -> "RankingModel":
+        self.pts = WeeklyModel(RANK_FEATS)
+        self.pts.params = RANK_PARAMS
+        self.pts.fit(rows)
+        self.play = PlayModel().fit(rows)
+        return self
+
+    def predict(self, rows: pd.DataFrame) -> pd.DataFrame:
+        p = self.pts.predict(rows)
+        model = p["p_std"] + 0.5 * p["p_rec"]
+        td = to_date_avg(rows).fillna(model)
+        out = rows[["gsis_id", "sleeper_id", "full_name", "position", "team", "opp", "week", "inj", "walk_on"]].copy()
+        out["pts"] = ((1 - RANK_TO_DATE) * model + RANK_TO_DATE * td).values
+        out["play"] = self.play.predict(rows)
+        out.loc[out["inj"] >= 3, "play"] = 0.0
+        out["xpts"] = out["pts"] * out["play"]
+        return out
+
+
+def ranking_lists(pred: pd.DataFrame, depth: dict | None = None) -> dict:
+    """Positional lists, best first, cut to `depth` (deeper than FantasyPros' minimum 20 QB / 50 RB / 60 WR / 15 TE)."""
+    depth = depth or {"QB": 40, "RB": 80, "WR": 110, "TE": 45}
+    out = {}
+    for pos, n in depth.items():
+        d = pred[pred["position"] == pos].sort_values("xpts", ascending=False).head(n)
+        out[pos] = [{"gsis_id": r.gsis_id, "sleeper_id": r.sleeper_id if isinstance(r.sleeper_id, str) and r.sleeper_id not in ("", "None", "nan") else None,
+                     "name": r.full_name, "team": r.team, "opp": r.opp, "pts": round(float(r.pts), 2), "play": round(float(r.play), 3),
+                     "xpts": round(float(r.xpts), 2),
+                     "injury": {1: "Questionable", 2: "Doubtful", 3: "Out"}.get(int(r.inj))} for r in d.itertuples()]
+    return out

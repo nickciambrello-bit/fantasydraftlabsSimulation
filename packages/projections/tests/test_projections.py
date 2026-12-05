@@ -126,3 +126,61 @@ class WeeklyV2(unittest.TestCase):
             d[c] = 0
         p = WeeklyModel(FEATS_V2).fit(d).predict(d)
         self.assertGreater(np.corrcoef(p["p_std"], d["snap_l3"])[0, 1], 0.8)
+
+
+class WeeklyRankings(unittest.TestCase):
+    """Our own weekly rankings (research/fp-accuracy, docs/backtests/fantasypros-accuracy.md)."""
+
+    def _rows(self, n=800, seed=2):
+        from fdl_proj.weekly import PLAY_FEATS, RANK_FEATS
+        rng = np.random.default_rng(seed)
+        d = pd.DataFrame({f: rng.random(n) for f in set(RANK_FEATS) | set(PLAY_FEATS)})
+        d["inj"] = rng.integers(0, 4, n).astype(float)
+        d["played"] = (d["inj"] < 2) | (rng.random(n) < 0.1)
+        d.loc[d["inj"] == 3, "played"] = False
+        d["y_std"] = 15 * d["l3_pts"] + rng.normal(size=n)
+        d["y_rec"] = d["y_ptd"] = 1.0
+        d["pre_pts"], d["pre_rec"], d["std_pts"], d["std_rec"] = 10.0, 2.0, 12.0, 4.0
+        d["n"] = rng.integers(0, 10, n)
+        d["walk_on"] = 0.0
+        for c in ("gsis_id", "sleeper_id", "full_name", "team", "opp"):
+            d[c] = [f"{c}{i}" for i in range(n)]
+        d["position"] = rng.choice(["QB", "RB", "WR", "TE"], n)
+        d["season"], d["week"] = 2025, 5
+        return d
+
+    def test_ranks_sort_by_expected_points_and_out_players_get_zero(self):
+        from fdl_proj.weekly import RankingModel, ranking_lists
+        d = self._rows()
+        p = RankingModel().fit(d).predict(d)
+        self.assertTrue((p.loc[p["inj"] == 3, "xpts"] == 0).all())
+        self.assertGreater(p.loc[p["inj"] == 0, "play"].mean(), p.loc[p["inj"] == 2, "play"].mean())
+        lists = ranking_lists(p, {"QB": 10, "RB": 10, "WR": 10, "TE": 10})
+        for pos, rows in lists.items():
+            self.assertLessEqual(len(rows), 10)
+            x = [r["xpts"] for r in rows]
+            self.assertEqual(x, sorted(x, reverse=True))
+            self.assertTrue(all(r["sleeper_id"] for r in rows))
+
+    def test_to_date_avg_shrinks_toward_preseason(self):
+        from fdl_proj.weekly import to_date_avg
+        d = pd.DataFrame({"std_pts": [20.0, np.nan], "std_rec": [0.0, np.nan], "pre_pts": [10.0, 8.0], "pre_rec": [0.0, 2.0], "n": [4, 0]})
+        v = to_date_avg(d)
+        self.assertAlmostEqual(v[0], 15.0)  # 4 games of preseason (10) + 4 games at 20
+        self.assertAlmostEqual(v[1], 9.0)   # no games yet: preseason half-PPR
+
+    def test_walk_ons_join_once_they_have_played(self):
+        from fdl_proj.weekly import walk_ons
+        pre = pd.DataFrame({"gsis_id": ["a"], "sleeper_id": ["1"], "full_name": ["A"], "position": ["WR"], "team": ["X"], "season": [2025]})
+        cur = pd.DataFrame({"gsis_id": ["a", "b", "c"], "name": ["A", "B", "C"], "position": ["WR", "RB", "K"], "team": ["X", "Y", "Z"],
+                            "week": [1, 2, 2]})
+        w = walk_ons(pre, cur, 2025)
+        self.assertEqual(list(w["gsis_id"]), ["b"])  # not the projected player, not a kicker
+        self.assertEqual(float(w["walk_on"].iat[0]), 1.0)
+
+    def test_qb_out_flags_teammates(self):
+        from fdl_proj.weekly import add_qb_out
+        d = pd.DataFrame({"season": 2025, "week": 3, "team": ["X", "X", "X", "Y"], "position": ["QB", "QB", "WR", "WR"],
+                          "l3_att": [35, 3, 0, 0], "inj": [3, 0, 0, 0]})
+        q = add_qb_out(d)
+        self.assertEqual(list(q["qb_out"]), [1.0, 1.0, 1.0, 0.0])
