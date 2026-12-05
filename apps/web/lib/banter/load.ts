@@ -10,7 +10,7 @@ import { fetchPlayerNames } from "../players";
 import { loadTradeHistory, type HistoryTradeRow } from "../tradeHistory";
 import { makeCard, type ShareCard } from "./cards";
 import { recordOf, seasonLines, teamWeeks, weekPlayed, type PastGame, type SeasonLine, type TeamWeek } from "./stats";
-import { pickStorylines, rivalries, roastTeam, standings, type Rivalry, type StoryInput, type Storyline, type TradeLite } from "./storylines";
+import { cardOfTheWeek, pickStorylines, rivalries, roastTeam, standings, type Rivalry, type StoryInput, type Storyline, type TradeLite } from "./storylines";
 
 export type WeekResult = { winner: string; loser: string; winnerPoints: number; loserPoints: number };
 
@@ -23,6 +23,8 @@ export type Banter = {
   currentWeek: number;
   weeksPlayed: number[];
   storylines: Storyline[];
+  /** One standout story for the week just played. */
+  cardOfTheWeek: Storyline | null;
   rivalries: Rivalry[];
   roasts: { rosterId: number; team: string; lines: string[] }[];
   standings: { team: string; record: string; pointsFor: number; pointsAgainst: number; streak: number; benchPointsLeft: number; seasonHigh: number | null; seasonLow: number | null }[];
@@ -114,10 +116,6 @@ export async function loadBanter(sleeperLeagueId: string, opts: { week?: number;
   const week = opts.week && played.includes(opts.week) ? opts.week : played[played.length - 1] ?? null;
   const rowsByWeek = new Map<number, TeamWeek[]>();
   for (const w of played) rowsByWeek.set(w, teamWeeks(w, allWeeks[w - 1], slots, positionOf));
-  const regular = played.filter((w) => w < playoffStart && (week === null || w <= week));
-  const lines = seasonLines(regular.map((w) => rowsByWeek.get(w)!));
-  for (const r of rosters) if (!lines.has(r.roster_id)) lines.set(r.roster_id, emptyLine(r.roster_id));
-
   const ownerOf = new Map(rosters.map((r) => [r.roster_id, r.owner_id ?? `roster-${r.roster_id}`]));
   const games = [...past, ...played.filter((w) => w < playoffStart).flatMap((w) => gamesFrom(season, w, allWeeks[w - 1], ownerOf))];
 
@@ -131,24 +129,36 @@ export async function loadBanter(sleeperLeagueId: string, opts: { week?: number;
   const trades = tradeLite(tradeRows, (rid, fallback) => (rosters.some((r) => r.roster_id === rid) ? team(rid) : fallback));
   const nameToRid = new Map(rosters.map((r) => [team(r.roster_id), r.roster_id]));
   const traders = new Set(trades.flatMap((t) => t.sides.map((s) => nameToRid.get(s.team)).filter((x): x is number => x !== undefined)));
-  // Players need a few weeks in their new lineup before a trade is fair game.
-  const cutoffWeek = (week ?? liveWeek) - 3;
-  const input: StoryInput = {
-    lines,
-    team,
-    week: week ? rowsByWeek.get(week)! : null,
-    weekNumber: week,
-    upcoming: [...pairs.values()].filter((p) => p.length === 2).map((p) => [p[0], p[1]] as [number, number]),
-    upcomingWeek: nextWeek,
-    ownerOf: (rid) => ownerOf.get(rid) ?? `roster-${rid}`,
-    games,
-    trades,
-    traders,
-    tradeCutoff: cutoffWeek >= 1 ? { season, week: cutoffWeek } : { season: season - 1, week: 99 },
-    playoffTeams: settings.playoff_teams || 6,
-    playoffStart,
+
+  /** Everything the storyline picker needs, as of the end of week `w`. */
+  const inputFor = (w: number | null): StoryInput => {
+    const lines = seasonLines(played.filter((x) => x < playoffStart && (w === null || x <= w)).map((x) => rowsByWeek.get(x)!));
+    for (const r of rosters) if (!lines.has(r.roster_id)) lines.set(r.roster_id, emptyLine(r.roster_id));
+    // Players need a few weeks in their new lineup before a trade is fair game.
+    const cutoffWeek = (w ?? liveWeek) - 3;
+    return {
+      lines,
+      team,
+      week: w ? rowsByWeek.get(w)! : null,
+      weekNumber: w,
+      upcoming: [...pairs.values()].filter((p) => p.length === 2).map((p) => [p[0], p[1]] as [number, number]),
+      upcomingWeek: nextWeek,
+      ownerOf: (rid) => ownerOf.get(rid) ?? `roster-${rid}`,
+      games,
+      trades,
+      traders,
+      tradeCutoff: cutoffWeek >= 1 ? { season, week: cutoffWeek } : { season: season - 1, week: 99 },
+      playoffTeams: settings.playoff_teams || 6,
+      playoffStart,
+    };
   };
+  const input = inputFor(week);
+  const lines = input.lines;
   const storylines = pickStorylines(input);
+  // Card of the week: skip whatever was the pick a week earlier.
+  const prevWeek = week !== null ? played.filter((w) => w < week).pop() ?? null : null;
+  const previous = prevWeek !== null ? cardOfTheWeek(pickStorylines(inputFor(prevWeek))) : null;
+  const featured = cardOfTheWeek(storylines, previous);
   const rivals = nextWeek <= 18 ? rivalries(input) : [];
   const roasts = rosters
     .map((r) => ({ rosterId: r.roster_id, team: team(r.roster_id), lines: roastTeam(r.roster_id, storylines, input) }))
@@ -164,6 +174,7 @@ export async function loadBanter(sleeperLeagueId: string, opts: { week?: number;
     currentWeek: nextWeek,
     weeksPlayed: played,
     storylines,
+    cardOfTheWeek: featured,
     rivalries: rivals,
     roasts,
     standings: standings(lines).map((l) => ({
@@ -194,7 +205,11 @@ const caption = (s: Storyline) => [s.headline, ...s.facts].join(" ");
 export async function buildCards(b: Banter): Promise<ShareCard[]> {
   const cards: ShareCard[] = [];
   const L = b.league;
-  const top = b.storylines.slice(0, 5);
+  if (b.cardOfTheWeek && b.week) {
+    const s = b.cardOfTheWeek;
+    cards.push(await makeCard("card-of-the-week", `Card of the week: ${s.label}`, `Monte's card of the week ${b.week}: ${caption(s)}`, { k: "story", L, label: s.label, h: s.headline, f: s.facts.slice(0, 4), cw: b.week }));
+  }
+  const top = b.storylines.filter((s) => s !== b.cardOfTheWeek).slice(0, 5);
   const toilet = b.storylines.find((s) => s.kind === "toilet");
   if (toilet && !top.includes(toilet)) top.push(toilet);
   for (const [i, s] of top.entries()) cards.push(await makeCard(`story-${i}`, s.label, caption(s), { k: "story", L, label: s.label, h: s.headline, f: s.facts.slice(0, 4) }));

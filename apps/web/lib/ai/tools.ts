@@ -1417,7 +1417,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     {
       title: "League storylines for trash talk (Monte)",
       description:
-        "The league's best trash-talk material right now, already ranked: fraud watch (high in the standings, low in points), cursed teams (lots of points, bad record), the manager leaving the most points on the bench, win and losing streaks, team names their season is making fun of, trade autopsies (what each side's players have actually scored since), trade-shy managers, the season's lowest score, last week's robbery and blowout, and the toilet bowl. Plus every matchup this week with its all-time head-to-head, plain standings (record, points for and against, streak, bench points, season high and low), last week's scores, roast lines per team, and share-card picture links with captions. Plain facts only: no odds, projections or grades. Use it with the monte prompt for group-chat posts, video scripts and recaps.",
+        "The league's best trash-talk material right now, already ranked, plus the card of the week (one standout story from the week just played, a new one each week, with its picture): fraud watch (high in the standings, low in points), cursed teams (lots of points, bad record), the manager leaving the most points on the bench, win and losing streaks, team names their season is making fun of, trade autopsies (what each side's players have actually scored since), trade-shy managers, the season's lowest score, last week's robbery and blowout, and the toilet bowl. Plus every matchup this week with its all-time head-to-head, plain standings (record, points for and against, streak, bench points, season high and low), last week's scores, roast lines per team, and share-card picture links with captions. Plain facts only: no odds, projections or grades. Use it with the monte prompt for group-chat posts, video scripts and recaps.",
       inputSchema: {
         league_id: leagueId,
         week: z.number().int().optional().describe("The week to talk about. Defaults to the last week played."),
@@ -1440,6 +1440,16 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         season: b.season,
         weekJustPlayed: b.week,
         upcomingWeek: b.currentWeek,
+        cardOfTheWeek: b.cardOfTheWeek && {
+          label: b.cardOfTheWeek.label,
+          headline: b.cardOfTheWeek.headline,
+          facts: b.cardOfTheWeek.facts,
+          teams: b.cardOfTheWeek.teams,
+          imageUrl: (() => {
+            const c = b.cards.find((x) => x.id === "card-of-the-week");
+            return c ? `${ctx.origin}${c.imagePath}` : null;
+          })(),
+        },
         storylines: b.storylines.map(({ label, headline, facts, teams }) => ({ label, headline, facts, teams })),
         matchupsThisWeek: b.rivalries.map((r) => ({ teams: [`${r.a.team} (${r.a.record})`, `${r.b.team} (${r.b.record})`], history: r.lines })),
         lastWeekScores: b.results.map((r) => `${r.winner} ${r.winnerPoints.toFixed(1)}, ${r.loser} ${r.loserPoints.toFixed(1)}`),
@@ -1458,7 +1468,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       title: "Monte: league trash talk",
       description: "Monte, the league's stat-nerd roast master, writes trash talk from real results: a group-chat drop, a 60-second video script, matchup hype, a comeback for a roasted friend, or a season roast.",
       argsSchema: {
-        format: z.string().optional().describe("drop (group-chat post, default), video (60-second script), hype (one matchup), comeback (defend a team that got roasted) or season (end-of-season roast)"),
+        format: z.string().optional().describe("drop (group-chat post, default), card (caption for the card of the week), video (60-second script), hype (one matchup), comeback (defend a team that got roasted) or season (end-of-season roast)"),
         target: z.string().optional().describe("A team to focus on, if any"),
         week: z.string().optional().describe("Week number; defaults to the last week played"),
       },
@@ -1473,7 +1483,9 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
             ? `Write a comeback for ${args.target ?? "my team"}: take every roast in the data about them and flip it, Monte-style, with the facts that make them look good.`
             : f.startsWith("season")
               ? "Write an end-of-season roast: one award per team, each backed by a real stat from the season."
-              : "Write a group-chat drop: 4 or 5 short punches, one storyline each, with an emoji to lead each one. Under 120 words.";
+              : f.startsWith("card")
+                ? "Write the caption for this week's card of the week (cardOfTheWeek in the data): two or three punchy lines to post with its picture, then the picture link."
+                : "Write a group-chat drop: lead with the card of the week, then 3 or 4 more short punches, one storyline each, with an emoji to lead each one. Under 120 words.";
       return {
         messages: [
           {

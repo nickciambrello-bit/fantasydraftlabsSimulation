@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SleeperMatchup } from "@/lib/sleeperSeason";
 import { headToHead, seasonLines, teamWeeks, weekPlayed, type TeamWeek } from "@/lib/banter/stats";
-import { nameIrony, pickStorylines, rivalries, roastTeam, type StoryInput } from "@/lib/banter/storylines";
+import { cardOfTheWeek, nameIrony, pickStorylines, rivalries, roastTeam, type StoryInput, type Storyline } from "@/lib/banter/storylines";
 import { cardPath, readCard } from "@/lib/banter/cards";
 import { sectionForPath } from "@/lib/leagueNav";
 
@@ -146,5 +146,15 @@ describe("share cards", () => {
 
   it("has its own league section", () => {
     expect(sectionForPath("/leagues/abc/trash-talk", "abc")).toBe("banter");
+  });
+});
+
+describe("card of the week", () => {
+  const s = (kind: Storyline["kind"], team: string, heat: number, fresh = false): Storyline => ({ kind, label: kind, headline: `${team} ${kind}`, facts: [], teams: [team], heat, fresh });
+  it("favors what happened this week and never repeats last week's pick", () => {
+    const stories = [s("fraud", "A", 11), s("blowout", "B", 9, true), s("name", "C", 8)];
+    expect(cardOfTheWeek(stories)?.teams[0]).toBe("B");
+    expect(cardOfTheWeek(stories, s("blowout", "B", 1))?.teams[0]).toBe("A");
+    expect(cardOfTheWeek([])).toBeNull();
   });
 });

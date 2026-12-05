@@ -44,7 +44,7 @@ function Frame({ league, kicker, title, children, foot = "— Monte" }: { league
       }}
     >
       <div style={{ display: "flex", fontSize: 26, letterSpacing: 4, color: C.accent, fontWeight: 700, textTransform: "uppercase" }}>{league}</div>
-      <div style={{ display: "flex", fontSize: 30, color: C.muted, marginTop: 18 }}>{kicker}</div>
+      <div style={{ display: "flex", fontSize: 30, marginTop: 18, ...(kicker.startsWith("Card of the week") ? { color: C.warn, fontWeight: 700 } : { color: C.muted }) }}>{kicker}</div>
       <div style={{ display: "flex", fontFamily: "InterDisplay", fontSize: title.length > 22 ? 76 : 96, lineHeight: 1.02, marginTop: 6, letterSpacing: -2 }}>{title}</div>
       <div style={{ display: "flex", flexDirection: "column", flex: 1, marginTop: 44 }}>{children}</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `2px solid ${C.line}`, paddingTop: 26, fontSize: 24, color: C.subtle }}>
@@ -64,7 +64,7 @@ function Story({ p }: { p: Extract<CardPayload, { k: "story" }> }) {
   const color = HOT.has(p.label) ? C.bad : C.accent;
   const size = p.h.length > 90 ? 54 : p.h.length > 55 ? 64 : 76;
   return (
-    <Frame league={p.L} kicker="Monte's take" title={p.label}>
+    <Frame league={p.L} kicker={p.cw ? `Card of the week · Week ${p.cw}` : "Monte's take"} title={p.label}>
       <div style={{ display: "flex", flexDirection: "column", padding: "36px 40px", borderRadius: 28, backgroundColor: C.panel, borderLeft: `10px solid ${color}` }}>
         <span style={{ display: "flex", fontWeight: 700, fontSize: size, lineHeight: 1.15 }}>{p.h}</span>
       </div>
