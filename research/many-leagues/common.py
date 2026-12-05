@@ -133,7 +133,7 @@ class Context:
                 self.values[f"ownblend{int(w * 100)}"] = w * own + (1 - w) * m
             # Rank blend: reorder players WITHIN a position by a mix of ADP rank and our rank, then price them with the
             # market's positional curve. Keeps the market's calibrated prices across positions; uses ours only to reorder.
-            for w in (0.25, 0.5):
+            for w in (0.25, 0.5, 1.0):  # 1.0 = draft in the projection's own order within each position
                 v = np.zeros(len(self.ids))
                 for pos in POSITIONS:
                     sel = [i for i in range(len(self.ids)) if self.pos[i] == pos and self.has_adp[i]]

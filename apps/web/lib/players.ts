@@ -98,6 +98,7 @@ export async function fetchSleeperPlayersLite(): Promise<SleeperPlayerLite[]> {
 
 type RawPlayer = {
   position?: string;
+  espn_id?: string | number | null;
   birth_date?: string | null;
   full_name?: string;
   team?: string | null;
@@ -120,6 +121,32 @@ async function sleeperPlayersDb(): Promise<Record<string, RawPlayer>> {
   const raw = (await res.json()) as Record<string, RawPlayer>;
   playersDb = { at: Date.now(), raw };
   return raw;
+}
+
+/** Name + position key used to match players across sites ("amonra st brown|WR"): suffixes and punctuation dropped. */
+export function nameKey(name: string, position: string): string {
+  const n = name.toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g, "").replace(/[^a-z]/g, "");
+  return `${n}|${position}`;
+}
+
+/**
+ * ESPN player id -> Sleeper player id (fantasy positions only), to line ESPN's numbers up with ours.
+ * Sleeper's espn_id is missing for many newer players, so `byName` (unique name + position) is the fallback.
+ */
+export async function fetchEspnToSleeperIds(): Promise<{ byEspnId: Map<string, string>; byName: Map<string, string> }> {
+  const raw = await sleeperPlayersDb();
+  const byEspnId = new Map<string, string>();
+  const names = new Map<string, string[]>();
+  for (const [id, p] of Object.entries(raw)) {
+    if (!p?.position || !FANTASY_POSITIONS.has(p.position)) continue;
+    if (p.espn_id != null) byEspnId.set(String(p.espn_id), id);
+    if (p.full_name) {
+      const k = nameKey(p.full_name, p.position);
+      names.set(k, [...(names.get(k) ?? []), id]);
+    }
+  }
+  const byName = new Map([...names].filter(([, v]) => v.length === 1).map(([k, v]) => [k, v[0]]));
+  return { byEspnId, byName };
 }
 
 /** Birth dates by Sleeper player id (fantasy positions only), for age curves. */
