@@ -7,6 +7,8 @@
 1. **Sleeper's weekly projections beat ours** on their own (5 of 5 seasons). Sleeper's numbers come from Rotowire's experts, who read news our box-score model can't.
 2. **A blend that is mostly Sleeper with 20-35% ours beat Sleeper alone in all 5 seasons 2021-2025**, but by a small margin (typical miss 6.29 -> 6.26 points per player-week). On 2026 weeks 1-12, a season nothing was fitted on, it tied (6.345 vs 6.343). The app now uses the blend for the current week: never worse, slightly better on average.
 3. **The real upgrade is the range.** The old floor/ceiling used one shape per position, so floors were too high and ceilings too low (13.8% of games fell under the "10% floor", 12.4% over the "10% ceiling"). The new range depends on position *and* projection size and lands on target: 9.7% under the floor, 50.1% under the median, 10.2% over the ceiling (2026 fresh test: 8.6% / 49.4% / 10.3%).
+**Update Dec 5, 2026:** ESPN's weekly projections are now a third source in the current week's blend (typical miss 6.232 -> 6.209, fresh 2026 6.267 -> 6.248). See [beat-the-sites.md](beat-the-sites.md).
+
 4. **Extra weekly info adds nothing on top.** Vegas team totals, opponent points allowed, recent target/carry share, injury-report and practice status, depth chart: each added to the blend made it slightly *worse* out of sample, because Sleeper's experts have already priced them in. Claude still gets the Vegas total and the opponent's record vs the position, but as explanation, not as an extra adjustment.
 
 Full tables: [docs/projections/results/weekly-vs-sleeper.md](../projections/results/weekly-vs-sleeper.md). Code: [research/weekly/](../../research/weekly/).

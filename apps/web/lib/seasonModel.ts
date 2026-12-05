@@ -212,7 +212,7 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string, sav
     projections: new Map(
       [...projectionMaps[i].values()].map((p) => [
         p.playerId,
-        p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position, p.ours),
+        p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position, p.ours, p.espnStats),
       ])
     ),
   });
@@ -269,7 +269,7 @@ export async function loadSeasonModel(sleeperLeagueId: string, seed: string, sav
     ...pastMaps.map((map, i) => ({
       week: i + 1,
       matchups: [] as [string, string][],
-      projections: new Map([...map.values()].map((p) => [p.playerId, projectedPoints(p.stats, scoring, p.position, p.ours)])),
+      projections: new Map([...map.values()].map((p) => [p.playerId, projectedPoints(p.stats, scoring, p.position, p.ours, p.espnStats)])),
     })),
     ...[...regularWeeks, ...playoffWeeks].filter((w) => w.week <= 17),
   ];

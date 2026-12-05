@@ -107,6 +107,16 @@ def main():
         k1, k2 = g.loc[te, "position"].map(lambda p: w[p][0]), g.loc[te, "position"].map(lambda p: w[p][1])
         v = k1 * g.loc[te, "model"] + k2 * g.loc[te, "espn"] + (1 - k1 - k2) * g.loc[te, "app"]
         g.loc[te, "three"] = np.where(g.loc[te, "app"] < 0.5, g.loc[te, "app"], v)
+    if os.environ.get("WRITE_ENGINE"):  # save the three-source weights fitted on all of 2021-2025 into the engine file
+        tr = g[g.season.isin(hist)]
+        wall = {p: min(grid, key=lambda ab: rmse(ab[0] * t.model + ab[1] * t.espn + (1 - ab[0] - ab[1]) * t.app - t.actual))
+                for p, t in tr.groupby("position")}
+        eng = json.load(open(engine))
+        eng["espn_weights"] = {p: [round(float(a), 2), round(float(b), 2)] for p, (a, b) in wall.items()}
+        eng["about_espn"] = ("espn_weights = [share of OURS, share of ESPN] when ESPN's weekly projection is available; the rest is "
+                             "Sleeper's. Fitted on 2021-2025 by research/benchmark/weekly_benchmark.py (docs/backtests/beat-the-sites.md).")
+        json.dump(eng, open(engine, "w"), separators=(",", ":"))
+        print("engine espn_weights", eng["espn_weights"], file=sys.stderr)
     cols = COLS + (("three", "Try: Sleeper + ESPN + ours"),)
 
     def table(d, title, seasons_label):

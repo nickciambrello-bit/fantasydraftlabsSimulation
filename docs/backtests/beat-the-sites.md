@@ -7,7 +7,7 @@
 1. **Weekly projections: yes, slightly, against both Sleeper and ESPN.** On the same 19,126 player-weeks of 2021-2025, the app's weekly numbers (Sleeper + our model) missed by 6.23 points per player-week, ESPN's by 6.29 and Sleeper's by 6.28. That is about a 1% smaller miss. Season by season: better than Sleeper in all 6 seasons 2021-2026 (2026 is a dead heat: 6.267 vs 6.268) and better than ESPN in 4 of 6 (ESPN was better in 2021 and 2024).
 2. **Drafting: our draft board wins, but not because our player order beats ESPN's.** In replays of 8,404 real Sleeper draft seats, our board beat drafting straight down the ADP list in every season 2022-2025 (+27.5 points over weeks 1-14), and beat the real person in the same seat 81% of the time (+163 points). But when we gave ESPN's own preseason projections the same lineup logic, they did about as well as our board on average (+32 vs +28 in 2022, 2024, 2025) and better in 2 of those 3 seasons. ESPN's preseason projections also ordered players within a position better than both Sleeper's ADP and our own model.
 3. **Yahoo: we can't test it.** No archive of Yahoo's past projections or rankings is reachable. FantasyPros keeps Yahoo's past ADP behind a sign-in wall, and Yahoo's own pages are live-only.
-4. **What we changed.** The daily snapshot now also saves ESPN's projections and ESPN's default draft ranks every day (preseason and in season), because ESPN overwrites its preseason numbers during the season. From the 2027 draft on we can grade "draft with ours" against ESPN's actual default ranks, which is the test these claims really need.
+4. **What we changed.** Nick chose to add ESPN as a third weekly source: the current week's number is now Sleeper + ours + ESPN (6.232 -> 6.209 on 2021-2025, 6.267 -> 6.248 on fresh 2026 weeks), which beats both ESPN and Sleeper in every season tested. The daily snapshot now also saves ESPN's projections and ESPN's default draft ranks every day (preseason and in season), because ESPN overwrites its preseason numbers during the season. From the 2027 draft on we can grade "draft with ours" against ESPN's actual default ranks, which is the test these claims really need.
 
 Code: [research/benchmark/](../../research/benchmark/). Raw tables: [research/benchmark/results/](../../research/benchmark/results/).
 
@@ -45,7 +45,7 @@ Graded on every player-week that all three sources projected, where the player p
 
 By position (2021-2025) the app is best at every position: QB 7.39 (ESPN 7.46, Sleeper 7.48), RB 6.44 (6.51, 6.46), WR 6.06 (6.11, 6.09), TE 5.16 (5.20, 5.21). Counting players who ended up sitting (scored 0) changes nothing: app 6.24, Sleeper 6.28, ESPN 6.30.
 
-**Where we lose:** our model on its own is the worst of the four, and ESPN beat the app in 2021 and 2024. **Improvement tried:** adding ESPN as a third source (weights fitted leaving each season out) lowers the miss to 6.209 and beats the current app in 5 of 6 seasons, including the fresh 2026 weeks (6.248 vs 6.267); it would beat both ESPN and Sleeper in every season. Not switched on in this change: it means reading ESPN's numbers live inside the app, which is a product and data-terms decision for Nick.
+**Where we lose:** our model on its own is the worst of the four, and ESPN beat the app in 2021 and 2024. **Improvement tried:** adding ESPN as a third source (weights fitted leaving each season out) lowers the miss to 6.209 and beats the current app in 5 of 6 seasons, including the fresh 2026 weeks (6.248 vs 6.267); it would beat both ESPN and Sleeper in every season. **Switched on (Nick, Dec 5):** the app now blends ESPN in for the current week (weights QB 0.35 ours / 0.40 ESPN, RB 0.20/0.35, WR 0.25/0.35, TE 0.40/0.40, rest Sleeper; `packages/engine/data/weekly-blend.json` `espn_weights`, code `apps/web/lib/espnWeekly.ts`). If ESPN can't be reached, the app uses Sleeper + ours as before. Before going public or paid, check ESPN's terms for this use.
 
 ## Draft rankings
 
@@ -79,8 +79,8 @@ Our board vs the real manager in the same seat: +163 points over 14 weeks (about
 
 ## Claims we can make (with the evidence)
 
-1. "Across five NFL seasons (2021-2025, 19,000+ player-weeks), our weekly projections had a smaller average miss than both ESPN's and Sleeper's default projections." (6.23 vs 6.29 and 6.28 points; table above.)
-2. "Our weekly projections matched or beat Sleeper's in every season from 2021 to 2026, and beat ESPN's in 4 of 6 seasons." (Per-season table; 2026 is a tie with Sleeper, so "matched or beat".)
+1. "Across five NFL seasons (2021-2025, 19,000+ player-weeks), our weekly projections had a smaller average miss than both ESPN's and Sleeper's default projections." (Current app, with ESPN: 6.21 vs 6.29 and 6.28 points; table above.)
+2. "In backtests, our weekly projections beat both ESPN's and Sleeper's in every season from 2021 to 2026." (Three-source rows: 2021 6.228 vs 6.250/6.367; 2022 6.108 vs 6.189/6.182; 2023 6.163 vs 6.409/6.175; 2024 6.270 vs 6.293/6.323; 2025 6.278 vs 6.327/6.334; 2026 6.248 vs 6.280/6.268.) Disclose that ours combines Sleeper's and ESPN's numbers with our model.
 3. "In replays of 8,404 real fantasy drafts, teams drafted with our board out-scored drafting straight down the ADP list in every season from 2022 to 2025." (+27.5 points over 14 weeks; +8 to +44 per season.)
 4. "In those same replays, our board out-drafted the real manager in that seat 81% of the time, by about 12 points a week." (+163 over weeks 1-14.)
 
@@ -91,7 +91,7 @@ Always add how it was tested ("backtested, half-PPR, each season predicted using
 - **"Our rankings are more accurate than ESPN's" or "draft with ours instead of ESPN's."** ESPN's preseason projections ordered players better than ADP and better than our model, and did as well as our board in the draft replay. We have no test against ESPN's actual default draft ranks yet.
 - **Anything about Yahoo.** No Yahoo data was available to test against.
 - **"Our own model beats Sleeper/ESPN."** The model alone loses to both. The winning weekly number is our model blended with Sleeper's.
-- **"Beats Sleeper every season"** without "matched": 2026 is a tie (6.267 vs 6.268).
+- **Hiding that the weekly number uses Sleeper's and ESPN's projections.** It beats each of them by combining them with our model; say so.
 - **"Most accurate projections in fantasy football,"** "X% more accurate" with a big number, or "#1". We didn't test FantasyPros, experts or paid sites, and the edge is about 1%.
 - **Implying a big weekly edge.** Start/sit calls agree with Sleeper's almost every week (63.5% vs 63.3% of pairs right).
 - **Before advertising publicly:** naming ESPN or Sleeper in a comparison is normally fine if it's true, but our tests read their numbers from feeds meant for personal use. Get a quick legal check (see [data-sources-and-going-public.md](../projections/data-sources-and-going-public.md)).
@@ -100,7 +100,7 @@ Always add how it was tested ("backtested, half-PPR, each season predicted using
 
 1. **Next draft season (2027):** the daily snapshot now saves ESPN's projections and default draft ranks next to Sleeper's ADP and ours, every day (`projection_snapshots`, sources `espn_proj` and `espn_rank`). After the 2027 season we can test "draft with ours vs draft with ESPN's default ranks" with numbers that existed the day before each draft.
 2. **Yahoo:** needs a Yahoo developer app (free) to save Yahoo's projections and ranks daily the same way.
-3. **Weekly:** adding ESPN as a third source to the weekly blend (above) would make "beat both every season" true in the backtest.
+3. **Weekly:** with ESPN added as a third source (now live), "beat both ESPN and Sleeper in every season 2021-2026" is true in the backtest. Say "our weekly projections, which combine Sleeper's, ESPN's and our own model" so nobody feels misled.
 
 ## Reproduce
 

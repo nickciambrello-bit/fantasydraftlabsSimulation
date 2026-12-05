@@ -39,7 +39,7 @@ const HOUR = 3_600_000;
 export function weeklyPlayer(id: string, proj: WeekProjection | undefined, scoring: Record<string, number>): WeeklyPlayer & { name: string } {
   if (!proj) return { id, name: id, position: "?", projection: 0 };
   const out = proj.injuryStatus !== null && WILL_NOT_PLAY.has(proj.injuryStatus);
-  return { id, name: proj.name || id, position: proj.position, projection: out ? 0 : projectedPoints(proj.stats, scoring, proj.position, proj.ours) };
+  return { id, name: proj.name || id, position: proj.position, projection: out ? 0 : projectedPoints(proj.stats, scoring, proj.position, proj.ours, proj.espnStats) };
 }
 
 export type SnapshotResult = { league: string; week: number | null; saved: number; skipped?: string };

@@ -226,7 +226,7 @@ function weekPlayer(id: string, proj: WeekProjection | undefined, scoring: Recor
     id,
     name: proj.name || id,
     position: proj.position,
-    projection: out ? 0 : projectedPoints(proj.stats, scoring, proj.position, proj.ours),
+    projection: out ? 0 : projectedPoints(proj.stats, scoring, proj.position, proj.ours, proj.espnStats),
     team: proj.team,
     opponent: proj.opponent,
     status: proj.injuryStatus,
@@ -678,7 +678,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const weeks: WeekRoster[] = weekly.map((map, i) => ({
         week: weekNumbers[i],
         projections: new Map(
-          [...map.values()].map((p) => [p.playerId, p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position, p.ours)])
+          [...map.values()].map((p) => [p.playerId, p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position, p.ours, p.espnStats)])
         ),
       }));
       const rostered = new Set(rosters.flatMap((r) => r.players ?? []));

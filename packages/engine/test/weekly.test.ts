@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blendWeekPoints, createRng, drawWeekScore, WEEKLY_BLEND_WEIGHTS, weekRange, weekRatioQuantiles } from "../src";
+import { blendWeekPoints, createRng, drawWeekScore, WEEKLY_BLEND_WEIGHTS, WEEKLY_ESPN_WEIGHTS, weekRange, weekRatioQuantiles } from "../src";
 
 describe("weekly blend", () => {
   it("is mostly Sleeper, part ours, for skill positions", () => {
@@ -14,6 +14,23 @@ describe("weekly blend", () => {
     expect(blendWeekPoints(12, null, "RB")).toBe(12);
     expect(blendWeekPoints(8, 20, "K")).toBe(8);
     expect(blendWeekPoints(0.2, 9, "WR")).toBe(0.2);
+  });
+  it("adds ESPN as a third source when we have its number (still mostly Sleeper + ESPN, part ours)", () => {
+    for (const p of ["QB", "RB", "WR", "TE"]) {
+      const [wo, we] = WEEKLY_ESPN_WEIGHTS[p];
+      expect(wo).toBeGreaterThan(0);
+      expect(we).toBeGreaterThan(0);
+      expect(wo + we).toBeLessThan(1);
+    }
+    const [wo, we] = WEEKLY_ESPN_WEIGHTS.RB;
+    expect(blendWeekPoints(10, 20, "RB", 14)).toBeCloseTo(wo * 20 + we * 14 + (1 - wo - we) * 10, 2);
+    // ESPN but no number of ours: Sleeper and ESPN only
+    expect(blendWeekPoints(10, null, "RB", 14)).toBeCloseTo(10 + (we / (1 - wo)) * 4, 2);
+    // no ESPN number: the two-source blend as before
+    expect(blendWeekPoints(10, 20, "RB", null)).toBe(blendWeekPoints(10, 20, "RB"));
+    // Sleeper says he won't play, K/DEF: Sleeper's number
+    expect(blendWeekPoints(0.2, 9, "WR", 9)).toBe(0.2);
+    expect(blendWeekPoints(8, 20, "K", 12)).toBe(8);
   });
 });
 

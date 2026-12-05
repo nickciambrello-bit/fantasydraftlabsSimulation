@@ -173,7 +173,7 @@ export default async function TradePage({
     projections: new Map(
       [...projectionMaps[i].values()].map((p) => [
         p.playerId,
-        p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position, p.ours),
+        p.injuryStatus && WILL_NOT_PLAY.has(p.injuryStatus) ? 0 : projectedPoints(p.stats, scoring, p.position, p.ours, p.espnStats),
       ])
     ),
   });
