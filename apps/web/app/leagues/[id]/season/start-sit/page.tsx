@@ -1,7 +1,8 @@
 import Link from "next/link";
 import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
-import { bestProjectedLineup, sourceDisagreement, startSitAdvice, swapStyle, type SourceDisagreement, type WeeklyPlayer } from "@fantasy-labs/engine";
+import { bestProjectedLineup, sourceDisagreement, startSitAdvice, swapStyle, weekBoomThresholds, type SourceDisagreement, type WeeklyPlayer } from "@fantasy-labs/engine";
+import { WeekOutlook } from "@/components/week-outlook";
 import { stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
 import { createClient } from "@/lib/supabase/server";
 import { InjuryTag } from "@/components/injury-tag";
@@ -164,6 +165,8 @@ export default async function StartSitPage({
   }
 
   const advice = startSitAdvice(roster, slots, oppStarters, { sims: 6000, seed: `${league.id}|${week}` });
+  // What a top-12 week (top-6 QB/TE) takes this week, from every projected player's range.
+  const boomAt = weekBoomThresholds([...projections.entries()].map(([id, p]) => toPlayer(id, p, scoring, injuryReport)));
   const byId = new Map(roster.map((p) => [p.id, p]));
   const changedIn = new Set(advice.changes.map((c) => c.in.id));
   const currentStarters = new Set((mine?.starters ?? []).filter((id) => id && id !== "0"));
@@ -238,6 +241,7 @@ export default async function StartSitPage({
                     {p ? p.name : <span className="text-fg-subtle">Empty</span>}
                     {p && <InjuryTag injury={p.injury} status={p.status} />}
                     {p && <SplitTag split={p.split} />}
+                    {p && <WeekOutlook projection={p.projection} position={p.position} boomAt={boomAt[p.position]} />}
                   </td>
                   <td className="py-2 text-fg-subtle">{p ? `${p.team ?? ""}${p.opponent ? ` vs ${p.opponent}` : ""}` : ""}</td>
                   <td className="py-2 text-right">{p ? fmt(p.projection) : ""}</td>
@@ -274,6 +278,7 @@ export default async function StartSitPage({
                   <InjuryTag injury={p.injury} status={p.status} />
                   <SplitTag split={p.split} />
                   {p.note && <span className="ml-2 text-xs text-warn-300">{p.note}</span>}
+                  <WeekOutlook projection={p.projection} position={p.position} boomAt={boomAt[p.position]} />
                 </td>
                 <td className="py-2 text-right">{fmt(p.projection)}</td>
               </tr>
@@ -285,7 +290,9 @@ export default async function StartSitPage({
       <p className="text-xs text-fg-subtle">
         Projections: Sleeper, rescored with your league&apos;s settings. Each player&apos;s week is simulated 6,000 times using how
         real games from 2018 to 2025 compared with expectations at his position. Opponent uses the lineup they&apos;ve set in Sleeper
-        (or their best projected lineup if none). Players listed Out, IR or suspended count as 0.
+        (or their best projected lineup if none). Players listed Out, IR or suspended count as 0. Under each player: the bar is
+        his likely range (8 in 10 weeks land in the shaded part), the white mark is our over/under line and the green mark is
+        what a boom week (top-12 at his position, top-6 QB/TE) takes. Odds are ours, read off that same range, with no house cut.
       </p>
     </main>
   );

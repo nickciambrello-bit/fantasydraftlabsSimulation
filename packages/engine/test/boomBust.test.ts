@@ -62,3 +62,28 @@ describe("weekly boom / bust odds", () => {
     expect(star.bust).toBeLessThan(depth.bust);
   });
 });
+
+describe("weekly line (over/under, boom, dud)", () => {
+  it("turns chances into American odds", async () => {
+    const { americanOdds } = await import("../src");
+    expect(americanOdds(0.5)).toBe("-100");
+    expect(americanOdds(0.25)).toBe("+300");
+    expect(americanOdds(0.6)).toBe("-150");
+    expect(americanOdds(0.09)).toBe("+1000");
+  });
+
+  it("puts the line at the median so over and under are close to even", async () => {
+    const { weekBettingLine, weekChanceAtLeast } = await import("../src");
+    for (const [pos, proj] of [["QB", 18], ["RB", 12], ["WR", 9], ["TE", 7]] as const) {
+      const l = weekBettingLine(proj, pos, proj * 1.8)!;
+      expect(l.line % 1).toBe(0.5);
+      const over = weekChanceAtLeast(proj, pos, l.line)!;
+      expect(over).toBeGreaterThan(0.35);
+      expect(over).toBeLessThan(0.65);
+      expect(l.boomPct!).toBeLessThan(0.5);
+      expect(l.boom!.startsWith("+")).toBe(true);
+      expect(l.dudUnder).toBeLessThan(proj);
+    }
+    expect(weekBettingLine(0, "RB", 20)).toBeNull();
+  });
+});
