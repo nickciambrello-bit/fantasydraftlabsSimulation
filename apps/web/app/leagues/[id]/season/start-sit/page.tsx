@@ -1,7 +1,7 @@
 import Link from "next/link";
 import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
-import { bestProjectedLineup, startSitAdvice, swapStyle, type WeeklyPlayer } from "@fantasy-labs/engine";
+import { bestProjectedLineup, sourceDisagreement, startSitAdvice, swapStyle, type SourceDisagreement, type WeeklyPlayer } from "@fantasy-labs/engine";
 import { stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
 import { createClient } from "@/lib/supabase/server";
 import { InjuryTag } from "@/components/injury-tag";
@@ -15,14 +15,16 @@ import {
   currentWeek,
   fetchNflState,
   fetchWeekProjections,
+  ourWeekPointsFor,
   projectedPoints,
+  sleeperProjectedPoints,
   WILL_NOT_PLAY,
   type WeekProjection,
 } from "@/lib/sleeperSeason";
 
 export const dynamic = "force-dynamic";
 
-type Row = WeeklyPlayer & { name: string; team: string | null; opponent: string | null; status: string | null; injury?: InjuryInfo | null; note?: string };
+type Row = WeeklyPlayer & { name: string; team: string | null; opponent: string | null; status: string | null; injury?: InjuryInfo | null; note?: string; split?: SourceDisagreement | null };
 
 function toPlayer(id: string, proj: WeekProjection | undefined, scoring: Record<string, number>, report: Map<string, InjuryInfo>): Row {
   if (!proj) {
@@ -39,7 +41,18 @@ function toPlayer(id: string, proj: WeekProjection | undefined, scoring: Record<
     status: proj.injuryStatus,
     injury: withLiveStatus(report.get(id), proj.injuryStatus),
     note: out ? `${proj.injuryStatus}: not expected to play` : undefined,
+    split: out || !proj.ours ? null : sourceDisagreement(sleeperProjectedPoints(proj.stats, scoring, proj.position), ourWeekPointsFor(proj.ours, scoring, proj.position), proj.position),
   };
+}
+
+/** Small tag when our model and Sleeper's differ by 2+ points (hover for the numbers). */
+function SplitTag({ split }: { split?: SourceDisagreement | null }) {
+  if (!split) return null;
+  return (
+    <span title={split.note} className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-xs text-fg-muted">
+      Our model {split.gap > 0 ? "+" : ""}{split.gap.toFixed(1)} vs Sleeper
+    </span>
+  );
 }
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
@@ -224,6 +237,7 @@ export default async function StartSitPage({
                   <td className="py-2">
                     {p ? p.name : <span className="text-fg-subtle">Empty</span>}
                     {p && <InjuryTag injury={p.injury} status={p.status} />}
+                    {p && <SplitTag split={p.split} />}
                   </td>
                   <td className="py-2 text-fg-subtle">{p ? `${p.team ?? ""}${p.opponent ? ` vs ${p.opponent}` : ""}` : ""}</td>
                   <td className="py-2 text-right">{p ? fmt(p.projection) : ""}</td>
@@ -258,6 +272,7 @@ export default async function StartSitPage({
                 <td className="py-2">
                   {p.name}
                   <InjuryTag injury={p.injury} status={p.status} />
+                  <SplitTag split={p.split} />
                   {p.note && <span className="ml-2 text-xs text-warn-300">{p.note}</span>}
                 </td>
                 <td className="py-2 text-right">{fmt(p.projection)}</td>

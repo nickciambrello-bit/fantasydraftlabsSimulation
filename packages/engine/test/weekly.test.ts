@@ -45,3 +45,16 @@ describe("weekly ranges", () => {
     expect(draws[18000]).toBeCloseTo(r.ceiling, 0);
   });
 });
+
+describe("source disagreement", () => {
+  it("flags only 2+ point gaps at skill positions", async () => {
+    const { sourceDisagreement } = await import("../src");
+    expect(sourceDisagreement(10, 11.9, "WR")).toBeNull();
+    const d = sourceDisagreement(11.7, 7.0, "TE")!;
+    expect(d.gap).toBeCloseTo(-4.7);
+    expect(d.leaning).toBe("lower");
+    expect(sourceDisagreement(8, 12, "K")).toBeNull();
+    expect(sourceDisagreement(0.2, 9, "WR")).toBeNull();
+    expect(sourceDisagreement(10, null, "WR")).toBeNull();
+  });
+});
