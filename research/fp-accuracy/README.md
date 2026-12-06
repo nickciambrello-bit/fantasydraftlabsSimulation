@@ -7,6 +7,7 @@ Results and what they mean: [docs/backtests/fantasypros-accuracy.md](../../docs/
 - `run_weekly.py`, `run_draft.py`: grade weekly / draft rankings against consensus.
 - `experiment.py`, `tune.py`, `combo.py`: weekly model variants (2021-2025, each season trained on earlier seasons only).
 - `fresh.py`: the final recipe on 2026 weeks 1-12 (picked before this was run).
+- `topdown.py`, `fresh_topdown.py`: team-first (Thorman-style) volume features; results in docs/backtests/top-down-rankings.md.
 
 Data (local only, never committed):
 - FantasyPros consensus (ECR) history: DynastyProcess' public archive `db_fpecr.parquet`
