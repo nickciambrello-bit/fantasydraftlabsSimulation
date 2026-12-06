@@ -1,7 +1,8 @@
 import Link from "next/link";
 import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
-import { faabBidAdvice, rankPickups, SLOT_ELIGIBILITY, type FaabClaim, type WeekRoster } from "@fantasy-labs/engine";
+import { faabBidAdvice, rankPickups, SLOT_ELIGIBILITY, weekBoomThresholds, type FaabClaim, type WeekRoster } from "@fantasy-labs/engine";
+import { WeekOutlook } from "@/components/week-outlook";
 import { createClient } from "@/lib/supabase/server";
 import { InjuryTag } from "@/components/injury-tag";
 import { withLiveStatus } from "@/lib/injuries";
@@ -127,6 +128,10 @@ export default async function WaiversPage({
     ),
   }));
 
+  // This week's boom bar (top-12 week, top-6 QB/TE) from every projected player, for the line under each pickup.
+  const boomAt = weekBoomThresholds([...(weeks[0]?.projections ?? new Map<string, number>())].map(([id, projection]) => ({
+    projection, position: info.get(id)?.position ?? "?",
+  })));
   const rostered = new Set(rosters.flatMap((r) => r.players ?? []));
   const reserve = new Set([...(myRoster.reserve ?? []), ...(myRoster.taxi ?? [])]);
   const myPlayers = (myRoster.players ?? [])
@@ -259,6 +264,12 @@ export default async function WaiversPage({
                     ? `Starts for you in ${p.weeksStarting} of ${weekNumbers.length} weeks${p.drop ? `. Drop ${label(p.drop.player.id)} (costs ${fmt(p.drop.pointsLost)} pts)` : ""}.`
                     : "Wouldn't crack your starting lineup."}
                 </p>
+                {info2 && (
+                  <div className="mt-1">
+                    <span className="text-xs text-fg-subtle">Week {weekNumbers[0]}:</span>
+                    <WeekOutlook projection={weeks[0]?.projections.get(p.player.id) ?? 0} position={info2.position} boomAt={boomAt[info2.position]} />
+                  </div>
+                )}
                 {advice && advice.bids.length > 0 && (
                   <div className="mt-2 text-sm">
                     <div className="flex flex-wrap gap-2">

@@ -292,7 +292,8 @@ export default async function StartSitPage({
         real games from 2018 to 2025 compared with expectations at his position. Opponent uses the lineup they&apos;ve set in Sleeper
         (or their best projected lineup if none). Players listed Out, IR or suspended count as 0. Under each player: the bar is
         his likely range (8 in 10 weeks land in the shaded part), the white mark is our over/under line and the green mark is
-        what a boom week (top-12 at his position, top-6 QB/TE) takes. Odds are ours, read off that same range, with no house cut.
+        what a boom week (top-12 at his position, top-6 QB/TE) takes. Boom and dud (under half his projection) chances come from
+        that same range; hover for the odds.
       </p>
     </main>
   );
