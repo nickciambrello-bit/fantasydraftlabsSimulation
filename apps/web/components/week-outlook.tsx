@@ -19,18 +19,17 @@ export function WeekOutlook({ projection, position, boomAt }: { projection: numb
         {line.boomAt !== null && <div className="absolute -top-0.5 h-2.5 w-0.5 bg-good-400" style={{ left: at(line.boomAt) }} />}
       </div>
       <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-fg-muted">
-        <span title="Our over/under: half his weeks land above this, half below.">
-          O/U <b className="text-fg">{line.line}</b> ({pct(overPct)} over, {line.over})
+        <span title={`Our over/under (his median week): ${pct(overPct)} over (${line.over}). Likely range ${range.floor} to ${range.ceiling}.`}>
+          O/U <b className="text-fg">{line.line}</b>
         </span>
         {line.boomAt !== null && line.boomPct !== null && (
-          <span className="text-good-300" title={`Boom = a top-12 week at ${position} (top-6 for QB/TE) this week: ${line.boomAt}+ points.`}>
-            Boom {line.boomAt}+: {pct(line.boomPct)} ({line.boom})
+          <span className="text-good-300" title={`Boom = ${line.boomAt}+ points, a top-12 week at ${position} (top-6 QB/TE). Odds ${line.boom}.`}>
+            Boom {pct(line.boomPct)}
           </span>
         )}
-        <span className="text-bad-300" title="Dud = under half his projection.">
-          Dud under {line.dudUnder}: {pct(line.dudPct)} ({line.dud})
+        <span className="text-bad-300" title={`Dud = under ${line.dudUnder} points (half his projection). Odds ${line.dud}.`}>
+          Dud {pct(line.dudPct)}
         </span>
-        <span className="text-fg-subtle">Range {range.floor}-{range.ceiling}</span>
       </div>
     </div>
   );
