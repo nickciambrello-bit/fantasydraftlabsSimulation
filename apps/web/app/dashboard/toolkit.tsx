@@ -29,8 +29,7 @@ export function Toolkit({ leagueId }: { leagueId: string | null }) {
       title: "Anywhere",
       items: [
         { title: "Claude connector", body: "Ask Claude about your league, or have Monte write the trash talk.", href: "/connect-ai" },
-        { title: "Our public rankings", body: "Weekly and draft rankings anyone can see, no sign-in.", href: "/expert-rankings", isNew: true },
-        { title: "Import rankings", body: "Bring in FantasyPros or Footballguys boards for your drafts.", href: "/rankings" },
+        { title: "Rankings", body: "Our weekly and draft rankings, plus the FantasyPros or Footballguys boards you import.", href: "/rankings", isNew: true },
         { title: "Draft-night rehearsal", body: "Practice the real draft room before the night, then follow it live.", href: l("/live-draft"), isNew: true },
       ],
     },
