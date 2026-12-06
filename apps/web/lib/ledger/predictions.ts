@@ -8,14 +8,16 @@ type Base = { sleeperLeagueId: string; season: number; week: number };
 
 export function startSitPredictions(
   base: Base,
-  team: { rosterId: number; label?: string; opponentRosterId?: number | null; set: string[] },
+  team: { rosterId: number; label?: string; opponentRosterId?: number | null; set: string[]; /** A game in this matchup has kicked off. */ started?: boolean },
   advice: StartSitAdvice
 ): Prediction[] {
   const recommended = advice.lineup.flatMap((s) => (s.player ? [s.player.id] : []));
+  // Once a game in the matchup has kicked off, the win chance already counts real points, so it
+  // isn't a fair prediction to grade: log only players whose game hasn't started.
   return [
-    {
+    ...(team.started ? [] : [{
       ...base,
-      tool: "start_sit",
+      tool: "start_sit" as const,
       subject: String(team.rosterId),
       label: team.label ?? null,
       prob: advice.winPct / 100,
@@ -27,9 +29,9 @@ export function startSitPredictions(
         opponentExpected: advice.oppMean,
         changes: advice.changes.map((c) => ({ in: c.in.id, out: c.out.id, winDelta: Math.round(c.winDelta * 10) / 10 })),
       },
-    },
+    }]),
     ...advice.lineup.flatMap((s) =>
-      s.player && s.player.projection > 0
+      s.player && s.player.projection > 0 && !s.player.locked
         ? [{ ...base, tool: "player_points" as const, subject: s.player.id, label: (s.player as { name?: string }).name ?? null, expected: s.player.projection, details: { position: s.player.position, rosterId: team.rosterId, starter: true } }]
         : []
     ),

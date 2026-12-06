@@ -30,12 +30,29 @@ export type WeeklyPlayer = {
   position: string;
   /** Projected fantasy points this week, in the league's scoring. */
   projection: number;
+  /**
+   * His game has kicked off (or is over), so the platform has locked him where he is: a starter
+   * stays in his slot and a bench player can't be moved in. Advice never suggests moving him.
+   */
+  locked?: boolean;
+  /** Points already scored this week (league scoring), once his game has started. */
+  actual?: number;
+  /** His game is over: `actual` is his final score, with no range left. */
+  final?: boolean;
 };
 
 export type LineupSlot = { slot: string; player: WeeklyPlayer | null };
 
 /** Draws one game for a player. K and DEF use a simple spread since they aren't in the game library. */
 export function drawWeekScore(player: WeeklyPlayer, rng: Rng): number {
+  // Game over: the score is what he scored. Game in progress: his usual range, but never below
+  // what he already has (we don't know the game clock, so this is a conservative middle ground).
+  if (player.actual !== undefined && player.final) return player.actual;
+  if (player.actual !== undefined) return Math.max(player.actual, drawFromRange(player, rng));
+  return drawFromRange(player, rng);
+}
+
+function drawFromRange(player: WeeklyPlayer, rng: Rng): number {
   // Shape by position AND projection size (docs/backtests/weekly-projections.md): better-calibrated floors and
   // ceilings than one shape per position. Falls back to the per-position library.
   const quantiles = (WEEK_SHAPE_BY_SIZE ? weekRatioQuantiles(player.position, player.projection) : null) ?? RATIOS[player.position];
@@ -51,15 +68,36 @@ export function drawWeekScore(player: WeeklyPlayer, rng: Rng): number {
   return player.projection + normal(u, rng.next()) * spread * Math.max(1, player.projection);
 }
 
-/** The lineup with the highest total projection, filling the narrowest slots first. */
-export function bestProjectedLineup(players: WeeklyPlayer[], slots: readonly string[]): LineupSlot[] {
+/**
+ * The lineup with the highest total projection, filling the narrowest slots first.
+ *
+ * `current` is the lineup set on the platform (Sleeper's `starters`: one id per
+ * starting slot, in roster_positions order). When given, players whose game has
+ * started (`locked`) keep the slot they're in, and locked bench players stay on
+ * the bench, just as the platform enforces.
+ */
+export function bestProjectedLineup(players: WeeklyPlayer[], slots: readonly string[], current?: readonly (string | null)[] | null): LineupSlot[] {
   const startable = slots.filter((s) => s in SLOT_ELIGIBILITY || s === "K" || s === "DEF");
+  const result: LineupSlot[] = startable.map((slot) => ({ slot, player: null }));
+  const used = new Set<string>();
+  const pinned = new Set<number>();
+  if (current?.length) {
+    for (const { index, id } of currentSlots(slots, current)) {
+      const p = players.find((x) => x.id === id);
+      if (p?.locked && eligible(startable[index]).includes(p.position)) {
+        result[index] = { slot: startable[index], player: p };
+        used.add(p.id);
+        pinned.add(index);
+      }
+    }
+    // A locked player who isn't starting can't be moved in.
+    for (const p of players) if (p.locked) used.add(p.id);
+  }
   const order = startable
     .map((slot, index) => ({ slot, index }))
+    .filter(({ index }) => !pinned.has(index))
     .sort((a, b) => eligible(a.slot).length - eligible(b.slot).length);
   const pool = [...players].sort((a, b) => b.projection - a.projection);
-  const used = new Set<string>();
-  const result: LineupSlot[] = startable.map((slot) => ({ slot, player: null }));
   for (const { slot, index } of order) {
     const pick = pool.find((p) => !used.has(p.id) && eligible(slot).includes(p.position));
     if (pick) {
@@ -82,9 +120,14 @@ export type MatchupResult = {
 
 export type MatchupOptions = { sims?: number; seed?: number | string };
 
+/** Extra seed/cache key once a game has started (empty before, so pre-game draws are unchanged). */
+function scoreKey(p: WeeklyPlayer): string {
+  return p.actual === undefined ? "" : `|${p.actual}|${p.final ? "F" : "L"}`;
+}
+
 /** Every simulated week's score for one player. Draw k is the same for a player wherever he appears. */
 export function playerWeekScores(player: WeeklyPlayer, sims: number, seed: number | string, side = ""): Float64Array {
-  const rng = createRng(`${seed}|${side}|${player.id}|${player.projection}`);
+  const rng = createRng(`${seed}|${side}|${player.id}|${player.projection}${scoreKey(player)}`);
   const out = new Float64Array(sims);
   for (let k = 0; k < sims; k++) out[k] = drawWeekScore(player, rng);
   return out;
@@ -104,7 +147,7 @@ export function simulateMatchup(
   const seed = options.seed ?? 1;
   const cache = options.cache ?? new Map<string, Float64Array>();
   const scores = (p: WeeklyPlayer, side: string) => {
-    const key = `${side}|${p.id}|${p.projection}`;
+    const key = `${side}|${p.id}|${p.projection}${scoreKey(p)}`;
     let s = cache.get(key);
     if (!s) cache.set(key, (s = playerWeekScores(p, sims, seed, side)));
     return s;
@@ -196,10 +239,15 @@ export function startSitAdvice(
   roster: WeeklyPlayer[],
   slots: readonly string[],
   opponent: WeeklyPlayer[],
-  options: MatchupOptions & { maxChanges?: number } = {}
+  options: MatchupOptions & {
+    maxChanges?: number;
+    /** The lineup set on the platform (Sleeper `starters`), so players whose game has started stay put. */
+    current?: readonly (string | null)[] | null;
+  } = {}
 ): StartSitAdvice {
-  const opts = { ...options, cache: new Map<string, Float64Array>() };
-  let lineup = bestProjectedLineup(roster, slots);
+  const { current: setLineup, ...simOptions } = options;
+  const opts = { ...simOptions, cache: new Map<string, Float64Array>() };
+  let lineup = bestProjectedLineup(roster, slots, setLineup);
   const starters = (l: LineupSlot[]) => l.flatMap((s) => (s.player ? [s.player] : []));
   let current = simulateMatchup(starters(lineup), opponent, opts);
   const projectedLineupWinPct = current.winPct;
@@ -207,11 +255,12 @@ export function startSitAdvice(
 
   const evaluateSwaps = (base: LineupSlot[], baseResult: MatchupResult): { option: SwapOption; lineup: LineupSlot[]; result: MatchupResult }[] => {
     const onField = new Set(starters(base).map((p) => p.id));
-    const bench = roster.filter((p) => !onField.has(p.id) && p.projection > 0);
+    // Locked players can't come off the bench (their game has started) or be benched.
+    const bench = roster.filter((p) => !onField.has(p.id) && p.projection > 0 && !(setLineup?.length && p.locked));
     const out = [];
     for (let i = 0; i < base.length; i++) {
       const current = base[i].player;
-      if (!current) continue;
+      if (!current || (setLineup?.length && current.locked)) continue;
       for (const candidate of bench) {
         if (!eligible(base[i].slot).includes(candidate.position)) continue;
         const next = base.map((s, j) => (j === i ? { slot: s.slot, player: candidate } : s));
@@ -253,6 +302,26 @@ export function startSitAdvice(
     alternatives: evaluateSwaps(lineup, current).map((x) => x.option),
     stance: stanceFor(projectedLineupWinPct),
   };
+}
+
+/**
+ * Lines up the platform's starters with our startable slots. Sleeper lists one
+ * id per starting slot (everything but BN/IR/TAXI) in roster_positions order;
+ * slots we don't model (IDP and the like) are skipped.
+ */
+function currentSlots(slots: readonly string[], current: readonly (string | null)[]): { index: number; id: string }[] {
+  const out: { index: number; id: string }[] = [];
+  let starterIdx = 0, startableIdx = 0;
+  for (const s of slots) {
+    if (s === "BN" || s === "IR" || s === "TAXI") continue;
+    const id = current[starterIdx++];
+    const modeled = s in SLOT_ELIGIBILITY || s === "K" || s === "DEF";
+    if (modeled) {
+      if (id && id !== "0") out.push({ index: startableIdx, id });
+      startableIdx++;
+    }
+  }
+  return out;
 }
 
 function eligible(slot: string): readonly string[] {

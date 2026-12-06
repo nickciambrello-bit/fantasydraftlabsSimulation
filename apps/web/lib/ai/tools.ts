@@ -41,6 +41,7 @@ import { buildPlayoffPlan, stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
 import { logPredictions } from "@/lib/ledger/log";
 import { outlookPredictions, startSitPredictions, tradePrediction, waiverPredictions } from "@/lib/ledger/predictions";
 import { loadLedger, summarizeLedger } from "@/lib/ledger/report";
+import { fetchGameStatus, lockLabel, withGameState } from "@/lib/gameLocks";
 import { loadClaims } from "@/lib/faabClaims";
 import { fetchInjuryReport, normalizePlayerName } from "@/lib/players";
 import { describeInjury, injuryForTool, injurySeverity, withLiveStatus, type InjuryInfo } from "@/lib/injuries";
@@ -492,20 +493,21 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
       const { state, league, rosters, users, names } = await loadLeagueBasics(id);
       const me = findRoster(rosters, users, names, a.team, d);
       const week = a.week ?? currentWeek(state);
-      const [matchups, projections, injuries] = await Promise.all([fetchMatchups(id, week), fetchWeekProjections(state.season, week), fetchInjuryReport(Number(state.season))]);
+      const [matchups, projections, injuries, games] = await Promise.all([fetchMatchups(id, week), fetchWeekProjections(state.season, week), fetchInjuryReport(Number(state.season)), fetchGameStatus(state.season, week)]);
       const injuryOf = (pid: string, status: string | null | undefined) => injuryForTool(withLiveStatus(injuries.get(pid), status));
       const scoring = league.scoring_settings ?? {};
       const slots = league.roster_positions ?? [];
       const mine = matchups.find((m) => m.roster_id === me.roster_id);
-      const roster = (mine?.players ?? me.players ?? []).map((pid) => weekPlayer(pid, projections.get(pid), scoring));
+      // Players whose game has kicked off stay where Sleeper locked them and count their real points.
+      const roster = (mine?.players ?? me.players ?? []).map((pid) => withGameState(weekPlayer(pid, projections.get(pid), scoring), projections.get(pid)?.team, games, mine));
       const opp = mine?.matchup_id ? matchups.find((m) => m.matchup_id === mine.matchup_id && m.roster_id !== me.roster_id) : undefined;
       if (!opp) return { week, team: names[me.roster_id]?.name, message: `No matchup for this team in week ${week} (bye, or the schedule isn't set).` };
-      const oppPlayers = (opp.players ?? []).map((pid) => weekPlayer(pid, projections.get(pid), scoring));
+      const oppPlayers = (opp.players ?? []).map((pid) => withGameState(weekPlayer(pid, projections.get(pid), scoring), projections.get(pid)?.team, games, opp));
       const oppSet = (opp.starters ?? []).filter((x) => x && x !== "0");
       const oppStarters: WeeklyPlayer[] = oppSet.length
         ? oppPlayers.filter((p) => oppSet.includes(p.id))
         : bestProjectedLineup(oppPlayers, slots).flatMap((s) => (s.player ? [s.player] : []));
-      const advice = startSitAdvice(roster, slots, oppStarters, { sims: 6000, seed: `${id}|${week}` });
+      const advice = startSitAdvice(roster, slots, oppStarters, { sims: 6000, seed: `${id}|${week}`, current: mine?.starters });
       const byId = new Map(roster.map((p) => [p.id, p]));
       const nameOf = (pid: string) => byId.get(pid)?.name ?? pid;
       const starterIds = new Set(advice.lineup.flatMap((s) => (s.player ? [s.player.id] : [])));
@@ -516,7 +518,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         "connector",
         startSitPredictions(
           { sleeperLeagueId: id, season: Number(state.season), week },
-          { rosterId: me.roster_id, label: names[me.roster_id]?.name, opponentRosterId: opp.roster_id, set: [...current] },
+          { rosterId: me.roster_id, label: names[me.roster_id]?.name, opponentRosterId: opp.roster_id, set: [...current], started: [...roster, ...oppStarters].some((p) => p.locked) },
           advice
         )
       );
@@ -534,7 +536,7 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         sleeperLineupMatchesAdvice: current.size === 0 ? null : ![...starterIds].some((x) => !current.has(x)),
         recommendedLineup: advice.lineup.map((s) => {
           const p = s.player ? byId.get(s.player.id) : null;
-          return { slot: s.slot, player: p?.name ?? null, nflTeam: p?.team ?? null, opponent: p?.opponent ?? null, status: p?.status ?? null, injury: p ? injuryOf(p.id, p.status) : null, ...(p ? weekOutlook(p, scoring) : { projection: 0 }) };
+          return { slot: s.slot, player: p?.name ?? null, nflTeam: p?.team ?? null, opponent: p?.opponent ?? null, status: p?.status ?? null, locked: p ? lockLabel(p) : null, injury: p ? injuryOf(p.id, p.status) : null, ...(p ? weekOutlook(p, scoring) : { projection: 0 }) };
         }),
         changesFromProjectionLineup: advice.changes.map((c) => ({
           start: nameOf(c.in.id),
@@ -551,8 +553,8 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         bench: roster
           .filter((p) => !starterIds.has(p.id))
           .sort((x, y) => y.projection - x.projection)
-          .map((p) => ({ player: p.name, position: p.position, ...weekOutlook(p, scoring), injury: injuryOf(p.id, p.status), note: p.note ?? p.status ?? undefined })),
-        method: `${WEEK_METHOD} Each player's week is simulated 6,000 times from that range. Opponent uses the lineup set in Sleeper, or their best projected lineup. Out/IR/suspended = 0. The lineup maximizes the chance to WIN, not projected points: as an underdog it can trade a little projection for ceiling, as a favorite for floor (only when the gain beats simulation noise). It differs from the highest-projected lineup in under 1% of weeks, and on 88,000 real team-weeks (2024-25) those differences won about as often as the highest-projected lineup: treat floor vs ceiling as a tie-breaker.`,
+          .map((p) => ({ player: p.name, position: p.position, locked: lockLabel(p), ...weekOutlook(p, scoring), injury: injuryOf(p.id, p.status), note: p.note ?? p.status ?? undefined })),
+        method: `${WEEK_METHOD} Each player's week is simulated 6,000 times from that range. Opponent uses the lineup set in Sleeper, or their best projected lineup. Out/IR/suspended = 0. Players whose game has kicked off are locked where Sleeper has them (never suggested to move) and count their real points: a finished game counts exactly what he scored, one in progress never less than his points so far. The lineup maximizes the chance to WIN, not projected points: as an underdog it can trade a little projection for ceiling, as a favorite for floor (only when the gain beats simulation noise). It differs from the highest-projected lineup in under 1% of weeks, and on 88,000 real team-weeks (2024-25) those differences won about as often as the highest-projected lineup: treat floor vs ceiling as a tie-breaker.`,
       };
     })
   );

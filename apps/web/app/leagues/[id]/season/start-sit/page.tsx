@@ -10,6 +10,7 @@ import { PlayerName } from "@/components/player-card";
 import { withLiveStatus, type InjuryInfo } from "@/lib/injuries";
 import { fetchInjuryReport } from "@/lib/players";
 import { logPredictions } from "@/lib/ledger/log";
+import { fetchGameStatus, lockLabel, withGameState } from "@/lib/gameLocks";
 import { startSitPredictions } from "@/lib/ledger/predictions";
 import { buildManagerNameLookup, fetchSleeperLeague, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import {
@@ -55,6 +56,13 @@ function SplitTag({ split }: { split?: SourceDisagreement | null }) {
       Our model {split.gap > 0 ? "+" : ""}{split.gap.toFixed(1)} vs Sleeper
     </span>
   );
+}
+
+/** "Played: 3.4 pts (locked)" once a player's game has kicked off. */
+function LockTag({ p }: { p: Row }) {
+  const label = lockLabel(p);
+  if (!label) return null;
+  return <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-xs text-fg-muted">{label}</span>;
 }
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
@@ -134,10 +142,11 @@ export default async function StartSitPage({
     );
   }
 
-  const [matchups, projections, injuryReport] = await Promise.all([
+  const [matchups, projections, injuryReport, games] = await Promise.all([
     fetchMatchups(league.sleeper_league_id, week),
     fetchWeekProjections(state.season, week),
     fetchInjuryReport(Number(state.season)),
+    fetchGameStatus(state.season, week),
   ]);
   const scoring = sleeperLeague.scoring_settings ?? {};
   const slots = sleeperLeague.roster_positions ?? [];
@@ -147,8 +156,9 @@ export default async function StartSitPage({
   const myIds = mine?.players ?? myRoster?.players ?? [];
   const opp = mine?.matchup_id ? matchups.find((m) => m.matchup_id === mine.matchup_id && m.roster_id !== myRosterId) : undefined;
 
-  const roster = myIds.map((id) => toPlayer(id, projections.get(id), scoring, injuryReport));
-  const oppPlayers = (opp?.players ?? []).map((id) => toPlayer(id, projections.get(id), scoring, injuryReport));
+  // Players whose game has kicked off are locked where Sleeper has them and count the points they've scored.
+  const roster = myIds.map((id) => { const p = toPlayer(id, projections.get(id), scoring, injuryReport); return withGameState(p, p.team, games, mine); });
+  const oppPlayers = (opp?.players ?? []).map((id) => { const p = toPlayer(id, projections.get(id), scoring, injuryReport); return withGameState(p, p.team, games, opp); });
   // Opponent: the lineup they have set; if they haven't set one, their best projected lineup.
   const oppSet = (opp?.starters ?? []).filter((id) => id && id !== "0");
   const oppStarters = oppSet.length
@@ -165,7 +175,8 @@ export default async function StartSitPage({
     );
   }
 
-  const advice = startSitAdvice(roster, slots, oppStarters, { sims: 6000, seed: `${league.id}|${week}` });
+  const advice = startSitAdvice(roster, slots, oppStarters, { sims: 6000, seed: `${league.id}|${week}`, current: mine?.starters });
+  const lockedCount = roster.filter((p) => p.locked).length;
   // What a top-12 week (top-6 QB/TE) takes this week, from every projected player's range.
   const boomAt = weekBoomThresholds([...projections.entries()].map(([id, p]) => toPlayer(id, p, scoring, injuryReport)));
   const byId = new Map(roster.map((p) => [p.id, p]));
@@ -181,7 +192,7 @@ export default async function StartSitPage({
     "web",
     startSitPredictions(
       { sleeperLeagueId: league.sleeper_league_id, season: Number(state.season), week },
-      { rosterId: myRosterId, label: names[myRosterId]?.name, opponentRosterId: opp.roster_id, set: [...currentStarters] },
+      { rosterId: myRosterId, label: names[myRosterId]?.name, opponentRosterId: opp.roster_id, set: [...currentStarters], started: [...roster, ...oppStarters].some((p) => p.locked) },
       advice
     )
   );
@@ -207,6 +218,12 @@ export default async function StartSitPage({
             : " The lineup that maximizes projected points is also the one most likely to win."}
         </p>
         <p className="mt-2 text-sm text-fg-muted">{stanceAdvice(advice.stance, advice.projectedLineupWinPct)}</p>
+        {lockedCount > 0 && (
+          <p className="mt-2 text-sm text-fg-muted">
+            {lockedCount} of your players {lockedCount === 1 ? "has" : "have"} already played or {lockedCount === 1 ? "is" : "are"} playing, so Sleeper has them locked.
+            They stay where they are and count the points they&apos;ve scored.
+          </p>
+        )}
         {lineupDiffers && (
           <p className="mt-2 rounded-md bg-warn-500/15 px-3 py-2 text-sm text-warn-200">
             Your lineup in Sleeper doesn&apos;t match this one yet.
@@ -240,12 +257,13 @@ export default async function StartSitPage({
                   <td className="w-20 py-2 text-fg-subtle">{s.slot.replace("_", " ")}</td>
                   <td className="py-2">
                     {p ? <PlayerName id={p.id} name={p.name} /> : <span className="text-fg-subtle">Empty</span>}
-                    {p && <InjuryTag injury={p.injury} status={p.status} />}
-                    {p && <SplitTag split={p.split} />}
-                    {p && <WeekOutlook projection={p.projection} position={p.position} boomAt={boomAt[p.position]} />}
+                    {p && <LockTag p={p} />}
+                    {p && !p.final && <InjuryTag injury={p.injury} status={p.status} />}
+                    {p && !p.locked && <SplitTag split={p.split} />}
+                    {p && !p.final && <WeekOutlook projection={p.projection} position={p.position} boomAt={boomAt[p.position]} />}
                   </td>
                   <td className="py-2 text-fg-subtle">{p ? `${p.team ?? ""}${p.opponent ? ` vs ${p.opponent}` : ""}` : ""}</td>
-                  <td className="py-2 text-right">{p ? fmt(p.projection) : ""}</td>
+                  <td className="py-2 text-right">{p ? fmt(p.final ? p.actual ?? 0 : p.projection) : ""}</td>
                 </tr>
               );
             })}
@@ -276,12 +294,13 @@ export default async function StartSitPage({
                 <td className="w-20 py-2 text-fg-subtle">{p.position}</td>
                 <td className="py-2">
                   <PlayerName id={p.id} name={p.name} />
-                  <InjuryTag injury={p.injury} status={p.status} />
-                  <SplitTag split={p.split} />
-                  {p.note && <span className="ml-2 text-xs text-warn-300">{p.note}</span>}
-                  <WeekOutlook projection={p.projection} position={p.position} boomAt={boomAt[p.position]} />
+                  <LockTag p={p} />
+                  {!p.final && <InjuryTag injury={p.injury} status={p.status} />}
+                  {!p.locked && <SplitTag split={p.split} />}
+                  {p.note && !p.locked && <span className="ml-2 text-xs text-warn-300">{p.note}</span>}
+                  {!p.final && <WeekOutlook projection={p.projection} position={p.position} boomAt={boomAt[p.position]} />}
                 </td>
-                <td className="py-2 text-right">{fmt(p.projection)}</td>
+                <td className="py-2 text-right">{fmt(p.final ? p.actual ?? 0 : p.projection)}</td>
               </tr>
             ))}
           </tbody>
@@ -291,7 +310,9 @@ export default async function StartSitPage({
       <p className="text-xs text-fg-subtle">
         Projections: Sleeper, rescored with your league&apos;s settings. Each player&apos;s week is simulated 6,000 times using how
         real games from 2018 to 2025 compared with expectations at his position. Opponent uses the lineup they&apos;ve set in Sleeper
-        (or their best projected lineup if none). Players listed Out, IR or suspended count as 0. Under each player: the bar is
+        (or their best projected lineup if none). Players listed Out, IR or suspended count as 0. Once a player&apos;s game kicks
+        off he&apos;s locked where Sleeper has him: a finished game counts exactly what he scored, and a game in progress never
+        counts less than his points so far. Under each player: the bar is
         his likely range (8 in 10 weeks land in the shaded part), the white mark is our over/under line and the green mark is
         what a boom week (top-12 at his position, top-6 QB/TE) takes. Boom and dud (under half his projection) chances come from
         that same range; hover for the odds.
