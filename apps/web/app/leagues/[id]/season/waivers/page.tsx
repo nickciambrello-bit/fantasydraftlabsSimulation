@@ -5,6 +5,7 @@ import { faabBidAdvice, rankPickups, SLOT_ELIGIBILITY, weekBoomThresholds, type 
 import { WeekOutlook } from "@/components/week-outlook";
 import { createClient } from "@/lib/supabase/server";
 import { InjuryTag } from "@/components/injury-tag";
+import { PlayerName } from "@/components/player-card";
 import { withLiveStatus } from "@/lib/injuries";
 import { fetchInjuryReport } from "@/lib/players";
 import { logPredictions } from "@/lib/ledger/log";
@@ -250,7 +251,7 @@ export default async function WaiversPage({
               <li key={p.player.id} className="rounded-lg border border-white/10 bg-white/5 p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-medium">
-                    {i + 1}. {label(p.player.id)}{" "}
+                    {i + 1}. <PlayerName id={p.player.id} name={label(p.player.id)} />{" "}
                     <span className="text-xs text-fg-subtle">
                       {info2?.position} {info2?.team ?? ""}
                     </span>
@@ -261,7 +262,15 @@ export default async function WaiversPage({
                 <p className="mt-1 text-sm text-fg-muted">
                   Projects {fmt(total(p.player.id))} pts over the next {weekNumbers.length} weeks.{" "}
                   {p.netPoints > 0.05
-                    ? `Starts for you in ${p.weeksStarting} of ${weekNumbers.length} weeks${p.drop ? `. Drop ${label(p.drop.player.id)} (costs ${fmt(p.drop.pointsLost)} pts)` : ""}.`
+                    ? <>
+                        Starts for you in {p.weeksStarting} of {weekNumbers.length} weeks
+                        {p.drop && (
+                          <>
+                            . Drop <PlayerName id={p.drop.player.id} name={label(p.drop.player.id)} /> (costs {fmt(p.drop.pointsLost)} pts)
+                          </>
+                        )}
+                        .
+                      </>
                     : "Wouldn't crack your starting lineup."}
                 </p>
                 {info2 && (

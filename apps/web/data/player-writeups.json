@@ -1,0 +1,8 @@
+{
+  "about": "Weekly player write-ups written by Claude from Fantasy Draft Labs' own numbers (no licensed news text). Rebuilt by .github/workflows/player-notes.yml; scripts/write-player-notes.ts.",
+  "season": 0,
+  "week": 0,
+  "generated_at": null,
+  "model": null,
+  "players": {}
+}

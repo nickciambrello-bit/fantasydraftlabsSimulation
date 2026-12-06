@@ -96,7 +96,7 @@ export async function fetchSleeperPlayersLite(): Promise<SleeperPlayerLite[]> {
   return players;
 }
 
-type RawPlayer = {
+export type RawPlayer = {
   position?: string;
   espn_id?: string | number | null;
   birth_date?: string | null;
@@ -107,6 +107,11 @@ type RawPlayer = {
   injury_status?: string | null;
   injury_body_part?: string | null;
   injury_notes?: string | null;
+  number?: number | string | null;
+  years_exp?: number | null;
+  age?: number | null;
+  college?: string | null;
+  status?: string | null;
 };
 let playersDb: { at: number; raw: Record<string, RawPlayer> } | null = null;
 
@@ -177,6 +182,64 @@ export async function fetchRbDepthChart(): Promise<DepthChartRow[]> {
     });
   }
   return rows;
+}
+
+export type PlayerProfile = {
+  id: string;
+  name: string;
+  position: string;
+  team: string | null;
+  number: string | null;
+  age: number | null;
+  yearsExp: number | null;
+  college: string | null;
+  injuryStatus: string | null;
+};
+
+const DEPTH_GROUP: Record<string, string[]> = {
+  QB: ["QB"],
+  RB: ["RB", "FB"],
+  WR: ["WR", "LWR", "RWR", "SWR"],
+  TE: ["TE"],
+  K: ["K", "PK"],
+};
+
+/** Who's who at a player's position on his NFL team, in Sleeper's depth-chart order (1 = starter). */
+export function depthChartFor(
+  raw: Record<string, RawPlayer>,
+  team: string,
+  position: string
+): DepthChartRow[] {
+  const group = DEPTH_GROUP[position] ?? [position];
+  const rows: DepthChartRow[] = [];
+  for (const [id, p] of Object.entries(raw)) {
+    if (p?.team !== team || p.position !== position) continue;
+    const order = typeof p.depth_chart_order === "number" && group.includes(p.depth_chart_position ?? "") ? p.depth_chart_order : null;
+    rows.push({ id, name: p.full_name ?? id, team, position, depthOrder: order, injuryStatus: p.injury_status ?? null });
+  }
+  // Players with no depth-chart spot (practice squad, just signed) go last and only show when the chart is thin.
+  const ranked = rows.filter((r) => r.depthOrder !== null).sort((a, b) => a.depthOrder! - b.depthOrder!);
+  return ranked.length ? ranked : rows;
+}
+
+/** One player's basics plus his team's depth chart at his position, from Sleeper's player database. */
+export async function fetchPlayerProfile(id: string): Promise<{ profile: PlayerProfile; depth: DepthChartRow[] } | null> {
+  const raw = await sleeperPlayersDb();
+  const p = raw[id];
+  if (!p?.position) return null;
+  const profile: PlayerProfile = {
+    id,
+    name: p.position === "DEF" ? `${id} D/ST` : p.full_name ?? id,
+    position: p.position,
+    team: p.team ?? null,
+    number: p.number != null ? String(p.number) : null,
+    age: typeof p.age === "number" ? p.age : null,
+    yearsExp: typeof p.years_exp === "number" ? p.years_exp : null,
+    college: p.college ?? null,
+    injuryStatus: p.injury_status ?? null,
+  };
+  const depth = p.team && p.position !== "DEF" ? depthChartFor(raw, p.team, p.position) : [];
+  return { profile, depth };
 }
 
 // Builds a lookup from normalized name (+ position, when available) to a

@@ -85,6 +85,7 @@ export async function buildPlayoffPlan(sleeperLeagueId: string, myRosterId: numb
   // 1. Pickups for the playoff weeks only.
   const pickups = rankPickups(myPlayers, freeAgents.filter((p) => p.position !== "K" && p.position !== "DEF"), weeks, slots, { rosterFull, limit: 8 }).map((p) => ({
     player: label(p.player.id),
+    playerId: p.player.id,
     position: p.player.position,
     nflTeam: info.get(p.player.id)?.team ?? null,
     pointsAddedInPlayoffs: r1(p.netPoints),
@@ -132,6 +133,8 @@ export async function buildPlayoffPlan(sleeperLeagueId: string, myRosterId: numb
     const held = owner.get(h.backupId);
     return {
       forYourRb: label(h.starterId),
+      starterId: h.starterId,
+      backupId: h.backupId,
       backup: depthById.get(h.backupId)?.name ?? label(h.backupId),
       nflTeam: depthById.get(h.backupId)?.team ?? null,
       depthChartSpot: h.depthOrder,
@@ -154,6 +157,7 @@ export async function buildPlayoffPlan(sleeperLeagueId: string, myRosterId: numb
     const forMe = rankPickups(myPlayers, [b.player], weeks, slots, { rosterFull, includeAll: true, limit: 1 })[0];
     return {
       player: label(b.player.id),
+      playerId: b.player.id,
       position: b.player.position,
       nflTeam: info.get(b.player.id)?.team ?? null,
       expectedPointsDeniedToOpponents: r1(b.expectedPointsDenied),
