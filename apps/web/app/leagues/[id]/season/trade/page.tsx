@@ -15,6 +15,7 @@ import {
 } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
 import { InjuryTag } from "@/components/injury-tag";
+import { PlayerName } from "@/components/player-card";
 import { withLiveStatus } from "@/lib/injuries";
 import { logPredictions } from "@/lib/ledger/log";
 import { outlookPredictions, tradePrediction } from "@/lib/ledger/predictions";
@@ -343,7 +344,7 @@ export default async function TradePage({
             <label className="flex cursor-pointer items-center gap-2">
               <input type="checkbox" name={name} value={id} defaultChecked={chosen.includes(id)} />
               <span className="flex-1">
-                {label(id)} <span className="text-xs text-fg-subtle">{info.get(id)?.position ?? ""} {info.get(id)?.team ?? ""}</span>
+                <PlayerName id={id} name={label(id)} /> <span className="text-xs text-fg-subtle">{info.get(id)?.position ?? ""} {info.get(id)?.team ?? ""}</span>
                 <InjuryTag injury={withLiveStatus(injuryReport.get(id), info.get(id)?.injuryStatus)} />
               </span>
               <span className="text-xs text-fg-subtle">{fmt(ros(id))}</span>

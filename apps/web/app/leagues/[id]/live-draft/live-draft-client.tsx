@@ -7,6 +7,7 @@ import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
 import type { DraftDiscovery } from "@/lib/draftDiscovery";
 import { buildLiveState, buildPool, parseDraftId, rosterNeeds, slotFits, slotLabel, type LiveDraft, type LivePick, type LiveTradedPick } from "@/lib/liveDraft";
 import { playRehearsal, rehearsalReport, type MyRehearsalPick, type RehearsalOpponents } from "@/lib/rehearsal";
+import { PlayerName } from "@/components/player-card";
 
 type Feed = { draft: LiveDraft; picks: LivePick[]; tradedPicks: LiveTradedPick[] };
 type Rehearsal = { mine: Record<number, MyRehearsalPick>; opponents: RehearsalOpponents; attempt: number; clock: number; speed: number };
@@ -743,7 +744,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                 <>
                   <h2 className="mt-1 flex flex-wrap items-center gap-2 text-lg font-semibold">
                     <span>
-                      Take {top.player.name} <span className="text-sm font-normal text-fg-subtle">{top.player.position} · {top.player.team ?? "FA"}</span>
+                      Take <PlayerName id={top.player.id} name={top.player.name} /> <span className="text-sm font-normal text-fg-subtle">{top.player.position} · {top.player.team ?? "FA"}</span>
                     </span>
                     {rehMyTurn && (
                       <button onClick={() => draftPlayer(top.player.id)} className="rounded-md bg-accent-500 px-3 py-1 text-sm font-medium text-black hover:bg-accent-400">
@@ -783,7 +784,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                         {rec!.result.results.map((r, i) => (
                           <tr key={r.player.id} className="border-t border-white/10">
                             <td className="py-1.5 pr-2">
-                              <b>{r.player.name}</b> <span className="text-fg-subtle">{r.player.position}</span>
+                              <b><PlayerName id={r.player.id} name={r.player.name} /></b> <span className="text-fg-subtle">{r.player.position}</span>
                             </td>
                             <td className="px-2 text-right">
                               {fmt(r.finalScore)}
@@ -831,7 +832,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                         {likely.map(({ p, c, fit }) => (
                           <li key={p.id} className="flex justify-between gap-2">
                             <span>
-                              {p.name} <span className="text-xs text-fg-subtle">{p.position}</span>
+                              <PlayerName id={p.id} name={p.name} /> <span className="text-xs text-fg-subtle">{p.position}</span>
                             </span>
                             <span className="text-fg-muted">
                               {pct(c)} · +{fmt(fit)}
@@ -847,7 +848,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                           {atRisk.map(({ p, c }) => (
                             <li key={p.id} className="flex justify-between gap-2">
                               <span>
-                                {p.name} <span className="text-xs text-fg-subtle">{p.position}</span>
+                                <PlayerName id={p.id} name={p.name} /> <span className="text-xs text-fg-subtle">{p.position}</span>
                               </span>
                               <span className="text-fg-muted">{pct(c)} there</span>
                             </li>
@@ -896,7 +897,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                       <tr key={p.id} className="border-t border-white/10">
                         <td className="py-1.5 text-fg-subtle">{p.rank}</td>
                         <td>
-                          {p.name} <span className="text-xs text-fg-subtle">{p.position} · {p.team ?? "FA"}</span>
+                          <PlayerName id={p.id} name={p.name} /> <span className="text-xs text-fg-subtle">{p.position} · {p.team ?? "FA"}</span>
                           <PlayerTags player={p} />
                           {needPositions.has(p.position ?? "") && fit > 0.5 && <span className="ml-1 rounded bg-accent-500/15 px-1 text-[10px] text-accent-300">need</span>}
                         </td>
@@ -929,7 +930,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                       return (
                         <li key={p.id} className="flex justify-between gap-2">
                           <span>
-                            {p.name} <span className="text-xs text-fg-subtle">{p.position}</span>
+                            <PlayerName id={p.id} name={p.name} /> <span className="text-xs text-fg-subtle">{p.position}</span>
                             {(pending || kept) && <span className="ml-1 text-xs text-keeper-300">K</span>}
                           </span>
                           <span className="text-fg-subtle">{fmt(p.weekly)}</span>
@@ -951,7 +952,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                     {state.recent.map((m) => (
                       <li key={m.pick.overall} className="flex justify-between gap-2">
                         <span className="truncate">
-                          <span className="text-fg-subtle">{pickLabel(m.pick)}</span> {m.player.name} <span className="text-xs text-fg-subtle">{m.player.position}</span>
+                          <span className="text-fg-subtle">{pickLabel(m.pick)}</span> <PlayerName id={m.player.id} name={m.player.name} /> <span className="text-xs text-fg-subtle">{m.player.position}</span>
                         </span>
                         <span className="shrink-0 text-xs text-fg-subtle">{teamName(m.pick.teamId)}</span>
                       </li>
@@ -970,7 +971,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                     {state.pendingKeepers.map((k) => (
                       <li key={k.pick.overall} className="flex justify-between gap-2">
                         <span className="truncate">
-                          {k.player.name} <span className="text-xs text-fg-subtle">{k.player.position}</span>
+                          <PlayerName id={k.player.id} name={k.player.name} /> <span className="text-xs text-fg-subtle">{k.player.position}</span>
                         </span>
                         <span className="shrink-0 text-xs text-fg-subtle">
                           {teamName(k.pick.teamId)} · rd {k.pick.round}
@@ -1012,12 +1013,12 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                           <td key={p.overall} className={`whitespace-nowrap px-2 py-1.5 ${current ? "bg-accent-500/15" : ""} ${owner === userTeam ? "text-accent-200" : "text-fg-muted"}`}>
                             {m ? (
                               <>
-                                {m.player.name}
+                                <PlayerName id={m.player.id} name={m.player.name} />
                                 {m.keeper && <span className="ml-1 text-keeper-300">K</span>}
                               </>
                             ) : k ? (
                               <span className="text-keeper-200/60">
-                                {k.player.name} <span className="text-keeper-300">K?</span>
+                                <PlayerName id={k.player.id} name={k.player.name} /> <span className="text-keeper-300">K?</span>
                               </span>
                             ) : (
                               <span className="text-fg-subtle">{pickLabel(p)}</span>
@@ -1046,7 +1047,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                     <p className="text-xs text-accent-300">You&apos;re on the clock · {pickLabel(onClock!)}</p>
                     <p className="flex items-center justify-between gap-2 text-base font-semibold">
                       <span>
-                        Take {top.player.name} <span className="text-xs font-normal text-fg-subtle">{top.player.position}</span>
+                        Take <PlayerName id={top.player.id} name={top.player.name} /> <span className="text-xs font-normal text-fg-subtle">{top.player.position}</span>
                       </span>
                       {rehMyTurn && (
                         <button onClick={() => draftPlayer(top.player.id)} className="shrink-0 rounded-md bg-accent-500 px-3 py-1 text-sm font-medium text-black">

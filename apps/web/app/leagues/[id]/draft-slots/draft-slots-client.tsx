@@ -6,6 +6,7 @@ import { simulateDraftSlot, summarizeDraftSlots, type DraftSlotComparison, type 
 import { PlayerTags } from "@/components/player-tags";
 import { Hint } from "@/components/hint";
 import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
+import { PlayerName } from "@/components/player-card";
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -134,7 +135,7 @@ export default function DraftSlotsClient({ leagueId, rankingSources }: { leagueI
         <ul className="mt-2 grid gap-1 text-xs text-fg-muted sm:grid-cols-2">
           {[...(myKeeper ? [myKeeper] : []), ...otherKeepers].map((k) => (
             <li key={k.teamId + k.player.id}>
-              <b className="text-fg-muted">{teamName(k.teamId)}</b>: {k.player.name} ({k.player.position}), round {k.round}
+              <b className="text-fg-muted">{teamName(k.teamId)}</b>: <PlayerName id={k.player.id} name={k.player.name} /> ({k.player.position}), round {k.round}
               <span className="text-fg-subtle"> · {k.source === "saved" ? "saved on Keepers page" : "most likely keeper"}</span>
             </li>
           ))}
@@ -264,7 +265,7 @@ export default function DraftSlotsClient({ leagueId, rankingSources }: { leagueI
                         <td className="py-1.5">
                           {l.player ? (
                             <>
-                              {l.player.name} <span className="text-xs text-fg-subtle">{l.player.position}</span>
+                              <PlayerName id={l.player.id} name={l.player.name} /> <span className="text-xs text-fg-subtle">{l.player.position}</span>
                               <PlayerTags player={l.player} />
                             </>
                           ) : (
@@ -285,7 +286,7 @@ export default function DraftSlotsClient({ leagueId, rankingSources }: { leagueI
                 </table>
                 {selected.keepers.map((k) => (
                   <p key={k.player.id} className="mt-2 text-xs text-fg-subtle">
-                    From pick {selected.slot}, your keeper {k.player.name} uses pick {pickLabel(k.overall)}.
+                    From pick {selected.slot}, your keeper <PlayerName id={k.player.id} name={k.player.name} /> uses pick {pickLabel(k.overall)}.
                   </p>
                 ))}
               </div>

@@ -6,6 +6,7 @@ import { WeekOutlook } from "@/components/week-outlook";
 import { stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
 import { createClient } from "@/lib/supabase/server";
 import { InjuryTag } from "@/components/injury-tag";
+import { PlayerName } from "@/components/player-card";
 import { withLiveStatus, type InjuryInfo } from "@/lib/injuries";
 import { fetchInjuryReport } from "@/lib/players";
 import { logPredictions } from "@/lib/ledger/log";
@@ -219,7 +220,7 @@ export default async function StartSitPage({
           <ul className="space-y-2 text-sm">
             {advice.changes.map((c) => (
               <li key={`${c.out.id}-${c.in.id}`} className="rounded-lg bg-accent-500/10 px-3 py-2">
-                Start <b>{byId.get(c.in.id)?.name}</b> over {byId.get(c.out.id)?.name} at {c.slot}: {signed(c.winDelta)}% win chance
+                Start <b><PlayerName id={c.in.id} name={byId.get(c.in.id)?.name ?? c.in.id} /></b> over <PlayerName id={c.out.id} name={byId.get(c.out.id)?.name ?? c.out.id} /> at {c.slot}: {signed(c.winDelta)}% win chance
                 {c.projectionDelta < 0 && ` even though he projects ${fmt(-c.projectionDelta)} fewer points`}.
                 <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-xs text-fg-muted">{STYLE_LABEL[swapStyle(c.out, c.in)]}</span>
               </li>
@@ -238,7 +239,7 @@ export default async function StartSitPage({
                 <tr key={i} className={`border-t border-white/10 ${p && changedIn.has(p.id) ? "bg-accent-500/10" : ""}`}>
                   <td className="w-20 py-2 text-fg-subtle">{s.slot.replace("_", " ")}</td>
                   <td className="py-2">
-                    {p ? p.name : <span className="text-fg-subtle">Empty</span>}
+                    {p ? <PlayerName id={p.id} name={p.name} /> : <span className="text-fg-subtle">Empty</span>}
                     {p && <InjuryTag injury={p.injury} status={p.status} />}
                     {p && <SplitTag split={p.split} />}
                     {p && <WeekOutlook projection={p.projection} position={p.position} boomAt={boomAt[p.position]} />}
@@ -274,7 +275,7 @@ export default async function StartSitPage({
               <tr key={p.id} className="border-t border-white/10">
                 <td className="w-20 py-2 text-fg-subtle">{p.position}</td>
                 <td className="py-2">
-                  {p.name}
+                  <PlayerName id={p.id} name={p.name} />
                   <InjuryTag injury={p.injury} status={p.status} />
                   <SplitTag split={p.split} />
                   {p.note && <span className="ml-2 text-xs text-warn-300">{p.note}</span>}

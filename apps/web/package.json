@@ -11,7 +11,8 @@
     "test": "vitest run",
     "factcheck": "vite-node scripts/factcheck-jando.ts",
     "backtest:picks": "vite-node scripts/backtest-opponent-picks.ts",
-    "rehearse": "vite-node --config vitest.config.ts scripts/rehearse-draft.ts"
+    "rehearse": "vite-node --config vitest.config.ts scripts/rehearse-draft.ts",
+    "player-notes": "vite-node --config vitest.config.ts scripts/write-player-notes.ts"
   },
   "dependencies": {
     "@fantasy-labs/engine": "workspace:*",

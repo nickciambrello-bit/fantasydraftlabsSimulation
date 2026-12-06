@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { InjuryTag } from "@/components/injury-tag";
+import { PlayerName } from "@/components/player-card";
 import { buildManagerNameLookup, fetchSleeperRosters, fetchSleeperUsers } from "@/lib/sleeper";
 import { buildPlayoffPlan } from "@/lib/lateSeason";
 import { fetchSavedRules } from "@/lib/leagueRules";
@@ -125,7 +126,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
           <ul className="space-y-2 text-sm">
             {plan.pickups.map((p) => (
               <li key={p.player} className="rounded-lg bg-white/5 px-3 py-2">
-                <b>{p.player}</b> <span className="text-fg-subtle">{p.position} {p.nflTeam}</span>: +{fmt(p.pointsAddedInPlayoffs)} lineup points over the playoffs
+                <b><PlayerName id={p.playerId} name={p.player} /></b> <span className="text-fg-subtle">{p.position} {p.nflTeam}</span>: +{fmt(p.pointsAddedInPlayoffs)} lineup points over the playoffs
                 {p.drop && <span className="text-fg-subtle"> (drop {p.drop})</span>}
                 <div className="mt-1 text-xs text-fg-subtle">
                   {p.byWeek.map((w) => `Wk ${w.week}${w.opponent ? ` vs ${w.opponent}` : ""}: ${fmt(w.projection)}`).join(" · ")}
@@ -173,7 +174,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
           <ul className="space-y-1 text-sm">
             {plan.handcuffs.map((h) => (
               <li key={`${h.forYourRb}-${h.backup}`}>
-                Behind <b>{h.forYourRb}</b>: {h.backup} <span className="text-fg-subtle">({h.nflTeam}, RB{h.depthChartSpot})</span>{" "}
+                Behind <b><PlayerName id={h.starterId} name={h.forYourRb} /></b>: <PlayerName id={h.backupId} name={h.backup} /> <span className="text-fg-subtle">({h.nflTeam}, RB{h.depthChartSpot})</span>{" "}
                 <span className={h.available ? "text-good-300" : "text-fg-subtle"}>{h.status}</span>
                 <InjuryTag status={h.injuryStatus} />
               </li>
@@ -190,7 +191,7 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
           <ul className="space-y-2 text-sm">
             {plan.blocks.map((b) => (
               <li key={b.player} className="rounded-lg bg-white/5 px-3 py-2">
-                <b>{b.player}</b> <span className="text-fg-subtle">{b.position} {b.nflTeam}</span>: takes about {fmt(b.expectedPointsDeniedToOpponents)} expected points away from
+                <b><PlayerName id={b.playerId} name={b.player} /></b> <span className="text-fg-subtle">{b.position} {b.nflTeam}</span>: takes about {fmt(b.expectedPointsDeniedToOpponents)} expected points away from
                 your opponents
                 {b.alsoHelpsYou > 0.05 && <span className="text-good-300"> and adds {fmt(b.alsoHelpsYou)} to your own lineup</span>}
                 <div className="mt-1 text-xs text-fg-subtle">

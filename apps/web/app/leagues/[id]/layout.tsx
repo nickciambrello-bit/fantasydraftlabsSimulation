@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import AppHeader from "@/components/app-header";
 import { createClient } from "@/lib/supabase/server";
 import SectionNav from "./section-nav";
+import { PlayerCardProvider } from "@/components/player-card";
 
 // Every league page sits under one of three sections: Draft (pre-draft
 // tools), Season (in-season decisions) and Playoffs (the playoff race).
@@ -15,7 +16,7 @@ export default async function LeagueLayout({ children, params }: { children: Rea
           <SectionNav leagueId={params.id} leagueName={league?.name ?? null} season={league?.season ?? null} />
         </Suspense>
       </AppHeader>
-      {children}
+      <PlayerCardProvider leagueId={params.id}>{children}</PlayerCardProvider>
     </>
   );
 }

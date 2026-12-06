@@ -15,6 +15,7 @@ import {
   type RoomPlayer,
 } from "@fantasy-labs/engine";
 import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
+import { PlayerName } from "@/components/player-card";
 
 type Made = { player: RoomPlayer; teamId: string; keeper: boolean };
 
@@ -288,7 +289,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
             <>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold">
-                  Take {top.player.name} <span className="text-sm font-normal text-fg-subtle">{top.player.position} · {top.player.team ?? "FA"}</span>
+                  Take <PlayerName id={top.player.id} name={top.player.name} /> <span className="text-sm font-normal text-fg-subtle">{top.player.position} · {top.player.team ?? "FA"}</span>
                 </h2>
                 <button onClick={() => record(pick!, top.player, false)} className="rounded-md bg-accent-500 px-3 py-1.5 text-sm font-medium text-black hover:bg-accent-400">
                   Draft {top.player.name.split(" ").slice(-1)[0]}
@@ -339,7 +340,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
                     {rec!.results.map((r, i) => (
                       <tr key={r.player.id} className="border-t border-white/10">
                         <td className="py-1.5 pr-2">
-                          <b>{r.player.name}</b> <span className="text-fg-subtle">{r.player.position}</span>
+                          <b><PlayerName id={r.player.id} name={r.player.name} /></b> <span className="text-fg-subtle">{r.player.position}</span>
                         </td>
                         <td className="px-2 text-right">
                           {fmt(r.finalScore)}
@@ -392,7 +393,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
                 <tr key={p.id} className="border-t border-white/10">
                   <td className="py-1.5 text-fg-subtle">{p.rank}</td>
                   <td>
-                    {p.name} <span className="text-xs text-fg-subtle">{p.position} · {p.team ?? "FA"}</span>
+                    <PlayerName id={p.id} name={p.name} /> <span className="text-xs text-fg-subtle">{p.position} · {p.team ?? "FA"}</span>
                     <PlayerTags player={p} />
                   </td>
                   <td className="text-right">{fmt(p.weekly)}</td>
@@ -418,7 +419,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
               {myRoster.map((p) => (
                 <li key={p.id} className="flex justify-between gap-2">
                   <span>
-                    {p.name} <span className="text-xs text-fg-subtle">{p.position}</span>
+                    <PlayerName id={p.id} name={p.name} /> <span className="text-xs text-fg-subtle">{p.position}</span>
                   </span>
                   <span className="text-fg-subtle">{fmt(p.weekly)}</span>
                 </li>
@@ -456,7 +457,7 @@ export default function MockDraftClient({ leagueId, rankingSources }: { leagueId
                       <td key={p.overall} className={`whitespace-nowrap px-2 py-1.5 ${current ? "bg-accent-500/15" : ""} ${p.teamId === myTeam ? "text-accent-200" : "text-fg-muted"}`}>
                         {m ? (
                           <>
-                            {m.player.name}
+                            <PlayerName id={m.player.id} name={m.player.name} />
                             {m.keeper && <span className="ml-1 text-warn-300">K</span>}
                           </>
                         ) : (
