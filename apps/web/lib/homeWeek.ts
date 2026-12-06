@@ -8,6 +8,7 @@ import { bestProjectedLineup, rankPickups, simulateRestOfSeason, SLOT_ELIGIBILIT
 import { loadSeasonModel } from "./seasonModel";
 import { fetchMatchups } from "./sleeperSeason";
 import { injurySeverity } from "./injuries";
+import { fetchGameStatus, withGameState } from "./gameLocks";
 import type { LeagueRules } from "./leagueRules";
 
 export type HomeWeek =
@@ -58,7 +59,7 @@ export async function loadHomeWeek(league: { id: string; sleeper_league_id: stri
   const player = (id: string): WeeklyPlayer => ({ id, position: info.get(id)?.position ?? "?", projection: proj(id) });
 
   // 1. This week's matchup and lineup: same inputs, sims and seed as the Lineup tab.
-  const matchups = await fetchMatchups(league.sleeper_league_id, week).catch(() => []);
+  const [matchups, games] = await Promise.all([fetchMatchups(league.sleeper_league_id, week).catch(() => []), fetchGameStatus(state.season, week)]);
   const mine = matchups.find((m) => m.roster_id === myRosterId);
   const opp = mine?.matchup_id ? matchups.find((m) => m.matchup_id === mine.matchup_id && m.roster_id !== myRosterId) : undefined;
   const myIds = mine?.players ?? myRoster.players ?? [];
@@ -67,11 +68,12 @@ export async function loadHomeWeek(league: { id: string; sleeper_league_id: stri
   let lineup: Extract<HomeWeek, { kind: "in-season" }>["lineup"] = null;
   let ourStarters = new Set<string>();
   if (opp && thisWeek) {
-    const roster = myIds.map(player);
-    const oppPlayers = (opp.players ?? []).map(player);
+    // Players whose game has kicked off stay where Sleeper locked them and count their real points.
+    const roster = myIds.map((id) => withGameState(player(id), info.get(id)?.team, games, mine));
+    const oppPlayers = (opp.players ?? []).map((id) => withGameState(player(id), info.get(id)?.team, games, opp));
     const oppSet = (opp.starters ?? []).filter((id) => id && id !== "0");
     const oppStarters = oppSet.length ? oppPlayers.filter((p) => oppSet.includes(p.id)) : bestProjectedLineup(oppPlayers, slots).flatMap((s) => (s.player ? [s.player] : []));
-    const advice = startSitAdvice(roster, slots, oppStarters, { sims: 6000, seed: `${league.id}|${week}` });
+    const advice = startSitAdvice(roster, slots, oppStarters, { sims: 6000, seed: `${league.id}|${week}`, current: mine?.starters });
     ourStarters = new Set(advice.lineup.flatMap((s) => (s.player ? [s.player.id] : [])));
     matchup = { opponent: teamName(opp.roster_id), winPct: r1(advice.winPct), myPoints: r1(advice.myMean), oppPoints: r1(advice.oppMean) };
     lineup = {

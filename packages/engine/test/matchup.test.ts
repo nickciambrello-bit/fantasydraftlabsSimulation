@@ -60,3 +60,40 @@ describe("lineups", () => {
     expect(teSwap && teSwap.winDelta).toBeLessThan(0);
   });
 });
+
+describe("players whose game has started", () => {
+  // Sleeper's starters: one per starting slot (QB RB RB WR WR TE FLEX K DEF).
+  const set = ["qb", "rb1", "rb2", "wr1", "wr3", "te", "wr2", "k", "def"];
+
+  it("a locked starter stays in his slot even with a better bench option", () => {
+    // wr3 already played (Thursday) and scored 3.
+    const r = roster.map((x) => (x.id === "wr3" ? { ...x, locked: true, actual: 3, final: true } : x));
+    const lineup = bestProjectedLineup(r, SLOTS, set);
+    expect(lineup[4]).toEqual({ slot: "WR", player: expect.objectContaining({ id: "wr3" }) });
+    const advice = startSitAdvice(r, SLOTS, opponent, { sims: 2000, seed: 3, current: set });
+    const ids = advice.lineup.map((s) => s.player?.id);
+    expect(ids).toContain("wr3");
+    expect([...advice.changes, ...advice.alternatives].some((c) => c.out.id === "wr3" || c.in.id === "wr3")).toBe(false);
+  });
+
+  it("a locked bench player is never moved into the lineup", () => {
+    const r = roster.map((x) => (x.id === "rb3" ? { ...x, projection: 30, locked: true, actual: 28, final: true } : x));
+    const advice = startSitAdvice(r, SLOTS, opponent, { sims: 2000, seed: 3, current: set });
+    expect(advice.lineup.map((s) => s.player?.id)).not.toContain("rb3");
+    expect(advice.alternatives.some((c) => c.in.id === "rb3")).toBe(false);
+  });
+
+  it("a finished game counts exactly what he scored; one in progress never less than his points so far", () => {
+    const rng = createRng(2);
+    expect(drawWeekScore({ id: "x", position: "WR", projection: 12, locked: true, actual: 3.4, final: true }, rng)).toBe(3.4);
+    for (let i = 0; i < 500; i++) expect(drawWeekScore({ id: "x", position: "WR", projection: 12, locked: true, actual: 9 }, rng)).toBeGreaterThanOrEqual(9);
+    const res = simulateMatchup([{ id: "a", position: "WR", projection: 12, locked: true, actual: 20, final: true }], [{ id: "b", position: "WR", projection: 12, locked: true, actual: 5, final: true }], { sims: 200 });
+    expect(res.winPct).toBe(100);
+    expect(res.myMean).toBe(20);
+  });
+
+  it("with no lineup set, nothing changes", () => {
+    const r = roster.map((x) => (x.id === "wr3" ? { ...x, locked: true } : x));
+    expect(bestProjectedLineup(r, SLOTS).map((s) => s.player?.id)).toEqual(bestProjectedLineup(roster, SLOTS).map((s) => s.player?.id));
+  });
+});
