@@ -19,6 +19,8 @@ export type RankRow = {
   /** Weekly only: chance he plays, 0-1. */
   play: number | null;
   note: string;
+  /** Weekly only: Sleeper id, to apply live injury status. */
+  sleeperId?: string | null;
 };
 
 export type RankList = {
@@ -44,7 +46,7 @@ export function weeklyList(file: Pick<OurProjectionFile, "season" | "week">, pos
   return {
     view: "weekly", season: file.season, week: file.week!.week, madeAt: r.made_at, pos, inactivesCheckedAt: r.inactives_checked_at ?? null,
     rows: r[pos].map((p, i) => ({
-      rank: i + 1, name: p.name, team: p.team, pos, opp: p.opp, points: p.xpts, play: p.play, note: weeklyNote(p),
+      rank: i + 1, name: p.name, team: p.team, pos, opp: p.opp, points: p.xpts, play: p.play, note: weeklyNote(p), sleeperId: p.sleeper_id,
     })),
   };
 }
@@ -86,4 +88,22 @@ export function parsePos(v: string | null | undefined): RankPosition {
 
 export function parseView(v: string | null | undefined): RankView {
   return v === "draft" ? "draft" : "weekly";
+}
+
+/** Statuses that mean he won't play (same set the app uses for lineups). */
+export const LIVE_OUT = new Set(["Out", "IR", "Sus", "PUP", "NA", "DNR", "COV"]);
+
+/**
+ * Live game-day status: anyone now listed Out / IR / suspended gets 0 expected points and drops to the bottom of his
+ * position. Done when the page or feed is read, so inactives show up minutes after teams post them (about 90 minutes
+ * before kickoff) instead of waiting on a scheduled job. `status` maps Sleeper id -> injury status.
+ */
+export function applyLiveStatus(list: RankList, status: Map<string, string | null>, checkedAt: string): RankList {
+  if (list.view !== "weekly" || status.size === 0) return list;
+  const rows = list.rows.map((r) => {
+    const s = r.sleeperId ? status.get(r.sleeperId) : null;
+    return s && LIVE_OUT.has(s) && r.points > 0 ? { ...r, points: 0, play: 0, note: s === "Out" ? "Out" : `${s}: out` } : r;
+  });
+  rows.sort((a, b) => b.points - a.points || a.rank - b.rank);
+  return { ...list, rows: rows.map((r, i) => ({ ...r, rank: i + 1 })), inactivesCheckedAt: checkedAt };
 }
