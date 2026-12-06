@@ -124,6 +124,12 @@ export type WriteupFacts = {
   oppVsPos: number | null;
   /** Vegas implied points for his team. */
   teamTotal: number | null;
+  /** Vegas implied points for the opponent (with teamTotal: game total and who's favored). */
+  oppTeamTotal: number | null;
+  /** Of his team's last 4 games, the weeks he didn't play. */
+  missedRecently: number[];
+  /** Teammates at his position on the injury report, with their depth-chart spot (1 = starter), e.g. a starter ahead of him who's out. */
+  teammatesHurt: { name: string; status: string; depthOrder: number | null }[];
   injury: string | null;
   injuryStatus: string | null;
   depthOrder: number | null;
@@ -152,6 +158,7 @@ export function writeupFacts(input: {
     dudPct?: number | null;
     oppVsPos?: number | null;
     teamTotal?: number | null;
+    oppTeamTotal?: number | null;
     modelGap?: number | null;
   } | null;
 }): WriteupFacts {
@@ -189,6 +196,15 @@ export function writeupFacts(input: {
     usageLabel: skill,
     oppVsPos: round(thisWeek?.oppVsPos ?? null, 2),
     teamTotal: round(thisWeek?.teamTotal ?? null),
+    oppTeamTotal: round(thisWeek?.oppTeamTotal ?? null),
+    // Weeks he missed among the last four (a week with an opponent logged but no game played; byes have none).
+    missedRecently: played.length ? games.slice(-4).filter((g) => !g.played && g.opp !== null).map((g) => g.week) : [],
+    teammatesHurt: depth
+      .filter((d) => d.id !== profile.id && d.injuryStatus && ["Out", "IR", "Doubtful", "Questionable", "PUP", "Sus"].includes(d.injuryStatus))
+      
+      .map((d) => ({ name: d.name, status: d.injuryStatus!, depthOrder: ranked.includes(d) ? ranked.indexOf(d) + 1 : null }))
+      // Only teammates who matter to his role: the top three on the chart.
+      .filter((t) => t.depthOrder !== null && t.depthOrder <= 3),
     injury: hasInjuryNews(injury) ? describeInjury(injury) : null,
     injuryStatus: injury?.status ?? null,
     depthOrder: myOrder,
@@ -250,26 +266,59 @@ export function autoWriteup(f: WriteupFacts): string {
     } else {
       s = `Week ${f.week} vs ${f.opponent} is about an average matchup for ${word}`;
     }
-    if (f.boomPct !== null && f.boomPct >= 0.3) s += `, and ${he} ${he === "he" ? "has" : "have"} a ${pctW(f.boomPct)} shot at a top-12 week`;
+    if (f.teamTotal !== null && f.oppTeamTotal !== null) {
+      const total = f.teamTotal + f.oppTeamTotal;
+      const edge = f.teamTotal - f.oppTeamTotal;
+      if (edge >= 6) s += `, with ${f.team} a big favorite`;
+      else if (edge <= -6) s += `, with ${f.team} a big underdog${f.position === "RB" ? " (trailing teams run less)" : f.position === "WR" || f.position === "TE" ? " (trailing teams throw more)" : ""}`;
+      if (total >= 48) s += `${edge >= 6 || edge <= -6 ? " in" : ", in"} one of the week's higher-scoring games (Vegas total ${Math.round(total)})`;
+      else if (total <= 40) s += `${edge >= 6 || edge <= -6 ? " in" : ", in"} a low-scoring game by Vegas (total ${Math.round(total)})`;
+    }
     out.push(`${s}.`);
+    if (f.boomPct !== null && f.boomPct >= 0.3) out.push(`${he === "he" ? "He has" : "They have"} a ${pctW(f.boomPct)} shot at a top-12 week.`);
   }
 
-  // 3. Health, then depth chart.
+  // 3. Health, then role news from the depth chart.
+  const aheadOut = f.teammatesHurt.find((t) => t.depthOrder !== null && f.depthOrder !== null && t.depthOrder < f.depthOrder && ["Out", "IR", "Doubtful", "PUP", "Sus"].includes(t.status));
   if (f.injury && !(f.projection === 0 && f.injuryStatus)) {
     out.push(f.injury);
-  } else if (f.depthStarter && (f.position === "RB" || f.position === "QB" || f.position === "TE")) {
+  } else if (f.missedRecently.length) {
+    out.push(`He missed week${f.missedRecently.length > 1 ? "s" : ""} ${f.missedRecently.join(" and ")}, so keep an eye on his status.`);
+  }
+  if (aheadOut) {
+    out.push(`With ${aheadOut.name} listed ${aheadOut.status}, more work could come ${he === "he" ? "his" : "their"} way.`);
+  } else if (!f.injury && f.depthStarter && (f.position === "RB" || f.position === "QB" || f.position === "TE")) {
     out.push(`${first} is behind ${f.depthStarter} on the depth chart, so his value jumps if ${f.depthStarter.split(" ").slice(-1)[0]} misses time.`);
-  } else if (f.depthBehindHim && f.position === "RB") {
-    out.push(`${f.depthBehindHim} is next up behind him.`);
   }
   return out.join(" ");
+}
+
+/** Problems with a Claude-written note before it's published (scripts/write-player-notes.ts), or [] if it's fine. */
+export function checkNote(text: string): string[] {
+  const problems: string[] = [];
+  const t = text.trim();
+  if (!t) problems.push("empty");
+  if (t.length > 600) problems.push("over 600 characters");
+  const sentences = t.split(/(?<=[.!?])\s+/).filter(Boolean).length;
+  if (sentences > 4) problems.push(`${sentences} sentences`);
+  if (/\b\d+(\.\d+)?\s*(fantasy\s+)?(points|pts)\b/i.test(t)) problems.push("quotes a point total");
+  if (/[*#`]|https?:\/\//.test(t)) problems.push("markdown or a link");
+  return problems;
+}
+
+export type StoredWriteups = { season: number; week: number; players: Record<string, string> };
+
+/** A notes file is usable only if it has this shape (it's fetched from GitHub at runtime). */
+export function isStoredWriteups(x: unknown): x is StoredWriteups {
+  const o = x as StoredWriteups;
+  return !!o && typeof o.season === "number" && typeof o.week === "number" && !!o.players && typeof o.players === "object";
 }
 
 export type Writeup = { text: string; by: "claude" | "auto"; week: number };
 
 /** This week's Claude-written write-up if there is one, else the auto one. */
 export function pickWriteup(
-  stored: { season: number; week: number; players: Record<string, string> } | null | undefined,
+  stored: StoredWriteups | null | undefined,
   season: number,
   week: number,
   id: string,

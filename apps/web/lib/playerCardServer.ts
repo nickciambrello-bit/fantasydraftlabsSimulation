@@ -5,7 +5,7 @@
 import { sourceDisagreement, weekBettingLine, weekBoomThresholds, weekRange } from "@fantasy-labs/engine";
 import { withLiveStatus, type InjuryInfo } from "./injuries";
 import { fetchInjuryReport, fetchPlayerProfile } from "./players";
-import { gameRows, pickWriteup, writeupFacts, type PlayerCardData, type SleeperWeekEntry, type WriteupFacts } from "./playerCard";
+import { gameRows, isStoredWriteups, pickWriteup, writeupFacts, type PlayerCardData, type SleeperWeekEntry, type StoredWriteups, type WriteupFacts } from "./playerCard";
 import { fetchWeekProjections, ourWeekPointsFor, projectedPoints, sleeperProjectedPoints, WILL_NOT_PLAY, type WeekProjection } from "./sleeperSeason";
 import storedWriteups from "@/data/player-writeups.json";
 
@@ -17,6 +17,28 @@ export async function fetchPlayerWeeks(id: string, season: number): Promise<Reco
   if (!res.ok) return {};
   const data = await res.json();
   return data && typeof data === "object" ? data : {};
+}
+
+// Claude's weekly notes live on a data branch of this (public) repo, so a new
+// week's notes go live without a deploy. The scheduled task "Player card notes"
+// writes them (scripts/write-player-notes.ts). If GitHub can't be reached, the
+// copy bundled with the app is used; if neither is for this week, the card
+// shows the automatic summary.
+export const PLAYER_NOTES_URL =
+  process.env.PLAYER_NOTES_URL ??
+  "https://raw.githubusercontent.com/nickciambrello-bit/fantasydraftlabsSimulation/claude/player-notes/apps/web/data/player-writeups.json";
+
+export async function fetchStoredWriteups(): Promise<StoredWriteups | null> {
+  try {
+    const res = await fetch(PLAYER_NOTES_URL, { next: { revalidate: 1800 } });
+    if (res.ok) {
+      const data = await res.json();
+      if (isStoredWriteups(data)) return data;
+    }
+  } catch {
+    // fall through to the bundled copy
+  }
+  return isStoredWriteups(storedWriteups) ? storedWriteups : null;
 }
 
 // This week's projections for every player (a few MB from Sleeper + ESPN):
@@ -47,13 +69,16 @@ export async function loadPlayerCard(opts: {
   scoring: Record<string, number>;
   injuryReport?: Map<string, InjuryInfo>;
   projections?: Map<string, WeekProjection>;
+  /** The note-writing script only needs the facts. */
+  skipNotes?: boolean;
 }): Promise<{ card: PlayerCardData; facts: WriteupFacts } | null> {
   const { id, season, week, scoring } = opts;
-  const [info, raw, projections, report] = await Promise.all([
+  const [info, raw, projections, report, notes] = await Promise.all([
     fetchPlayerProfile(id),
     fetchPlayerWeeks(id, season),
     opts.projections ?? weekProjectionsCached(season, week).catch(() => new Map<string, WeekProjection>()),
     opts.injuryReport ?? fetchInjuryReport(season).catch(() => new Map<string, InjuryInfo>()),
+    opts.skipNotes ? null : fetchStoredWriteups(),
   ]);
   if (!info) return null;
   const { profile, depth } = info;
@@ -90,6 +115,7 @@ export async function loadPlayerCard(opts: {
       dudPct: line?.dudPct ?? null,
       oppVsPos: proj.ours?.opp_vs_pos ?? null,
       teamTotal: proj.ours?.team_total ?? null,
+      oppTeamTotal: proj.opponent ? [...projections.values()].find((p) => p.team === proj.opponent && p.ours?.team_total != null)?.ours?.team_total ?? null : null,
       modelGap: split?.gap ?? null,
     };
   }
@@ -104,7 +130,7 @@ export async function loadPlayerCard(opts: {
     games,
     seasonAvg: played.length ? Math.round((played.reduce((a, g) => a + (g.points ?? 0), 0) / played.length) * 10) / 10 : null,
     depth: depth.slice(0, profile.position === "WR" ? 6 : 4).map((d) => ({ id: d.id, name: d.name, order: d.depthOrder, injuryStatus: d.injuryStatus, isThis: d.id === id })),
-    writeup: pickWriteup(storedWriteups as { season: number; week: number; players: Record<string, string> }, season, week, id, facts),
+    writeup: pickWriteup(notes, season, week, id, facts),
   };
   // Keep him on his own depth chart even when he's further down than the rows shown.
   if (!card.depth.some((d) => d.isThis)) {

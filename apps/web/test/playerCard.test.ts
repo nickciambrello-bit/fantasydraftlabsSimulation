@@ -73,10 +73,27 @@ describe("player card: write-up", () => {
     const text = autoWriteup(writeupFacts(base));
     expect(text).toContain("trending up");
     expect(text).toContain("snap share has gone from");
-    expect(text).toContain("Week 8 vs ARI is a good matchup: they give up 18% more points than average to running backs, and he has a 42% shot at a top-12 week.");
+    expect(text).toContain("Week 8 vs ARI is a good matchup: they give up 18% more points than average to running backs.");
+    expect(text).toContain("He has a 42% shot at a top-12 week.");
     expect(text).not.toContain("17.9"); // the projection sits right above the note
-    expect(text).toContain("Next Man is next up behind him.");
     expect(text.split(". ").length).toBeLessThanOrEqual(6);
+  });
+
+  it("adds Vegas game script, missed games and an injured starter ahead of him", () => {
+    const f = writeupFacts({
+      ...base,
+      profile: { ...base.profile, id: "2", name: "Next Man" },
+      depth: [{ ...depth[0], injuryStatus: "Out" }, depth[1]],
+      thisWeek: { ...base.thisWeek, teamTotal: 17, oppTeamTotal: 27 },
+      games: gameRows({ ...raw, "6": { opponent: "KC", stats: {} } }, HALF, "RB", 8),
+    });
+    expect(f.missedRecently).toEqual([4, 6]);
+    expect(f.teammatesHurt).toEqual([{ name: "Lead Back", status: "Out", depthOrder: 1 }]);
+    const text = autoWriteup(f);
+    expect(text).toContain("with SF a big underdog (trailing teams run less).");
+    expect(text).not.toContain("scoring game"); // a 44 total is neither high nor low
+    expect(text).toContain("He missed weeks 4 and 6");
+    expect(text).toContain("With Lead Back listed Out, more work could come his way.");
   });
 
   it("handles a backup, an injured player and a bye", () => {
@@ -115,5 +132,17 @@ describe("player card: depth chart", () => {
 describe("tappable player name", () => {
   it("is plain text outside a league", () => {
     expect(renderToStaticMarkup(createElement(PlayerName, { id: "4034", name: "Christian McCaffrey" }))).toBe("<span class=\"\">Christian McCaffrey</span>");
+  });
+});
+
+describe("Claude's weekly notes", () => {
+  it("rejects notes that break the rules", async () => {
+    const { checkNote, isStoredWriteups } = await import("@/lib/playerCard");
+    expect(checkNote("He's playing 84% of the snaps. Good matchup vs ARI.")).toEqual([]);
+    expect(checkNote("He scored 24.5 points last week.")).toContain("quotes a point total");
+    expect(checkNote("One. Two. Three. Four. Five.")).toContain("5 sentences");
+    expect(checkNote("**Start him**")).toContain("markdown or a link");
+    expect(isStoredWriteups({ season: 2026, week: 13, players: {} })).toBe(true);
+    expect(isStoredWriteups({ week: 13 })).toBe(false);
   });
 });
