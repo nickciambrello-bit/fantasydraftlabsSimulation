@@ -3,24 +3,31 @@ import { Logo } from "../logo";
 
 const FEATURES = [
   {
+    group: "During the season",
+    items: [
+      { title: "Start / sit", body: "The lineup with the best chance to win this week's matchup, not just the highest projection. Every player shows his over/under line plus boom and dud odds." },
+      { title: "Player cards", body: "Tap any name for a fresh write-up on his week (health, matchup, role), his week-by-week points and where he sits on the depth chart." },
+      { title: "Waivers + FAAB", body: "Who adds the most to your lineup through the playoffs, who to drop, and what to bid for a 50%, 75% or 90% chance to win the claim." },
+      { title: "Trade finder", body: "Deals that help both sides, and how each one moves both teams' playoff and title odds, with picks priced from your league's own trades." },
+      { title: "Injury tags", body: "Q, D, O and IR next to every name, plus the NFL practice report, so a Friday DNP never sneaks up on you." },
+      { title: "Weekly projections", body: "A blend of Sleeper's, ESPN's and our own model. From 2021 to 2025 it missed by about 1% less, on average, than either site's projections alone." },
+    ],
+  },
+  {
+    group: "Playoffs and bragging rights",
+    items: [
+      { title: "Playoff race + title odds", body: "Live standings, playoff and title odds, paths to the last seed and your league's exact seeding rules." },
+      { title: "Playoff plan", body: "Pickups for the playoff weeks, DEF and K streams, handcuffs, and free agents to grab before your likely opponents do." },
+      { title: "Trash talk", body: "A card of the week and team roasts built from real scores, ready to share in the group chat. Or have Claude write the video script." },
+    ],
+  },
+  {
     group: "Before the draft",
     items: [
-      { title: "Mock draft + pick recommender", body: "Your league's exact draft: keepers, traded picks, draft-order odds and every manager's habits. On each pick it plays the rest of the draft out and tells you who leaves you with the best roster." },
+      { title: "Mock draft + draft-night rehearsal", body: "Your league's exact draft: keepers, traded picks, draft order and every manager's habits. Rehearse it, then follow the real one live." },
       { title: "Simulation-built draft plans", body: "Hundreds of full drafts per strategy, turned into a pick-by-pick plan: who to target, who's likely still there, and when to pivot." },
       { title: "Keeper value", body: "Every keeper option for every team, priced against the pick it costs at that team's likely draft slot." },
     ],
-  },
-  {
-    group: "During the season",
-    items: [
-      { title: "Start / sit", body: "The lineup with the best chance to win this week's matchup, not just the highest projection, from thousands of simulated games." },
-      { title: "Waivers + FAAB", body: "Who adds the most to your lineup through the playoffs, who to drop, and what to bid for a 50%, 75% or 90% chance to win the claim." },
-      { title: "Trade calculator", body: "How a deal moves both teams' title and playoff odds, with draft picks priced from your league's own trade history." },
-    ],
-  },
-  {
-    group: "Playoffs",
-    items: [{ title: "Playoff race", body: "Live standings, playoff odds, paths to the last seed, schedule swaps and alternate formats for your league's exact rules." }],
   },
 ];
 
@@ -49,6 +56,9 @@ export default function Landing() {
           <a href="#how" className="hover:text-white">
             How it works
           </a>
+          <Link href="/expert-rankings" className="hover:text-white">
+            Rankings
+          </Link>
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Link href="/login" className="rounded-lg px-3 py-2 text-sm text-fg-muted hover:text-white">
@@ -82,7 +92,13 @@ export default function Landing() {
                 See what it does
               </a>
             </div>
-            <p className="mt-4 text-xs text-fg-subtle">Works with any Sleeper league: redraft, keeper, snake, FAAB.</p>
+            <p className="mt-4 text-xs text-fg-subtle">
+              Works with any Sleeper league: redraft, keeper, snake, FAAB. Or{" "}
+              <Link href="/expert-rankings" className="underline hover:text-fg-muted">
+                browse our free rankings
+              </Link>{" "}
+              first, no sign-in.
+            </p>
           </div>
           <HeroPreview />
         </section>
