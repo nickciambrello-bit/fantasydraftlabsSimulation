@@ -49,7 +49,7 @@ text were faded below the readable contrast level (white at 25% to 45%).
   anywhere in the league.
   - Draft: Prep, Keepers, Draft plan, Pick your slot, Mock draft, Draft day.
     Saved plans open from Draft plan.
-  - Season: Lineup, Waivers, Playoff plan, Trades.
+  - Season: Lineup, Waivers, Playoff plan, Trades, Compare.
   - Playoffs: the playoff tracker (unchanged).
 - A team you pick on one Season tab stays picked on the others.
 - League cards on the dashboard open straight to Draft, Season or Playoffs.

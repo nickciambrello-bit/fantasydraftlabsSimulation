@@ -38,6 +38,7 @@ export const SUB_TABS: Record<LeagueSectionKey, SubTab[]> = {
     { label: "Waivers", path: "/season/waivers", match: ["/season/waivers"] },
     { label: "Playoff plan", path: "/season/playoff-plan", match: ["/season/playoff-plan"] },
     { label: "Trades", path: "/season/trade", match: ["/season/trade"] },
+    { label: "Compare", path: "/season/compare", match: ["/season/compare"] },
   ],
   playoffs: [],
   banter: [],

@@ -53,6 +53,8 @@ import { loadTradeSetup } from "@/lib/tradeSetup";
 import { loadTradeHistory } from "@/lib/tradeHistory";
 import { loadBanter } from "@/lib/banter/load";
 import { liveDraftAdvice } from "@/lib/liveCoach";
+import { formatMetric, leaders, matchupLabel, MAX_COMPARE, metricsFor, metricValue, rosLastWeek, GROUPS, GROUP_LABEL, WINDOW_LABEL, type CompareWindow } from "@/lib/compare";
+import { loadCandidates, loadComparison } from "@/lib/compareServer";
 import {
   buildManagerNameLookup,
   deriveScoringType,
@@ -297,7 +299,7 @@ const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper f
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
 The person signed in with their Fantasy Draft Labs account; tools only reach leagues they connected in the app (call my_leagues to see them). If they have none, send them to the app to connect a Sleeper league.
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
-Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). injury_report lists injured players across the league (status, body part, latest NFL practice report, starters at risk); injury fields elsewhere carry the same summary. Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. For trash talk, recaps and videos, league_storylines hands you the league's best storylines (plain facts only) plus share-card pictures; the monte prompt gives you the voice. In trash talk, never quote odds, projections, grades or percentages: only records, points, scores, streaks, bench points and trades. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
+Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). injury_report lists injured players across the league (status, body part, latest NFL practice report, starters at risk); injury fields elsewhere carry the same summary. Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. To weigh 'this player or that one' (a pickup vs a player on the roster, trade targets), compare_players puts 2-6 players side by side on points, usage, yards and TDs, projections and rest-of-season schedule. For trash talk, recaps and videos, league_storylines hands you the league's best storylines (plain facts only) plus share-card pictures; the monte prompt gives you the voice. In trash talk, never quote odds, projections, grades or percentages: only records, points, scores, streaks, bench points and trades. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
 Each league's rules (keeper count and cost, undrafted penalty, keeper years, draft order and lottery, playoff seeding) come from its League rules page in the app; JandO's are: 1 keeper kept at the round he was drafted (undrafted: next-season ADP round + 2) for one year, snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
 
@@ -1520,6 +1522,85 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
     run(async (a: { league_id?: string; draft?: string; team?: string }) => {
       const { league: L } = await resolveLeague(ctx, a.league_id);
       return liveDraftAdvice(ctx.supabase, L, { draft: a.draft, team: a.team });
+    })
+  );
+
+  server.registerTool(
+    "compare_players",
+    {
+      title: "Compare players side by side",
+      description:
+        "Puts 2 to 6 players side by side (the user's own, free agents, or anyone on another team in the league), with who has each one. For each: fantasy points in the league's scoring (per game and totals, best game, top-12 weeks), usage (snap share, targets and target share, air yards share, carries and carry share, catches, red-zone looks, QB pass attempts), yards and TDs, this week's blended projection with floor and ceiling, rest-of-season projected points through the league's last playoff week, and each remaining game with how that defense treats the position this season. 'leaders' says who leads each stat. Use it for 'this guy or that guy' questions: a waiver add vs a player on the roster, trade targets, start/sit between two. Same numbers as the app's Compare page.",
+      inputSchema: {
+        league_id: leagueId,
+        players: z.array(z.string()).min(2).max(MAX_COMPARE).describe('Player names (any team or free agents), e.g. ["Bijan Robinson", "Jahmyr Gibbs"].'),
+        window: z.enum(["season", "last5", "last3"]).optional().describe("Which games the stats cover: the whole season (default), the last 5 or the last 3 games each player played."),
+        team: z.string().optional().describe("The user's team, if it can't be worked out from their Sleeper username (marks which players are theirs)."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; players: string[]; window?: CompareWindow; team?: string }) => {
+      const { id, d } = await resolveLeague(ctx, a.league_id);
+      const { state, league, rosters, users, names } = await loadLeagueBasics(id);
+      const week = currentWeek(state);
+      let myRosterId: number | null = null;
+      try {
+        myRosterId = findRoster(rosters, users, names, a.team, d).roster_id;
+      } catch {
+        if (a.team) throw new UserError(`No team matches "${a.team}".`);
+      }
+      const lctx = {
+        season: Number(state.season),
+        week,
+        lastWeek: rosLastWeek(league.settings, week),
+        scoring: league.scoring_settings ?? {},
+        rosters,
+        names,
+        myRosterId,
+      };
+      const pool = await loadCandidates(lctx);
+      const ids = a.players.map((w) => {
+        const q = normalizePlayerName(w);
+        const exact = pool.filter((c) => normalizePlayerName(c.name) === q);
+        const hits = exact.length ? exact : pool.filter((c) => normalizePlayerName(c.name).includes(q));
+        if (!hits.length) throw new UserError(`No player called "${w}" found.`);
+        // several matches (a common name): rostered first, then the higher projection (the list is already sorted that way)
+        return [...hits].sort((x, y) => Number(y.rosterId !== null) - Number(x.rosterId !== null) || y.proj - x.proj)[0].id;
+      });
+      const players = await loadComparison([...new Set(ids)], lctx);
+      const win = a.window ?? "season";
+      const metrics = metricsFor(players, [...GROUPS]);
+      const table = metrics.map((m) => {
+        const pg = players.map((p) => metricValue(m, p, m.group === "outlook" ? "season" : win, true));
+        const tot = m.counting ? players.map((p) => metricValue(m, p, win, false)) : null;
+        const top = leaders(pg, m.lowerIsBetter);
+        return {
+          stat: m.label,
+          group: GROUP_LABEL[m.group],
+          ...(m.hint ? { meaning: m.hint } : {}),
+          values: Object.fromEntries(players.map((p, i) => [p.name, tot ? `${formatMetric(m, pg[i], true)} a game (${formatMetric(m, tot[i], false)} total)` : formatMetric(m, pg[i], true)])),
+          leader: top.length ? top.map((i) => players[i].name).join(" and ") : null,
+        };
+      });
+      return {
+        week,
+        games: WINDOW_LABEL[win],
+        players: players.map((p) => ({
+          player: p.name,
+          position: p.position,
+          nflTeam: p.team,
+          age: p.age,
+          onTeam: p.owner.mine ? "the user's team" : p.owner.label,
+          injury: injuryForTool(p.injury),
+          gamesPlayed: p.windows[win].games,
+          lastWeeks: p.games.slice(-6).map((g) => ({ week: g.week, opponent: g.opp, points: g.played ? g.points : null, snapPct: g.snapPct === null ? null : Math.round(g.snapPct * 100) })),
+          thisWeek: p.thisWeek,
+          restOfSeason: p.ros.map((w) => ({ week: w.week, opponent: w.opponent ?? "bye", projection: w.opponent ? w.projection : 0, matchup: matchupLabel(w.matchup) })),
+        })),
+        stats: table,
+        method:
+          "Points in the league's scoring from Sleeper's weekly box scores. Shares are the player's targets / carries / air yards over his team's in the games he played. Projection, floor and ceiling are the app's blended weekly projection (8 in 10 games land between floor and ceiling). Matchup: points that defense has allowed to the position this season vs the average defense (easy/tough = 10%+ either way). Leading more rows is not a verdict on its own: weigh the stats that matter for the user's lineup and say why.",
+      };
     })
   );
 

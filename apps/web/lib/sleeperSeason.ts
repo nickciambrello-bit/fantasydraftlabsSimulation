@@ -231,7 +231,7 @@ export async function fetchWeekStats(season: string | number, week: number, past
     past ? { next: { revalidate: 86400 } } : { cache: "no-store" }
   );
   if (!res.ok) return new Map();
-  type Raw = { player_id: string; team?: string | null; stats?: Record<string, number>; player?: { position?: string } };
+  type Raw = { player_id: string; team?: string | null; opponent?: string | null; stats?: Record<string, number>; player?: { position?: string } };
   const rows: Raw[] = await res.json();
   const out = new Map<string, WeekProjection>();
   for (const r of rows) {
@@ -241,7 +241,7 @@ export async function fetchWeekStats(season: string | number, week: number, past
       name: "",
       position: r.player?.position ?? "",
       team: r.team ?? null,
-      opponent: null,
+      opponent: r.opponent ?? null,
       injuryStatus: null,
       stats: r.stats,
     });

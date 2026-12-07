@@ -112,6 +112,7 @@ export type RawPlayer = {
   age?: number | null;
   college?: string | null;
   status?: string | null;
+  search_rank?: number | null;
 };
 let playersDb: { at: number; raw: Record<string, RawPlayer> } | null = null;
 
@@ -278,6 +279,18 @@ export function buildPlayerMatchIndex(players: SleeperPlayerLite[]) {
       return byNameOnly.get(normalized) ?? null;
     },
   };
+}
+
+/** Every fantasy-position player on an NFL team (plus anyone in `keep`), from the cached player database. */
+export async function fetchFantasyPlayers(keep: Set<string> = new Set()): Promise<{ id: string; name: string; position: string; team: string | null; searchRank: number | null }[]> {
+  const raw = await sleeperPlayersDb();
+  const out: { id: string; name: string; position: string; team: string | null; searchRank: number | null }[] = [];
+  for (const [id, p] of Object.entries(raw)) {
+    if (!p?.position || !FANTASY_POSITIONS.has(p.position)) continue;
+    if (!p.team && !keep.has(id)) continue;
+    out.push({ id, name: p.position === "DEF" ? `${id} D/ST` : p.full_name ?? id, position: p.position, team: p.team ?? null, searchRank: typeof p.search_rank === "number" ? p.search_rank : null });
+  }
+  return out;
 }
 
 /** Name and position by Sleeper player id (fantasy positions only), from the cached player database. */
