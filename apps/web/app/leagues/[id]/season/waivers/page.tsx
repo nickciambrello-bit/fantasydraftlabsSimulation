@@ -11,6 +11,7 @@ import { fetchInjuryReport } from "@/lib/players";
 import { logPredictions } from "@/lib/ledger/log";
 import { waiverPredictions } from "@/lib/ledger/predictions";
 import { loadClaims } from "@/lib/faabClaims";
+import { compareHref } from "@/lib/compare";
 import {
   buildManagerNameLookup,
   fetchSleeperLeague,
@@ -257,7 +258,15 @@ export default async function WaiversPage({
                     </span>
                     <InjuryTag injury={withLiveStatus(injuryReport.get(p.player.id), info2?.injuryStatus)} />
                   </span>
-                  <span className={p.netPoints > 0.05 ? "text-good-300" : "text-fg-subtle"}>+{fmt(p.netPoints)} pts</span>
+                  <span className="flex items-baseline gap-3">
+                    <Link
+                      href={compareHref(league.id, [p.player.id, ...(p.drop ? [p.drop.player.id] : [])], myRoster.roster_id)}
+                      className="text-xs text-accent-300 hover:underline"
+                    >
+                      {p.drop ? "Compare with drop" : "Compare"}
+                    </Link>
+                    <span className={p.netPoints > 0.05 ? "text-good-300" : "text-fg-subtle"}>+{fmt(p.netPoints)} pts</span>
+                  </span>
                 </div>
                 <p className="mt-1 text-sm text-fg-muted">
                   Projects {fmt(total(p.player.id))} pts over the next {weekNumbers.length} weeks.{" "}

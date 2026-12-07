@@ -8,7 +8,9 @@
 // is the tappable name. Outside a league (no provider) the name is plain text.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { PlayerCardData } from "@/lib/playerCard";
+import { compareHref, MAX_COMPARE, parseIds } from "@/lib/compare";
 import { Hint } from "./hint";
 import { InjuryTag } from "./injury-tag";
 import { WeekOutlookView } from "./week-outlook-view";
@@ -54,6 +56,7 @@ function PlayerCardModal({ leagueId, id, name, onClose }: { leagueId: string; id
   const [data, setData] = useState<PlayerCardData | null>(cache.get(key) ?? null);
   const [error, setError] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     let live = true;
@@ -122,6 +125,21 @@ function PlayerCardModal({ leagueId, id, name, onClose }: { leagueId: string; id
         {error && <p className="mt-4 rounded-md bg-bad-500/15 px-3 py-2 text-sm text-bad-200">{error}</p>}
         {!data && !error && <CardSkeleton />}
         {data && <CardBody data={data} />}
+        <button
+          type="button"
+          onClick={() => {
+            // On the compare page, add him to the players already there; anywhere else, start a comparison with him.
+            const here = new URL(window.location.href);
+            const onCompare = here.pathname.endsWith("/season/compare");
+            const current = onCompare ? parseIds(here.searchParams.get("ids") ?? "") : [];
+            const ids = current.includes(id) ? current : [...current, id].slice(-MAX_COMPARE);
+            onClose();
+            router.push(compareHref(leagueId, ids, here.searchParams.get("team")), { scroll: !onCompare });
+          }}
+          className="mt-4 block w-full rounded-lg bg-white/10 px-3 py-2 text-center text-sm font-medium text-fg hover:bg-white/15"
+        >
+          Compare {data?.name ?? name} with other players
+        </button>
       </div>
     </div>
   );

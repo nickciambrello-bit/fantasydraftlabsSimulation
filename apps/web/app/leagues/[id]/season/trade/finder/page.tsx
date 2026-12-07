@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchSavedRules } from "@/lib/leagueRules";
 import { loadTradeSetup } from "@/lib/tradeSetup";
 import { tradeQuery } from "@/lib/tradeTools";
+import { compareHref } from "@/lib/compare";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -93,9 +94,16 @@ export default async function TradeFinderPage({ params, searchParams }: { params
               <li key={i} className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="font-medium">With {teamName(partner)}</h2>
-                  <Link href={`/leagues/${league.id}/season/trade?${tradeQuery(idea.trade)}`} className="text-accent-300 hover:underline">
-                    Open in calculator
-                  </Link>
+                  <span className="flex flex-wrap gap-3">
+                    {idea.trade.aGives.length + idea.trade.bGives.length >= 2 && (
+                      <Link href={compareHref(league.id, [...idea.trade.aGives, ...idea.trade.bGives], me)} className="text-accent-300 hover:underline">
+                        Compare players
+                      </Link>
+                    )}
+                    <Link href={`/leagues/${league.id}/season/trade?${tradeQuery(idea.trade)}`} className="text-accent-300 hover:underline">
+                      Open in calculator
+                    </Link>
+                  </span>
                 </div>
                 <p className="mt-1">
                   You give <b>{d.youGive.join(", ") || "nothing"}</b>. You get <b>{d.youGet.join(", ") || "nothing"}</b>.

@@ -31,10 +31,11 @@ describe("league navigation", () => {
   });
 
   it("gives Season four tabs, with Track record under none of them", () => {
-    expect(SUB_TABS.season.map((t) => t.label)).toEqual(["Lineup", "Waivers", "Playoff plan", "Trades"]);
+    expect(SUB_TABS.season.map((t) => t.label)).toEqual(["Lineup", "Waivers", "Playoff plan", "Trades", "Compare"]);
     expect(tab("/season/playoff-plan")).toBe("season:Playoff plan");
     expect(tab("/season/start-sit")).toBe("season:Lineup");
     expect(tab("/season/trade")).toBe("season:Trades");
+    expect(tab("/season/compare")).toBe("season:Compare");
     expect(tab("/season/track-record")).toBe("season:none");
   });
 

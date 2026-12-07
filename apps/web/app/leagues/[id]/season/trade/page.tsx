@@ -14,6 +14,7 @@ import {
   type TeamOutlook,
 } from "@fantasy-labs/engine";
 import { createClient } from "@/lib/supabase/server";
+import { compareHref } from "@/lib/compare";
 import { InjuryTag } from "@/components/injury-tag";
 import { PlayerName } from "@/components/player-card";
 import { withLiveStatus } from "@/lib/injuries";
@@ -384,6 +385,14 @@ export default async function TradePage({
             theirNames: keeperSummary.theirs.map(keeperLabel) as [string, string],
           }}
         />
+      )}
+
+      {give.length + get.length >= 2 && (
+        <p className="-mt-3 mb-6 text-sm">
+          <Link href={compareHref(league.id, [...give, ...get], myRoster.roster_id)} className="text-accent-300 hover:underline">
+            Compare the players in this trade side by side
+          </Link>
+        </p>
       )}
 
       {evaluation && worth && (worth.a.dropped.length > 0 || worth.b.dropped.length > 0) && (
