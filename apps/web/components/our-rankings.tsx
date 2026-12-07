@@ -2,15 +2,19 @@
 // signed-in Rankings page, so both always show the same list. Ours only: see lib/expertRankings.ts.
 import Link from "next/link";
 import { ourProjections } from "@fantasy-labs/engine/our-projections";
-import { RANK_POSITIONS, draftList, type RankList, type RankPosition, type RankView, weeklyList } from "@/lib/expertRankings";
+import { RANK_POSITIONS, applyLiveStatus, draftList, type RankList, type RankPosition, type RankView, weeklyList } from "@/lib/expertRankings";
+import { fetchLiveStatus } from "@/lib/liveStatus";
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) + " ET";
 
 /** `href(view, pos)` builds the link for each tab, so each page keeps its own URL (and any other query params). */
-export function OurRankings({ view, pos, href }: { view: RankView; pos: RankPosition; href: (view: RankView, pos: RankPosition) => string }) {
+export async function OurRankings({ view, pos, href }: { view: RankView; pos: RankPosition; href: (view: RankView, pos: RankPosition) => string }) {
   const weekly = weeklyList(ourProjections, pos);
-  const list: RankList | null = view === "weekly" ? weekly : draftList(ourProjections, pos);
+  let list: RankList | null = view === "weekly" ? weekly : draftList(ourProjections, pos);
+  if (list && view === "weekly" && list.week) {
+    list = applyLiveStatus(list, await fetchLiveStatus(list.season, list.week), new Date().toISOString());
+  }
   const tab = (v: RankView, p: RankPosition, label: string, active: boolean) => (
     <Link
       key={v + p}
@@ -37,7 +41,7 @@ export function OurRankings({ view, pos, href }: { view: RankView; pos: RankPosi
         <>
           <p className="mt-6 text-xs text-fg-muted">
             Updated {fmtDate(list.madeAt)}.
-            {list.inactivesCheckedAt ? ` Game-day inactives checked ${fmtDate(list.inactivesCheckedAt)}.` : ""} Download:{" "}
+            {list.inactivesCheckedAt ? ` Injury status checked live ${fmtDate(list.inactivesCheckedAt)}.` : ""} Download:{" "}
             <a className="text-accent-400 hover:underline" href={`/api/expert-rankings?view=${view}&pos=${pos}&format=tsv`}>tab-delimited</a>
             {" · "}
             <a className="text-accent-400 hover:underline" href={`/api/expert-rankings?view=${view}&pos=${pos}&format=csv`}>CSV</a>

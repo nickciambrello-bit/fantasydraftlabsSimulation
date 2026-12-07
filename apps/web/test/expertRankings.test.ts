@@ -55,3 +55,15 @@ describe("public rankings (ours only)", () => {
     expect(parseView("x")).toBe("weekly");
   });
 });
+
+describe("live injury status on the public rankings", () => {
+  it("drops players now ruled out to the bottom and re-numbers", async () => {
+    const { applyLiveStatus } = await import("@/lib/expertRankings");
+    const l = weeklyList(file, "QB")!;
+    l.rows[0].sleeperId = "s1";
+    const out = applyLiveStatus(l, new Map([["s1", "Out"]]), "2026-12-06T17:00:00Z");
+    expect(out.rows.map((r) => [r.rank, r.name, r.note])).toEqual([[1, "Q2", "Questionable, 60% to play"], [2, "Q1", "Out"]]);
+    expect(out.inactivesCheckedAt).toBe("2026-12-06T17:00:00Z");
+    expect(applyLiveStatus(l, new Map(), "x")).toBe(l);
+  });
+});
