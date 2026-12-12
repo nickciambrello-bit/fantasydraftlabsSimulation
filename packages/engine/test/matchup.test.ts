@@ -3,6 +3,7 @@ import {
   bestProjectedLineup,
   createRng,
   drawWeekScore,
+  headToHead,
   simulateMatchup,
   startSitAdvice,
   type WeeklyPlayer,
@@ -95,5 +96,28 @@ describe("players whose game has started", () => {
   it("with no lineup set, nothing changes", () => {
     const r = roster.map((x) => (x.id === "wr3" ? { ...x, locked: true } : x));
     expect(bestProjectedLineup(r, SLOTS).map((s) => s.player?.id)).toEqual(bestProjectedLineup(roster, SLOTS).map((s) => s.player?.id));
+  });
+});
+
+describe("head to head (Matchup tab)", () => {
+  const a = roster.slice(0, 9);
+  const b = opponent;
+  it("matches simulateMatchup exactly for side A", () => {
+    const h = headToHead(a, b, { sims: 3000, seed: "wk" });
+    const m = simulateMatchup(a, b, { sims: 3000, seed: "wk" });
+    expect(h.winPct).toBe(m.winPct);
+    expect(h.aMean).toBe(m.myMean);
+    expect(h.bMean).toBe(m.oppMean);
+    expect(h.aRange).toEqual(m.myRange);
+  });
+  it("gives B a range around its mean", () => {
+    const h = headToHead(a, b, { sims: 3000, seed: "wk" });
+    expect(h.bRange[0]).toBeLessThan(h.bMean);
+    expect(h.bRange[1]).toBeGreaterThan(h.bMean);
+  });
+  it("counts finished games exactly", () => {
+    const h = headToHead([{ id: "x", position: "WR", projection: 10, locked: true, actual: 21, final: true }], [{ id: "y", position: "WR", projection: 10, locked: true, actual: 7, final: true }], { sims: 100 });
+    expect(h.winPct).toBe(100);
+    expect(h.bRange).toEqual([7, 7]);
   });
 });

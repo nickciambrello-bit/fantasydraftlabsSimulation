@@ -1,6 +1,8 @@
 import Link from "next/link";
 import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
+import { TeamSelect } from "@/components/team-select";
+import { findMyRoster } from "@/lib/homeWeek";
 import { bestProjectedLineup, sourceDisagreement, startSitAdvice, swapStyle, weekBoomThresholds, type SourceDisagreement, type WeeklyPlayer } from "@fantasy-labs/engine";
 import { WeekOutlook } from "@/components/week-outlook";
 import { stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
@@ -99,25 +101,19 @@ export default async function StartSitPage({
   const names = buildManagerNameLookup(users, rosters);
 
   // Your team: the one picked in the URL, else the roster owned by your saved Sleeper username.
-  let myRosterId = Number(searchParams.team) || null;
-  if (!myRosterId && league.sleeper_username) {
-    const me = users.find((u) => u.display_name?.toLowerCase() === league.sleeper_username!.toLowerCase());
-    myRosterId = rosters.find((r) => me && r.owner_id === me.user_id)?.roster_id ?? null;
-  }
+  const ownRosterId = findMyRoster(users, rosters, league.sleeper_username);
+  const myRosterId = Number(searchParams.team) || ownRosterId;
 
   const base = `/leagues/${league.id}/season/start-sit`;
   const weekHref = (w: number) => `${base}?${myRosterId ? `team=${myRosterId}&` : ""}week=${w}`;
   const teamPicker = (
-    <div className="mb-6 flex flex-wrap gap-2 text-xs">
-      {rosters.map((r) => (
-        <Link
-          key={r.roster_id}
-          href={`${base}?team=${r.roster_id}&week=${week}`}
-          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-accent-500/20 text-accent-200" : "bg-white/5 text-fg-muted hover:text-white"}`}
-        >
-          {names[r.roster_id]?.name ?? `Team ${r.roster_id}`}
-        </Link>
-      ))}
+    <div className="mb-6">
+      <TeamSelect
+        teams={rosters.map((r) => ({ rosterId: r.roster_id, name: names[r.roster_id]?.name ?? `Team ${r.roster_id}` }))}
+        value={myRosterId}
+        myRosterId={ownRosterId}
+        placeholder="Which team is yours?"
+      />
     </div>
   );
 

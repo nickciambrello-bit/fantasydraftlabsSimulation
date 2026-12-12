@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SUB_TABS, sectionForPath, subTabForPath, withStickyParams } from "@/lib/leagueNav";
+import { LEAGUE_SECTIONS, SUB_TABS, sectionForPath, subTabForPath, withStickyParams } from "@/lib/leagueNav";
 
 const L = "abc";
 const tab = (path: string) => {
@@ -30,13 +30,18 @@ describe("league navigation", () => {
     expect(withStickyParams("/leagues/x/season/trade", "season", new URLSearchParams())).toBe("/leagues/x/season/trade");
   });
 
-  it("gives Season four tabs, with Track record under none of them", () => {
-    expect(SUB_TABS.season.map((t) => t.label)).toEqual(["Lineup", "Waivers", "Playoff plan", "Trades", "Compare"]);
+  it("gives Season its tabs, with Track record under none of them", () => {
+    expect(SUB_TABS.season.map((t) => t.label)).toEqual(["Lineup", "Matchup", "Waivers", "Playoff plan", "Trades", "Compare"]);
+    expect(tab("/season/matchup")).toBe("season:Matchup");
     expect(tab("/season/playoff-plan")).toBe("season:Playoff plan");
     expect(tab("/season/start-sit")).toBe("season:Lineup");
     expect(tab("/season/trade")).toBe("season:Trades");
     expect(tab("/season/compare")).toBe("season:Compare");
     expect(tab("/season/track-record")).toBe("season:none");
+  });
+
+  it("has three sections, with no Trash talk", () => {
+    expect(LEAGUE_SECTIONS.map((x) => x.label)).toEqual(["Draft", "Season", "Playoffs"]);
   });
 
   it("keeps Season and Playoffs pages in their sections", () => {

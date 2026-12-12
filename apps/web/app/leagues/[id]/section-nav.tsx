@@ -9,7 +9,6 @@ const ICONS: Record<LeagueSectionKey, string> = {
   draft: "M4 6h16M4 12h10M4 18h7",
   season: "M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
   playoffs: "M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 3m10-3h3a3 3 0 0 1-3 3",
-  banter: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM9 10h.01M12 10h.01M15 10h.01",
 };
 
 // Two rows, both always visible (the header is sticky): the three sections,

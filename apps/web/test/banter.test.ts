@@ -144,8 +144,8 @@ describe("share cards", () => {
     expect(await readCard(forged, u.searchParams.get("s"))).toBeNull();
   });
 
-  it("has its own league section", () => {
-    expect(sectionForPath("/leagues/abc/trash-talk", "abc")).toBe("banter");
+  it("no longer has a league section (retired Dec 2026; old links fall back to Draft)", () => {
+    expect(sectionForPath("/leagues/abc/trash-talk", "abc")).toBe("draft");
   });
 });
 

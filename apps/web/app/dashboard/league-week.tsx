@@ -1,9 +1,7 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { loadHomeWeek, type HomeWeek } from "@/lib/homeWeek";
 import { fetchSavedRules } from "@/lib/leagueRules";
-import { loadBanter } from "@/lib/banter/load";
 import { injuryShort, injurySeverity } from "@/lib/injuries";
 import { PlayerCardProvider, PlayerName } from "@/components/player-card";
 
@@ -47,7 +45,6 @@ export async function LeagueWeek({ league }: { league: League }) {
               ["Draft", base],
               ["Season", `${base}/season/start-sit${team}`],
               ["Playoffs", `${base}/playoffs`],
-              ["Trash talk", `${base}/trash-talk`],
             ].map(([label, href]) => (
               <Link
                 key={label}
@@ -77,12 +74,6 @@ export async function LeagueWeek({ league }: { league: League }) {
         ) : (
           <InSeason base={base} team={team} w={week} />
         )}
-
-        {week?.kind === "in-season" && (
-          <Suspense fallback={null}>
-            <CardOfTheWeek sleeperLeagueId={league.sleeper_league_id} href={`${base}/trash-talk`} />
-          </Suspense>
-        )}
       </section>
     </PlayerCardProvider>
   );
@@ -103,7 +94,7 @@ function Tile({ href, label, children, cta }: { href: string; label: string; chi
 function InSeason({ base, team, w }: { base: string; team: string; w: Extract<HomeWeek, { kind: "in-season" }> }) {
   return (
     <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-      <Tile href={`${base}/season/start-sit${team}`} label="Matchup" cta="Lineup">
+      <Tile href={`${base}/season/matchup${team}`} label="Matchup" cta="Matchup">
         {w.matchup ? (
           <>
             <p className="font-display text-2xl font-semibold tabular-nums sm:text-3xl">{fmt(w.matchup.winPct)}%</p>
@@ -200,22 +191,6 @@ function Offseason({ base, status }: { base: string; status: string | null }) {
         ))}
       </div>
     </div>
-  );
-}
-
-async function CardOfTheWeek({ sleeperLeagueId, href }: { sleeperLeagueId: string; href: string }) {
-  const b = await loadBanter(sleeperLeagueId).catch(() => null);
-  const card = b?.cardOfTheWeek;
-  if (!b || !card || !b.week) return null;
-  return (
-    <Link
-      href={href}
-      className="mt-3 flex flex-col gap-1 rounded-xl sm:flex-row sm:items-center sm:gap-3 border border-warn-400/25 bg-warn-400/[0.06] px-4 py-3 text-sm transition hover:border-warn-400/50"
-    >
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-warn-300">Card of the week · Wk {b.week}</span>
-      <span className="min-w-0 font-medium sm:flex-1">{card.headline}</span>
-      <span className="text-xs text-fg-subtle">Share it in the group chat &rarr;</span>
-    </Link>
   );
 }
 

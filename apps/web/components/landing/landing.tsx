@@ -7,6 +7,7 @@ const FEATURES = [
     items: [
       { title: "Start / sit", body: "The lineup with the best chance to win this week's matchup, not just the highest projection. Every player shows his over/under line plus boom and dud odds." },
       { title: "Player cards", body: "Tap any name for a fresh write-up on his week (health, matchup, role), his week-by-week points and where he sits on the depth chart." },
+      { title: "Matchup", body: "Your lineup next to any team in your league this week, player by player, with each side's range and your odds to win." },
       { title: "Waivers + FAAB", body: "Who adds the most to your lineup through the playoffs, who to drop, and what to bid for a 50%, 75% or 90% chance to win the claim." },
       { title: "Trade finder", body: "Deals that help both sides, and how each one moves both teams' playoff and title odds, with picks priced from your league's own trades." },
       { title: "Injury tags", body: "Q, D, O and IR next to every name, plus the NFL practice report, so a Friday DNP never sneaks up on you." },
@@ -14,11 +15,10 @@ const FEATURES = [
     ],
   },
   {
-    group: "Playoffs and bragging rights",
+    group: "Playoffs",
     items: [
       { title: "Playoff race + title odds", body: "Live standings, playoff and title odds, paths to the last seed and your league's exact seeding rules." },
       { title: "Playoff plan", body: "Pickups for the playoff weeks, DEF and K streams, handcuffs, and free agents to grab before your likely opponents do." },
-      { title: "Trash talk", body: "A card of the week and team roasts built from real scores, ready to share in the group chat. Or have Claude write the video script." },
     ],
   },
   {
