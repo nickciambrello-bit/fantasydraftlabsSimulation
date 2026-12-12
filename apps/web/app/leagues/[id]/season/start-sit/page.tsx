@@ -3,7 +3,7 @@ import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
 import { TeamSelect } from "@/components/team-select";
 import { findMyRoster } from "@/lib/homeWeek";
-import { bestProjectedLineup, sourceDisagreement, startSitAdvice, swapStyle, weekBoomThresholds, type SourceDisagreement, type WeeklyPlayer } from "@fantasy-labs/engine";
+import { bestProjectedLineup, SLOT_ELIGIBILITY, sourceDisagreement, startSitAdvice, swapStyle, weekBoomThresholds, type SourceDisagreement, type WeeklyPlayer } from "@fantasy-labs/engine";
 import { WeekOutlook } from "@/components/week-outlook";
 import { stanceAdvice, STYLE_LABEL } from "@/lib/lateSeason";
 import { createClient } from "@/lib/supabase/server";
@@ -181,6 +181,19 @@ export default async function StartSitPage({
   const starterIds = new Set(advice.lineup.flatMap((s) => (s.player ? [s.player.id] : [])));
   const lineupDiffers = currentStarters.size > 0 && [...starterIds].some((id) => !currentStarters.has(id));
   const bench = roster.filter((p) => !starterIds.has(p.id)).sort((a, b) => b.projection - a.projection);
+  // Tap a player: side by side with the swaps that make sense (bench options for a starter's slot,
+  // the starters a bench player could replace), up to 3, most likely first.
+  const fits = (slot: string, pos: string) => (slot === "K" || slot === "DEF" ? slot === pos : (SLOT_ELIGIBILITY[slot] ?? []).includes(pos));
+  const slotLabel = (slot: string) => slot.replace("SUPER_FLEX", "superflex").replace("REC_FLEX", "flex").replace("WRRB_FLEX", "flex").replace("FLEX", "flex");
+  const benchOptionsFor = (slot: string) =>
+    bench.filter((b) => b.projection > 0 && !b.locked && fits(slot, b.position)).slice(0, 3).map((b) => ({ id: b.id, name: b.name, label: "bench" }));
+  const startersFor = (p: Row) =>
+    advice.lineup
+      .flatMap((s) => (s.player && fits(s.slot, p.position) ? [{ slot: s.slot, player: byId.get(s.player.id)! }] : []))
+      .filter((s) => s.player && !s.player.locked)
+      .sort((x, y) => x.player.projection - y.player.projection)
+      .slice(0, 3)
+      .map((s) => ({ id: s.player.id, name: s.player.name, label: `starting ${slotLabel(s.slot)}` }));
   const closeCalls = advice.alternatives.filter((a) => a.winDelta > -3).slice(0, 6);
   await logPredictions(
     supabase,
@@ -233,7 +246,7 @@ export default async function StartSitPage({
           <ul className="space-y-2 text-sm">
             {advice.changes.map((c) => (
               <li key={`${c.out.id}-${c.in.id}`} className="rounded-lg bg-accent-500/10 px-3 py-2">
-                Start <b><PlayerName id={c.in.id} name={byId.get(c.in.id)?.name ?? c.in.id} /></b> over <PlayerName id={c.out.id} name={byId.get(c.out.id)?.name ?? c.out.id} /> at {c.slot}: {signed(c.winDelta)}% win chance
+                Start <b><PlayerName id={c.in.id} name={byId.get(c.in.id)?.name ?? c.in.id} compareWith={[{ id: c.out.id, name: byId.get(c.out.id)?.name ?? c.out.id, label: "swap" }]} /></b> over <PlayerName id={c.out.id} name={byId.get(c.out.id)?.name ?? c.out.id} compareWith={[{ id: c.in.id, name: byId.get(c.in.id)?.name ?? c.in.id, label: "swap" }]} /> at {c.slot}: {signed(c.winDelta)}% win chance
                 {c.projectionDelta < 0 && ` even though he projects ${fmt(-c.projectionDelta)} fewer points`}.
                 <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-xs text-fg-muted">{STYLE_LABEL[swapStyle(c.out, c.in)]}</span>
               </li>
@@ -252,7 +265,7 @@ export default async function StartSitPage({
                 <tr key={i} className={`border-t border-white/10 ${p && changedIn.has(p.id) ? "bg-accent-500/10" : ""}`}>
                   <td className="w-20 py-2 text-fg-subtle">{s.slot.replace("_", " ")}</td>
                   <td className="py-2">
-                    {p ? <PlayerName id={p.id} name={p.name} /> : <span className="text-fg-subtle">Empty</span>}
+                    {p ? <PlayerName id={p.id} name={p.name} compareWith={benchOptionsFor(s.slot)} /> : <span className="text-fg-subtle">Empty</span>}
                     {p && <LockTag p={p} />}
                     {p && !p.final && <InjuryTag injury={p.injury} status={p.status} />}
                     {p && !p.locked && <SplitTag split={p.split} />}
@@ -289,7 +302,7 @@ export default async function StartSitPage({
               <tr key={p.id} className="border-t border-white/10">
                 <td className="w-20 py-2 text-fg-subtle">{p.position}</td>
                 <td className="py-2">
-                  <PlayerName id={p.id} name={p.name} />
+                  <PlayerName id={p.id} name={p.name} compareWith={startersFor(p)} />
                   <LockTag p={p} />
                   {!p.final && <InjuryTag injury={p.injury} status={p.status} />}
                   {!p.locked && <SplitTag split={p.split} />}
