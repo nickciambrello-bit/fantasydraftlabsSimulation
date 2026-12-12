@@ -208,13 +208,13 @@ function Scoreboard({ a, b, winPct, real }: { a: MatchupSide; b: MatchupSide; wi
   );
 }
 
-function Cell({ p, right = false }: { p: MatchupPlayer | null; right?: boolean }) {
+function Cell({ p, vs, vsLabel, right = false }: { p: MatchupPlayer | null; vs?: MatchupPlayer | null; vsLabel?: string; right?: boolean }) {
   if (!p) return <td className={`py-2 text-fg-subtle ${right ? "text-right" : ""}`}>Empty</td>;
   const lock = lockLabel(p);
   return (
     <td className={`py-2 align-top ${right ? "text-right" : ""}`}>
       <span className="font-medium">
-        <PlayerName id={p.id} name={p.name} />
+        <PlayerName id={p.id} name={p.name} compareWith={vs ? [{ id: vs.id, name: vs.name, label: vsLabel }] : undefined} />
       </span>
       {!p.final && <InjuryTag injury={p.injury} status={p.status} />}
       <span className="block text-xs text-fg-subtle">
@@ -265,11 +265,11 @@ function LineupTable({ a, b }: { a: MatchupSide; b: MatchupSide }) {
             const edgeA = pa && pb && !pa.final && !pb.final ? pa.projection - pb.projection : 0;
             return (
               <tr key={i} className="border-t border-white/10">
-                <Cell p={pa} />
+                <Cell p={pa} vs={pb} vsLabel={slot} />
                 <Points p={pa} />
                 <td className={`py-2 text-center align-top text-xs ${edgeA > 1 ? "text-accent-300" : edgeA < -1 ? "text-brand2-300" : "text-fg-subtle"}`}>{slot}</td>
                 <Points p={pb} right />
-                <Cell p={pb} right />
+                <Cell p={pb} vs={pa} vsLabel={slot} right />
               </tr>
             );
           })}
