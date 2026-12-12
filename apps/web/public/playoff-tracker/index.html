@@ -270,7 +270,6 @@ footer{color:rgba(255,255,255,.35)}
   <nav class="tabs" role="tablist">
     <button role="tab" id="tab-race" aria-selected="true" type="button">The Race</button>
     <button role="tab" id="tab-champ" aria-selected="false" type="button">Title Odds</button>
-    <button role="tab" id="tab-sim" aria-selected="false" type="button">Simulator</button>
     <button role="tab" id="tab-path" aria-selected="false" type="button">Paths to 8th</button>
     <button role="tab" id="tab-swap" aria-selected="false" type="button">Schedule Swap</button>
     <button role="tab" id="tab-fmt" aria-selected="false" type="button">Playoff Formats</button>
@@ -333,7 +332,7 @@ footer{color:rgba(255,255,255,.35)}
           <h2>Championship odds</h2>
           <p class="sub" id="champSub">Every remaining game and the whole playoff bracket, simulated.</p>
           <div class="scroll"><table id="champTable"></table></div>
-          <p class="note">Each simulation plays out the rest of the regular season, seeds the bracket with the league's rules (and the division setting above), then plays every playoff round with the same weekly scoring model as the Simulator. Your Simulator picks, recent-form setting and number of simulations carry over here.</p>
+          <p class="note">Each simulation plays out the rest of the regular season, seeds the bracket with the league's rules (and the division setting above), then plays every playoff round with the same weekly scoring model as the rest of this page (10,000 simulations, with some weight on the last 4 weeks of form).</p>
         </div>
       </div>
       <div class="stack">
@@ -350,6 +349,8 @@ footer{color:rgba(255,255,255,.35)}
     </div>
   </section>
 
+  <!-- The Simulator tab was retired (Dec 2026). Its controls stay here, never shown, because the
+       Title Odds and Paths tabs read their default settings (10,000 sims, some recent form). -->
   <section id="view-sim" hidden>
     <div class="toolbar">
       <label>Simulations <select id="nSims"><option>2000</option><option selected>10000</option><option>25000</option></select></label>
@@ -393,7 +394,7 @@ footer{color:rgba(255,255,255,.35)}
         <h2>Every format side by side</h2>
         <p class="sub" id="fmtCmpSub">Each team's seed right now under every format, with its chance of making the playoffs underneath.</p>
         <div class="scroll"><table class="fmtcmp" id="fmtCmp"></table></div>
-        <p class="note">Median record: each week every team also plays the league median. Score above it and you get an extra win, below it an extra loss, so a 14-week season becomes a 28-game record. Points-for breaks ties in every format. Odds include any picks you made in the Simulator and any schedule swap you've applied to all tabs.</p>
+        <p class="note">Median record: each week every team also plays the league median. Score above it and you get an extra win, below it an extra loss, so a 14-week season becomes a 28-game record. Points-for breaks ties in every format. Odds include any schedule swap you've applied to all tabs.</p>
       </div>
     </div>
   </section>
@@ -848,7 +849,7 @@ function renderLive(){
   const how = L.hasProj ? "Projected finals use Sleeper's live points plus player projections for starters who haven't played. Players in games happening today count their points so far plus half of what's left of their projection." : "Player projections weren't available, so projected finals use live points plus each team's season average for starters who haven't scored.";
   el.innerHTML = `<div class="live"><div class="lh"><h2>Week ${w} live</h2>
     <label><input type="checkbox" id="liveToggle" ${D.liveOn?"checked":""}> Count week ${w} projections in standings and odds</label></div>
-    <p class="sub">${D.liveOn ? `Everything on this page treats these projected finals as if they hold.` : `Standings and odds use final results through week ${D.lastFinal} only, and the Simulator plays week ${w} out from scratch.`} ${how} Refresh to pull the latest scores.</p>
+    <p class="sub">${D.liveOn ? `Everything on this page treats these projected finals as if they hold.` : `Standings and odds use final results through week ${D.lastFinal} only, and the odds play week ${w} out from scratch.`} ${how} Refresh to pull the latest scores.</p>
     <div class="livegames">${pairs}</div></div>`;
   $("#liveToggle").onchange = e => { useLive = e.target.checked; try { localStorage.setItem("useLive", useLive ? "1" : "0"); } catch(err){} rebuild(); };
 }
@@ -1216,7 +1217,7 @@ function renderChamp(res){
   if (form.length){ const hot = form[0], cold = form[form.length-1], li = [];
     if (hot.d >= 5) li.push(`<li>Hottest: ${nm(hot.r)} averaging ${fmt(hot.l3)} over the last 3 weeks, ${fmt(hot.d)} above their season average</li>`);
     if (cold.d <= -5 && cold !== hot) li.push(`<li>Coldest: ${nm(cold.r)} averaging ${fmt(cold.l3)} over the last 3 weeks, ${fmt(-cold.d)} below their season average</li>`);
-    if (li.length) card("Who's peaking", `<ul>${li.join("")}</ul><p class="sub" style="margin:0">Raise the recent-form weight in the Simulator to lean on this more.</p>`); }
+    if (li.length) card("Who's peaking", `<ul>${li.join("")}</ul>`); }
   // 9. spoiler
   let spoil = null;
   future.forEach((g,i) => { [g.a, g.b].forEach(r => { if (o[r].make >= 0.02) return; const opp = r===g.a ? g.b : g.a, c = cond[g.week+":"+g.mid]; if (!c.aw || !c.bw) return;
@@ -1375,20 +1376,19 @@ function renderSwap(){
       <td class="r pct">${pct(oR[r].make)}</td><td class="r pct"><b>${pct(oS[r].make)}</b> ${Math.abs(dm)>=0.01?`<span class="d ${dm>0?"up":"dn"}">${dm>0?"+":""}${Math.round(dm*100)}</span>`:""}</td>
       <td class="r pct">${pct(oR[r].eighth)}</td><td class="r pct">${pct(oS[r].eighth)}</td></tr>`; });
   $("#swapStand").innerHTML = st + "</tbody>";
-  $("#swapOddsSub").textContent = `Sorted by the swapped standings after week ${wk}. Odds come from ${nS.toLocaleString()} simulations of the remaining weeks for each version, without your Simulator picks. Teams in bold had their record changed by the swap.`;
+  $("#swapOddsSub").textContent = `Sorted by the swapped standings after week ${wk}. Odds come from ${nS.toLocaleString()} simulations of the remaining weeks for each version. Teams in bold had their record changed by the swap.`;
 }
 
 // ---------- Events ----------
 function setTab(which){
-  if (!["race","champ","sim","path","swap","fmt"].includes(which)) which = "race";
-  ["race","champ","sim","path","swap","fmt"].forEach(t => { $("#tab-"+t).setAttribute("aria-selected", t===which); $("#view-"+t).hidden = t!==which; });
+  if (!["race","champ","path","swap","fmt"].includes(which)) which = "race";
+  ["race","champ","path","swap","fmt"].forEach(t => { $("#tab-"+t).setAttribute("aria-selected", t===which); $("#view-"+t).hidden = t!==which; });
   store.set("tab", which);
   if ((which === "sim" || which === "path" || which === "champ") && D) runSim();
   if (which === "swap" && D) renderSwap();
   if (which === "fmt" && D) renderFormats();
 }
 $("#tab-race").onclick = () => setTab("race");
-$("#tab-sim").onclick = () => setTab("sim");
 $("#tab-champ").onclick = () => setTab("champ");
 $("#tab-path").onclick = () => setTab("path");
 $("#tab-swap").onclick = () => setTab("swap");
@@ -1442,7 +1442,8 @@ async function boot(force){
   catch(e){ errMsg = e && e.message || String(e); if (window.SNAPSHOT && window.SNAPSHOT.league && window.SNAPSHOT.league.league_id === leagueId) raw = window.SNAPSHOT; }
   if (!raw){ $("#srcText").textContent = "Couldn't load"; $("#msg").innerHTML = `<div class="banner err">Sleeper didn't answer (${esc(errMsg)}). Check your connection and press Refresh.</div>`; return; }
   RAW = raw; D = normalize(raw, live); D.baseGames = D.games;
-  try { picks = JSON.parse(store.get("picks:"+leagueId+":"+D.league.season) || "{}") || {}; } catch(e){ picks = {}; }
+  // No game picks since the Simulator tab was retired: every remaining game is simulated.
+  picks = {};
   // drop picks for games that are now final
   Object.keys(picks).forEach(k => { const g = D.games.find(x=>x.week+":"+x.mid===k); if (!g || (g.done && !g.live)) delete picks[k]; });
   $("#lgName").textContent = `${D.league.name} · ${D.league.season}`;
@@ -1460,7 +1461,7 @@ async function boot(force){
   $("#swapB").value = D.byRid[sb] ? sb : seedTeams(recordThrough(D.lastScored), D.teams).eighth;
   swapSel = {x:+$("#swapA").value, y:+$("#swapB").value}; applyGlobalSwap();
   refreshAll();
-  if (!force && ["champ","sim","path","swap","fmt"].includes(store.get("tab"))) setTab(store.get("tab"));
+  if (!force && ["champ","path","swap","fmt"].includes(store.get("tab"))) setTab(store.get("tab"));
 }
 boot(false);
 })();

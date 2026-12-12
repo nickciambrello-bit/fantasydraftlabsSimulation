@@ -1,6 +1,8 @@
 import Link from "next/link";
 import AccuracyLink from "../accuracy-link";
 import { redirect, notFound } from "next/navigation";
+import { TeamSelect } from "@/components/team-select";
+import { findMyRoster } from "@/lib/homeWeek";
 import { faabBidAdvice, rankPickups, SLOT_ELIGIBILITY, weekBoomThresholds, type FaabClaim, type WeekRoster } from "@fantasy-labs/engine";
 import { WeekOutlook } from "@/components/week-outlook";
 import { createClient } from "@/lib/supabase/server";
@@ -67,23 +69,17 @@ export default async function WaiversPage({
   const scoring = sleeperLeague.scoring_settings ?? {};
   const week = currentWeek(state);
 
-  let myRosterId = Number(searchParams.team) || null;
-  if (!myRosterId && league.sleeper_username) {
-    const me = users.find((u) => u.display_name?.toLowerCase() === league.sleeper_username!.toLowerCase());
-    myRosterId = rosters.find((r) => me && r.owner_id === me.user_id)?.roster_id ?? null;
-  }
+  const ownRosterId = findMyRoster(users, rosters, league.sleeper_username);
+  const myRosterId = Number(searchParams.team) || ownRosterId;
   const base = `/leagues/${league.id}/season/waivers`;
   const teamPicker = (
-    <div className="mb-6 flex flex-wrap gap-2 text-xs">
-      {rosters.map((r) => (
-        <Link
-          key={r.roster_id}
-          href={`${base}?team=${r.roster_id}${searchParams.pos ? `&pos=${searchParams.pos}` : ""}`}
-          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-accent-500/20 text-accent-200" : "bg-white/5 text-fg-muted hover:text-white"}`}
-        >
-          {names[r.roster_id]?.name ?? `Team ${r.roster_id}`}
-        </Link>
-      ))}
+    <div className="mb-6">
+      <TeamSelect
+        teams={rosters.map((r) => ({ rosterId: r.roster_id, name: names[r.roster_id]?.name ?? `Team ${r.roster_id}` }))}
+        value={myRosterId}
+        myRosterId={ownRosterId}
+        placeholder="Which team is yours?"
+      />
     </div>
   );
   const header = (

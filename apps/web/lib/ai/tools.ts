@@ -53,6 +53,7 @@ import { loadTradeSetup } from "@/lib/tradeSetup";
 import { loadTradeHistory } from "@/lib/tradeHistory";
 import { loadBanter } from "@/lib/banter/load";
 import { liveDraftAdvice } from "@/lib/liveCoach";
+import { loadMatchupView, MATCHUP_SIMS, type MatchupPlayer, type MatchupSide } from "@/lib/matchup";
 import { formatMetric, leaders, matchupLabel, MAX_COMPARE, metricsFor, metricValue, rosLastWeek, GROUPS, GROUP_LABEL, WINDOW_LABEL, type CompareWindow } from "@/lib/compare";
 import { loadCandidates, loadComparison } from "@/lib/compareServer";
 import {
@@ -299,7 +300,7 @@ const INSTRUCTIONS = `Fantasy Draft Labs: a chat layer over the user's Sleeper f
 All tools are read-only. Nothing here can change anything in Sleeper (no lineup changes, claims, trades or messages); tell the user to make moves in the Sleeper app.
 The person signed in with their Fantasy Draft Labs account; tools only reach leagues they connected in the app (call my_leagues to see them). If they have none, send them to the app to connect a Sleeper league.
 Teams can be named by team name, Sleeper username or roster id. Leaving 'team' empty means the user's own team when the connector link includes their username.
-Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). injury_report lists injured players across the league (status, body part, latest NFL practice report, starters at risk); injury fields elsewhere carry the same summary. Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. To weigh 'this player or that one' (a pickup vs a player on the roster, trade targets), compare_players puts 2-6 players side by side on points, usage, yards and TDs, projections and rest-of-season schedule. For trash talk, recaps and videos, league_storylines hands you the league's best storylines (plain facts only) plus share-card pictures; the monte prompt gives you the voice. In trash talk, never quote odds, projections, grades or percentages: only records, points, scores, streaks, bench points and trades. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
+Data is pulled live from Sleeper on every call. Weekly projections are Sleeper's (rescored with the league's scoring) blended with Fantasy Draft Labs' own model, with a floor / median / ceiling; when giving start/sit or pickup advice, use the range, not only the single number (a safe floor matters when favored, a high ceiling when an underdog). Each response has respondedAt; mention it if timing matters (injury news, Sunday morning). start_sit says whether the team is the underdog, favored or close and labels each change 'more upside' or 'safer floor'; explain that reason, but treat floor vs ceiling as a tie-breaker only (a backtest on 88,000 real team-weeks found no extra wins from benching a clearly higher projection for it). injury_report lists injured players across the league (status, body part, latest NFL practice report, starters at risk); injury fields elsewhere carry the same summary. Late in the season, playoff_plan covers playoff-week pickups, DEF/K streamers, RB handcuffs and blocking pickups against likely playoff opponents. To size up an opponent or any other team in the league, matchup puts two lineups side by side with win odds (and the user's odds against every team this week). For trades: find_trades suggests deals both managers should want, evaluate_trade checks one (with roster drops and counter-offers that even it out), trade_history shows the league's past trades with hindsight. To weigh 'this player or that one' (a pickup vs a player on the roster, trade targets), compare_players puts 2-6 players side by side on points, usage, yards and TDs, projections and rest-of-season schedule. For trash talk, recaps and videos, league_storylines hands you the league's best storylines (plain facts only) plus share-card pictures; the monte prompt gives you the voice. In trash talk, never quote odds, projections, grades or percentages: only records, points, scores, streaks, bench points and trades. On draft day, live_draft follows the Sleeper draft pick by pick: call it again after each pick.
 Simulation results (win %, playoff odds, values) come from Monte Carlo runs, so they move by a point or so between calls. Explain the 'why' in plain language and keep numbers rounded.
 Each league's rules (keeper count and cost, undrafted penalty, keeper years, draft order and lottery, playoff seeding) come from its League rules page in the app; JandO's are: 1 keeper kept at the round he was drafted (undrafted: next-season ADP round + 2) for one year, snake draft, draft order from a loser bracket plus a Royal Rumble lottery.`;
 
@@ -557,6 +558,63 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
           .sort((x, y) => y.projection - x.projection)
           .map((p) => ({ player: p.name, position: p.position, locked: lockLabel(p), ...weekOutlook(p, scoring), injury: injuryOf(p.id, p.status), note: p.note ?? p.status ?? undefined })),
         method: `${WEEK_METHOD} Each player's week is simulated 6,000 times from that range. Opponent uses the lineup set in Sleeper, or their best projected lineup. Out/IR/suspended = 0. Players whose game has kicked off are locked where Sleeper has them (never suggested to move) and count their real points: a finished game counts exactly what he scored, one in progress never less than his points so far. The lineup maximizes the chance to WIN, not projected points: as an underdog it can trade a little projection for ceiling, as a favorite for floor (only when the gain beats simulation noise). It differs from the highest-projected lineup in under 1% of weeks, and on 88,000 real team-weeks (2024-25) those differences won about as often as the highest-projected lineup: treat floor vs ceiling as a tie-breaker.`,
+      };
+    })
+  );
+
+  server.registerTool(
+    "matchup",
+    {
+      title: "Matchup: any two teams side by side",
+      description:
+        "Puts two teams' lineups for a week side by side, slot by slot: each player's projection with floor / median / ceiling, injury status and lock state, both teams' projected totals with a likely range (10th-90th percentile), and the chance team A wins. Defaults: team A = the user's team, team B = A's real opponent that week, but B can be anyone in the league (a what-if). Also returns A's win chance against every team's current lineup this week (who A would beat). Same projections and simulation as the app's Matchup tab. Use it to size up an opponent or compare against a rival; for which lineup to start, use start_sit.",
+      inputSchema: {
+        league_id: leagueId,
+        team: team.describe("Team A: team name, Sleeper username or roster id. Leave empty for the user's own team."),
+        opponent: z.string().optional().describe("Team B: team name, Sleeper username or roster id. Leave empty for team A's real opponent this week."),
+        week: z.number().int().optional().describe("NFL week. Defaults to the current week."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; team?: string; opponent?: string; week?: number }) => {
+      const { league: L, id, d } = await resolveLeague(ctx, a.league_id);
+      const { rosters, users, names } = await loadLeagueBasics(id);
+      const A = findRoster(rosters, users, names, a.team, d);
+      const B = a.opponent ? findRoster(rosters, users, names, a.opponent, { sleeperUsername: undefined } as ConnectorDefaults, "opponent") : null;
+      const v = await loadMatchupView({ sleeperLeagueId: id, seedPrefix: L.id, sleeperUsername: L.sleeper_username, week: a.week, team: A.roster_id, opponent: B?.roster_id ?? null });
+      if (v.kind !== "ready") throw new UserError("Couldn't find that team in the league.");
+      const player = (p: MatchupPlayer) => ({
+        player: p.name,
+        position: p.position,
+        nflTeam: p.team,
+        opponent: p.opponent,
+        projection: r1(p.projection),
+        floor: p.floor,
+        median: p.median,
+        ceiling: p.ceiling,
+        locked: lockLabel(p),
+        injury: injuryForTool(p.injury),
+        note: p.note,
+      });
+      const side = (s: MatchupSide) => ({
+        team: s.name,
+        record: s.record,
+        lineupSource: s.fromSleeper ? "set in Sleeper" : "nobody set a lineup: best projected lineup",
+        projectedTotal: r1(s.mean),
+        likelyRange10to90: s.range.map(r1),
+        pointsScoredSoFar: r1(s.scoredSoFar),
+        starters: s.lineup.map((x) => ({ slot: x.slot, ...(x.player ? player(x.player) : { player: null }) })),
+        bench: s.bench.map(player),
+      });
+      return {
+        week: v.week,
+        realOpponentThisWeek: v.realOpponentId ? names[v.realOpponentId]?.name ?? null : null,
+        whatIf: !!v.b && v.b.rosterId !== v.realOpponentId,
+        teamA: side(v.a),
+        teamB: v.b ? side(v.b) : null,
+        teamAWinPct: v.winPct === null ? null : r1(v.winPct),
+        teamAvsEveryone: v.field.map((f) => ({ team: f.name, winPct: r1(f.winPct), projected: `${r1(f.myMean)} vs ${r1(f.theirMean)}`, realOpponent: f.realOpponent })),
+        method: `${WEEK_METHOD} Both teams use the lineup set in Sleeper, or their best projected lineup if none is set. Win chance = ${MATCHUP_SIMS.toLocaleString()} simulated weeks of both lineups (same model and seed as start_sit). Players whose game has kicked off count their real points.`,
       };
     })
   );

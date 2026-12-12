@@ -178,6 +178,40 @@ export function simulateMatchup(
   };
 }
 
+/** Both sides of a matchup, each with its own range. */
+export type HeadToHead = {
+  /** Chance side A wins (ties count half), 0-100. */
+  winPct: number;
+  aMean: number;
+  bMean: number;
+  /** 10th-90th percentile of each side's score. */
+  aRange: [number, number];
+  bRange: [number, number];
+};
+
+/**
+ * Side A's lineup against side B's, for showing any two teams next to each
+ * other. Same draws as simulateMatchup (A plays the "me" side, B the "opp"
+ * side), so A's win chance is exactly simulateMatchup(a, b).winPct.
+ */
+export function headToHead(a: WeeklyPlayer[], b: WeeklyPlayer[], options: MatchupOptions & { cache?: Map<string, Float64Array> } = {}): HeadToHead {
+  const sims = options.sims ?? 10000;
+  const cache = options.cache ?? new Map<string, Float64Array>();
+  const result = simulateMatchup(a, b, { ...options, cache });
+  // B's totals from the same cached draws simulateMatchup just used.
+  const bCols = b.map((p) => cache.get(`opp|${p.id}|${p.projection}${scoreKey(p)}`)!);
+  const bScores = new Float64Array(sims);
+  for (let k = 0; k < sims; k++) for (const c of bCols) bScores[k] += c[k];
+  const sorted = Array.from(bScores).sort((x, y) => x - y);
+  return {
+    winPct: result.winPct,
+    aMean: result.myMean,
+    bMean: result.oppMean,
+    aRange: result.myRange,
+    bRange: sims ? [sorted[Math.floor(sims * 0.1)], sorted[Math.floor(sims * 0.9)]] : [0, 0],
+  };
+}
+
 export type SwapOption = {
   slot: string;
   out: WeeklyPlayer;

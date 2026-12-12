@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
+import { TeamSelect } from "@/components/team-select";
+import { findMyRoster } from "@/lib/homeWeek";
 import { createClient } from "@/lib/supabase/server";
 import { InjuryTag } from "@/components/injury-tag";
 import { PlayerName } from "@/components/player-card";
@@ -31,23 +32,16 @@ export default async function PlayoffPlanPage({ params, searchParams }: { params
 
   const [rosters, users] = await Promise.all([fetchSleeperRosters(league.sleeper_league_id), fetchSleeperUsers(league.sleeper_league_id)]);
   const names = buildManagerNameLookup(users, rosters);
-  let myRosterId = Number(searchParams.team) || null;
-  if (!myRosterId && league.sleeper_username) {
-    const me = users.find((u) => u.display_name?.toLowerCase() === league.sleeper_username!.toLowerCase());
-    myRosterId = rosters.find((r) => me && r.owner_id === me.user_id)?.roster_id ?? null;
-  }
-  const base = `/leagues/${league.id}/season/playoff-plan`;
+  const ownRosterId = findMyRoster(users, rosters, league.sleeper_username);
+  const myRosterId = Number(searchParams.team) || ownRosterId;
   const teamPicker = (
-    <div className="mb-6 flex flex-wrap gap-2 text-xs">
-      {rosters.map((r) => (
-        <Link
-          key={r.roster_id}
-          href={`${base}?team=${r.roster_id}`}
-          className={`rounded-md px-2 py-1 ${r.roster_id === myRosterId ? "bg-accent-500/20 text-accent-200" : "bg-white/5 text-fg-muted hover:text-white"}`}
-        >
-          {names[r.roster_id]?.name ?? `Team ${r.roster_id}`}
-        </Link>
-      ))}
+    <div className="mb-6">
+      <TeamSelect
+        teams={rosters.map((r) => ({ rosterId: r.roster_id, name: names[r.roster_id]?.name ?? `Team ${r.roster_id}` }))}
+        value={myRosterId}
+        myRosterId={ownRosterId}
+        placeholder="Which team is yours?"
+      />
     </div>
   );
   const header = <h1 className="mb-4 mt-3 text-xl font-semibold">Playoff waiver plan</h1>;

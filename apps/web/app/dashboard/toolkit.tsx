@@ -12,17 +12,17 @@ export function Toolkit({ leagueId }: { leagueId: string | null }) {
       title: "Every week",
       items: [
         { title: "Lineup", body: "The lineup most likely to win, with each player's over/under, boom and dud odds.", href: l("/season/start-sit"), isNew: true },
+        { title: "Matchup", body: "Your lineup against any team in the league this week, side by side, with win odds.", href: l("/season/matchup"), isNew: true },
         { title: "Player cards", body: "Tap any name: this week's write-up, week-by-week points, depth chart.", href: l("/season/start-sit"), isNew: true },
         { title: "Waivers + FAAB", body: "Who adds the most through the playoffs, and what to bid.", href: l("/season/waivers") },
         { title: "Trade finder", body: "Deals that help both teams, priced from your league's real trades.", href: l("/season/trade/finder"), isNew: true },
       ],
     },
     {
-      title: "Race and bragging rights",
+      title: "Playoffs",
       items: [
         { title: "Playoff race + title odds", body: "Live seeding, paths to the last spot, and everyone's title chances.", href: l("/playoffs") },
         { title: "Playoff plan", body: "Playoff-week pickups, DEF/K streams, handcuffs, and who to block.", href: l("/season/playoff-plan") },
-        { title: "Trash talk", body: "Monte's card of the week and roasts, ready for the group chat.", href: l("/trash-talk"), isNew: true },
       ],
     },
     {
