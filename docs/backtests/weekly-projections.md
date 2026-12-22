@@ -116,3 +116,13 @@ Same 18,790 player-weeks, 2021-2025, every number out of sample:
 **Disagreement flag.** When ours and Sleeper's differ by 2+ points (league scoring), Claude's tools return a `sourcesDisagree` note and the Start/Sit page shows "Our model +x.x vs Sleeper". In 2021-2025 that happened in about 28% of graded player-weeks; the real score moved our way 55% of the time, by about a third of the gap on average, which is what the blend already does. So it's a lean, not a reason to overrule the blend.
 
 What could still move our share up: news our box-score inputs can't see (beat-writer reports, coach quotes, depth-chart moves mid-week). Those need a paid feed or reading the news, so they're left for later.
+
+## Check, Dec 8 2026: did Sleeper change week 13 projections after the games?
+
+Sleeper's week 13 projections were saved on Thursday Dec 3 (before Thursday night's game) and compared with what Sleeper stores on Tuesday Dec 8, graded on the real week 13 scores (160 players projected 4+ half-PPR points who played).
+
+- 85% of stored numbers changed, by 0.8 points on average (mostly down 0.4).
+- The changes barely track what happened (correlation 0.09 with the surprise). Players who doubled their projection were moved up only 0.1 on average, and duds down 0.1. That looks like Friday-Sunday news (injury reports, inactives), not editing after the games.
+- Stored numbers miss real scores by 6.43 points vs 6.46 for Thursday's numbers: a 0.03 gap.
+
+**What it means.** The app reads Sleeper live on Sunday, so it sees most of that late news too; the 2021-2025 Sleeper comparison is fair to what the app actually uses. The 0.03 gap is about the size of the blend's edge (6.29 -> 6.26), so the blend's lead over "Sleeper on Thursday" is real but its lead over "Sleeper on Sunday morning" is smaller than the backtest shows. The prediction ledger, which saves both numbers before kickoff, settles it as weeks build up.
