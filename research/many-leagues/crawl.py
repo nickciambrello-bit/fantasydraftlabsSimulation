@@ -109,7 +109,7 @@ def scoring_ok(sc):
 def league_ok(L):
     st = L.get("settings") or {}
     rp = L.get("roster_positions") or []
-    if L.get("status") != "complete" or not L.get("draft_id"):
+    if L.get("status") not in ("complete", "post_season") or not L.get("draft_id"):
         return False
     if L.get("total_rosters") not in (8, 10, 12, 14):
         return False

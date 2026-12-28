@@ -73,6 +73,13 @@ export default async function LeaguePrepPage({ params }: { params: { id: string 
       status: historyCount ? `${historyCount} season${historyCount === 1 ? "" : "s"}` : "Not synced yet",
       done: historyCount > 0,
     },
+    {
+      title: "Last draft review",
+      body: "Last season's steals and busts against ADP, and which of those patterns are worth acting on this year.",
+      href: `${base}/draft-review`,
+      status: "Review",
+      done: false,
+    },
   ];
 
   return (

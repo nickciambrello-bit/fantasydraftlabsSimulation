@@ -1,0 +1,68 @@
+# Steals and busts: who beat ADP by 12+ spots, and does it help next year's draft?
+
+Run 2026-12-28, after the 2026 fantasy season. Code and raw output: `research/steals-busts/`. App: Draft > Prep > Last draft review, and the `draft_review` Claude tool.
+
+## Definitions
+
+- **ADP rank**: Sleeper's season half-PPR ADP order.
+- **Finish rank**: the hindsight re-draft order. Points (weeks 1-16, half PPR) above a replacement-level player at his position (the best player left once all 12 teams fill QB, 2 RB, 3 WR, TE, FLEX), ranked across positions, so QBs and WRs share one list like ADP. Finishes past 250 count as 250.
+- **Steal**: finished 12+ spots better than ADP rank. **Bust**: 12+ spots worse. QB/RB/WR/TE only (kickers and defenses are drafted last and "beat ADP" by default).
+- Checked the same way with position ranks (RB14 drafted as RB36 = +22): same story, fewer players clear the bar (2026: 23 steals, 71 busts).
+
+## JandO's 2026 draft board (168 QB/RB/WR/TE with an ADP)
+
+| | Steals | Busts | Within 11 spots |
+|---|---|---|---|
+| Players | 40 | 95 | 33 |
+| Missed 4+ games | 8% | 62% | 15% |
+| From rounds 1-3 | 2 | 19 | 15 |
+
+Biggest steals: Matthew Golden (ADP 118, finished 19), Emmett Johnson (176 -> 68), Khalil Shakir (151 -> 48), Brock Purdy (128 -> 30), Chuba Hubbard (80 -> 3), Isaiah Likely (108 -> 36), Dak Prescott (86 -> 22), Tony Pollard (77 -> 16).
+Biggest busts: De'Von Achane, A.J. Brown, Lamar Jackson, Jeremiyah Love, Jalen Hurts, Terry McLaurin (all missed most of the season).
+
+12 spots is a low bar: outside round 3, about 9 players in 10 miss or beat ADP by that much. Busts outnumber steals because undrafted waiver players (Jordan Love, Bryce Young, C.J. Stroud, Braelon Allen) take finish spots too.
+
+## Which patterns hold up? (all players with ADP 1-200, 2020-2026)
+
+Points scored vs the ADP price (what players at that positional ADP rank scored in other seasons), for players with the trait vs without:
+
+| Trait (known on draft day) | Avg | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | Same sign |
+|---|---|---|---|---|---|---|---|---|---|
+| Veteran coming off < 10 games | -25.7 | -27 | -35 | -38 | -29 | -29 | -1 | **-21** | 7/7 |
+| Missed some time 2 seasons running (10-13 games last year, < 14 the year before) | -8.5 | -11 | +5 | -8 | -15 | -4 | -10 | -17 | 6/7 |
+| Last-season pace 25%+ above price | +12.7 | +13 | +10 | +9 | +24 | +7 | +4 | +23 | 7/7 |
+| Rookie, ADP 85+ | -6.4 | -2 | -10 | +3 | -9 | -14 | -14 | 0 | 6/7 |
+| Rookie, ADP 1-84 | +5.6 | +44 | +22 | +6 | +11 | +16 | -1 | **-59** | 5/7 |
+| Older (RB 28+, WR/TE 30+, QB 33+) | -2.1 | -2 | +3 | -10 | -1 | -3 | -9 | **+8** | 5/7 |
+| QB with ADP 101+ | -5.1 | +29 | -41 | -37 | -31 | +25 | +21 | -3 | 4/7 |
+| QB with ADP 1-60 | +0.2 | +37 | +7 | +27 | +5 | +16 | -51 | -41 | 5/7 |
+| New team | -5.6 | +4 | -15 | -5 | -10 | +5 | +6 | -24 | 4/7 |
+| New head coach | +4.1 | -6 | 0 | -4 | +4 | +19 | +20 | -6 | 4/7 |
+
+- **Injuries cause most busts**, every season: 53% of all busts missed 4+ games vs 3% of steals. Only last season's missed time predicts it (44% of players coming off < 10 games got hurt again vs 28% of players who played 14+).
+- **Steals come from the middle**: rounds 1-3 produced a steal 9% of the time, rounds 4-12 29%.
+- 2026's standout types (old veterans, late QBs, early rookies busting) all flip from season to season.
+- JandO only: players JandO managers took 5-15 picks before ADP beat their price in 4 of 5 seasons (+8 on average), while players who fell did a little worse. Small samples; noted, not used.
+
+## Backtest against our draft formula
+
+Replay of real drafts (bot in 2 seats of each draft, everyone else makes their real picks; graded on real weeks 1-14), 10,684 team-seasons from 5,330 Sleeper drafts 2022-2026. 2026 is new: 1,140 drafts crawled today, and none of the price fixes were fitted on 2026. Points per team-season vs the plain ADP bot:
+
+| Draft value | vs ADP bot | Season 95% CI | 2022 | 2023 | 2024 | 2025 | **2026** |
+|---|---|---|---|---|---|---|---|
+| ADP + lineup need (no fixes) | +36.5 | +20 to +53 | +24 | +58 | +36 | +26 | +38 |
+| **App today**: + half-strength price fixes (short season, late rookie) | **+39.8** | +22 to +57 | +31 | +59 | +42 | +21 | **+44** |
+| Full-strength price fixes | +39.5 | +18 to +60 | +33 | +62 | +41 | +15 | +43 |
+| Short-season fix only, full strength | +40.4 | +18 to +61 | +34 | +63 | +40 | +16 | +46 |
+| App today + boost hot last-season pace | +34.9 | +14 to +55 | +29 | +54 | +31 | +12 | +46 |
+| App today + dock "missed time 2 seasons running" (half) | +37.3 | +18 to +56 | +29 | +58 | +32 | +19 | +46 |
+| same, full strength | +36.7 | +18 to +54 | +29 | +56 | +31 | +19 | +46 |
+
+(Numbers are higher than the Dec 3 run, +27.5 / +29.1, because the market price curve now also learns from 2026 and the replay includes 2026's drafts.)
+
+## Conclusions
+
+1. **The current formula held up in a season it had never seen**: the short-season price fix was right again in 2026 (-21 points vs price) and the app's board beat plain ADP + need by about 6 points a team in 2026's real drafts.
+2. **No ranking change.** Full strength and "short-season only" tie the current setting and lose 2025 badly; the two new ideas (hot last-season pace, repeated missed time) look real player-by-player but cost points in the replay, mostly because they overlap with ADP and the existing fix.
+3. **What changes in the app is draft prep, not rankings**: a "Last draft review" page (and Claude tool) with the league's steals and busts, round counts, the best undrafted players, and the lessons above with their track records.
+4. Next season: re-run this after the 2027 draft with the app's own draft-day snapshots (projection_snapshots) so ADP has no late-preseason head start.

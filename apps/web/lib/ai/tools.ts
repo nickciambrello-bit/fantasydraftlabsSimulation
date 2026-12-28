@@ -12,6 +12,7 @@ import {
   bestProjectedLineup,
   compareDraftSlots,
   DEFAULT_PICK_RATE,
+  DRAFT_LESSONS,
   evaluateTrade,
   expectedPickValue,
   faabBidAdvice,
@@ -48,6 +49,7 @@ import { describeInjury, injuryForTool, injurySeverity, withLiveStatus, type Inj
 import { buildKeeperRankings, keeperCostRound, loadSeasonModel, makeNextSeasonValue } from "@/lib/seasonModel";
 import { canKeep, fetchSavedRules } from "@/lib/leagueRules";
 import { loadManagerTendencies } from "@/lib/managerTendencies";
+import { loadDraftReview } from "@/lib/draftReview";
 import { buildTradeContext, counterOffers, tradeWorth } from "@/lib/tradeTools";
 import { loadTradeSetup } from "@/lib/tradeSetup";
 import { loadTradeHistory } from "@/lib/tradeHistory";
@@ -1688,6 +1690,45 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         historySeasons: seasons,
         note: "Shares are of each manager's non-keeper picks; 'league' is every manager combined. Small samples (one or two drafts) are noisy.",
         managers: list.map(({ owner: _owner, ...t }) => t),
+      };
+    })
+  );
+
+  server.registerTool(
+    "draft_review",
+    {
+      title: "Last draft's steals and busts",
+      description:
+        "Draft prep: the league's most recent draft, every drafted QB/RB/WR/TE's Sleeper ADP rank next to where he really finished (hindsight re-draft order: points above a replacement-level player at his position, the league's scoring). Steals beat ADP by 12+ spots, busts missed it by 12+ (with missed games, keeper and rookie notes), counts by round, and the best undrafted players. 'lessons' are what 7 seasons (2020-2026) and a replay of 10,684 real Sleeper teams say about those patterns, and whether the app's rankings use them: injuries cause most busts, players coming off a short season are already priced down, steals come from rounds 4-12, and the 2026 surprises (old vets, late QBs, early rookies busting) did not repeat across seasons. Don't present a one-season pattern as a rule. Leave team empty for the whole league.",
+      inputSchema: {
+        league_id: leagueId,
+        team: z.string().optional().describe("Only picks by this team (part of the team name). Leave empty for every team."),
+        spots: z.number().int().min(1).max(60).optional().describe("Spots better/worse than ADP that count as a steal/bust (default 12)."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; team?: string; spots?: number }) => {
+      const { id } = await resolveLeague(ctx, a.league_id);
+      const review = await loadDraftReview(id, a.spots ?? 12);
+      if (!review) return { note: "No finished draft with games played yet in this league's Sleeper history." };
+      const mine = (r: { team: string }) => !a.team || r.team.toLowerCase().includes(a.team.toLowerCase());
+      const row = (r: (typeof review.steals)[number]) => ({
+        player: r.name, position: r.position, drafted_by: r.team, pick: r.pickNo, round: r.round,
+        adp_rank: r.adpRank, finish_rank: r.finishRank >= 250 ? "250+" : r.finishRank, position_finish: `${r.position}${r.positionFinish}`,
+        spots: r.spots, points: r.points, games: r.games, notes: r.notes,
+      });
+      return {
+        season: review.season,
+        in_progress: review.inProgress,
+        weeks_counted: review.weeksCounted,
+        threshold_spots: review.threshold,
+        counts: { steals: review.steals.length, busts: review.busts.length, close_to_adp: review.inLine, busts_missed_4plus_games: Math.round(review.bustsHurtShare * 100) / 100 },
+        by_round: review.byRound,
+        steals: review.steals.filter(mine).map(row),
+        busts: review.busts.filter(mine).map(row),
+        best_undrafted: review.undrafted.map((u) => ({ player: review.undraftedNames[u.playerId], position: u.position, finish_rank: u.finishRank, points: u.points })),
+        lessons: DRAFT_LESSONS,
+        method: "ADP = Sleeper's season ADP for the league's scoring. Finish = rank by points above replacement (the best player left after every team's starters, average of the next 3). Kickers and defenses are left out. 12 spots is a low bar: about 9 in 10 players outside round 3 miss or beat ADP by that much.",
       };
     })
   );

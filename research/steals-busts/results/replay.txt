@@ -1,0 +1,24 @@
+== half
+10684 team-seasons from real drafts
+market:need              vs ADP  +36.5  CI naive [+33.7,+39.4]  CI season [+19.9,+52.9]  beats ADP 0.60  rank% 0.73  {'2022': 24.4, '2023': 57.7, '2024': 35.5, '2025': 26.2, '2026': 38.2}
+mktadj:need              vs ADP  +39.8  CI naive [+36.9,+42.7]  CI season [+21.5,+57.3]  beats ADP 0.61  rank% 0.74  {'2022': 30.5, '2023': 59.2, '2024': 42.0, '2025': 21.2, '2026': 43.9}
+== full
+10684 team-seasons from real drafts
+market:need              vs ADP  +36.5  CI naive [+33.7,+39.4]  CI season [+19.9,+52.9]  beats ADP 0.60  rank% 0.73  {'2022': 24.4, '2023': 57.7, '2024': 35.5, '2025': 26.2, '2026': 38.2}
+mktadj:need              vs ADP  +39.5  CI naive [+36.6,+42.4]  CI season [+17.6,+60.2]  beats ADP 0.60  rank% 0.74  {'2022': 32.8, '2023': 62.4, '2024': 41.4, '2025': 15.1, '2026': 42.8}
+== half_hot
+10684 team-seasons from real drafts
+market:need              vs ADP  +36.5  CI naive [+33.7,+39.4]  CI season [+19.9,+52.9]  beats ADP 0.60  rank% 0.73  {'2022': 24.4, '2023': 57.7, '2024': 35.5, '2025': 26.2, '2026': 38.2}
+mktadj:need              vs ADP  +34.9  CI naive [+32.1,+37.8]  CI season [+14.0,+54.5]  beats ADP 0.59  rank% 0.73  {'2022': 28.7, '2023': 54.2, '2024': 30.5, '2025': 12.3, '2026': 45.8}
+== missedonly
+10684 team-seasons from real drafts
+market:need              vs ADP  +36.5  CI naive [+33.7,+39.4]  CI season [+19.9,+52.9]  beats ADP 0.60  rank% 0.73  {'2022': 24.4, '2023': 57.7, '2024': 35.5, '2025': 26.2, '2026': 38.2}
+mktadj:need              vs ADP  +40.4  CI naive [+37.5,+43.3]  CI season [+18.3,+61.2]  beats ADP 0.60  rank% 0.74  {'2022': 33.7, '2023': 63.3, '2024': 39.6, '2025': 16.1, '2026': 45.9}
+== half_rm50
+10684 team-seasons from real drafts
+market:need              vs ADP  +36.5  CI naive [+33.7,+39.4]  CI season [+19.9,+52.9]  beats ADP 0.60  rank% 0.73  {'2022': 24.4, '2023': 57.7, '2024': 35.5, '2025': 26.2, '2026': 38.2}
+mktadj:need              vs ADP  +37.3  CI naive [+34.4,+40.2]  CI season [+17.8,+55.9]  beats ADP 0.60  rank% 0.73  {'2022': 29.2, '2023': 58.0, '2024': 32.1, '2025': 18.8, '2026': 46.1}
+== half_rm100
+10684 team-seasons from real drafts
+market:need              vs ADP  +36.5  CI naive [+33.7,+39.4]  CI season [+19.9,+52.9]  beats ADP 0.60  rank% 0.73  {'2022': 24.4, '2023': 57.7, '2024': 35.5, '2025': 26.2, '2026': 38.2}
+mktadj:need              vs ADP  +36.7  CI naive [+33.8,+39.6]  CI season [+18.2,+54.3]  beats ADP 0.60  rank% 0.73  {'2022': 29.4, '2023': 56.1, '2024': 30.8, '2025': 19.4, '2026': 45.5}
