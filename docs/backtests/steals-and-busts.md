@@ -109,3 +109,17 @@ Waivers shrink the formula's edge a little (+37 -> +30) but it holds every seaso
 The only steady clue is last season's usage share (a player who already earned targets/carries), and the app's board already flags WRs who earn targets. Used as a price adjustment in the 4,203+1,140-draft replay it cost points (+34.5 and +20.3 vs today's +39.8). The 2026 examples weren't findable: by these odds Golden ranked 12th of 34 WRs (same as ADP), Bucky Irving (2024) 34th of 36 RBs.
 
 **What does find them: weeks 1-3.** Players drafted outside starter range who score inside it over weeks 1-3 finished weeks 4-16 as starters 48% of the time vs 17% for the rest, every season (38%-57%), and 45% of eventual breakouts were already there by week 3 (Hubbard RB9, Golden WR12, Purdy QB2). AUC for weeks 4-16: weeks 1-3 points 0.72 vs preseason 0.65-0.67 (`early.py`). The tool belongs in-season (pickups and trades), not on the draft board.
+
+## Follow-up: the "next Bucky / Golden / Watson / Hubbard" profile
+
+Players drafted outside the top 12 at their position (RB/WR 13th-48th, TE 13th-24th) who finished top 12: 88 of 588 in 2020-2026 (15%; 23% for the 13th-24th taken, 12.5% for 25th-36th, 5% for 37th-48th). `top12.py`; hit rates compared with players of the same position and price.
+
+| Clue (known in late August) | Hit rate | Same-price players | Seasons better | Points vs price |
+|---|---|---|---|---|
+| #1 on the depth chart, not on a new team, didn't miss 8+ games last year | 23% | 18% | 7/7 | +8 (6/7) |
+| NFL 1st-round pick in his first 3 seasons | 20% | 14% | 6/7 | +8 (5/7) |
+| Not #1 on the depth chart | 9% | 12% | 1/7 | -4 |
+| Veteran on a new team, or coming off < 10 games | 9% | 14% | 2/7 | -15 |
+| Rookie / age 24- / 2nd-year / team lost 30%+ of targets or carries / big usage share / strong 2nd half / new coach | about the same as price | | 1-4/7 | |
+
+70% of the hits were #1 on their depth chart. Turned into a 5% price bump in the replay, it cost points (+27.5 vs today's +39.8; with a new-team penalty too, +26.6): about half of all mid-round players fit the profile, so bumping them makes the bot reach all over the board. Use it as a tie-breaker between players at about the same price, not as a reason to reach.
