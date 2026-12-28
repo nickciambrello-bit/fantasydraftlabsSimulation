@@ -66,3 +66,17 @@ Replay of real drafts (bot in 2 seats of each draft, everyone else makes their r
 2. **No ranking change.** Full strength and "short-season only" tie the current setting and lose 2025 badly; the two new ideas (hot last-season pace, repeated missed time) look real player-by-player but cost points in the replay, mostly because they overlap with ADP and the existing fix.
 3. **What changes in the app is draft prep, not rankings**: a "Last draft review" page (and Claude tool) with the league's steals and busts, round counts, the best undrafted players, and the lessons above with their track records.
 4. Next season: re-run this after the 2027 draft with the app's own draft-day snapshots (projection_snapshots) so ADP has no late-preseason head start.
+
+## Follow-up: keeper option value (JandO rules)
+
+Idea: in a keeper league a late steal is worth more than his points, because he can be kept next year at the round he was drafted. Sleeper ADP is set by redraft leagues, so it can't price that.
+
+- Player level (2020-2025, next year's ADP vs the round he cost): rookies carry about 3x the keeper surplus of veterans in every round (14-25 vs 5-7 season points above replacement, 6 of 6 seasons), and 34% of rookies became a keeper worth 20+ points vs 13% of veterans. Young veterans (24 or under) also beat older ones 6 of 6 seasons. Code: `research/steals-busts/keeper.py`.
+- Replay (`keeper_replay.py`, 1,714 real 12-team drafts 2022-2025, graded on this season + next season's best keeper surplus under JandO rules, keeper bonus fitted on other seasons):
+
+| Draft value | vs app today (total) | 2022 | 2023 | 2024 | 2025 | Of which keeper value |
+|---|---|---|---|---|---|---|
+| + keeper bonus x0.5 | +9.6 | +37 | -6 | -5 | +8 | +1.1 |
+| + keeper bonus x1.0 | +9.2 | +35 | -9 | -6 | +13 | +2.2 |
+
+Not shipped: the keeper value it adds is only 1-2 points, because a normal draft already leaves every team a keeper worth about 50 points, and one keeper slot means a second good candidate is worth nothing. The rest of the gain is this-season noise that comes from one season (2022).
