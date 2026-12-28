@@ -80,3 +80,18 @@ Idea: in a keeper league a late steal is worth more than his points, because he 
 | + keeper bonus x1.0 | +9.2 | +35 | -9 | -6 | +13 | +2.2 |
 
 Not shipped: the keeper value it adds is only 1-2 points, because a normal draft already leaves every team a keeper worth about 50 points, and one keeper slot means a second good candidate is worth nothing. The rest of the gain is this-season noise that comes from one season (2022).
+
+## Follow-up: does counting waivers change the draft advice?
+
+Every earlier replay graded the drafted roster with no waiver pickups, which could unfairly punish thin benches and late fliers. `waiver_replay.py` re-plays 2,247 real 12-team drafts (2022-2026) and then a season with waivers for all 12 teams under one rule with no hindsight: each week, in random order, a team may add the free agent with the best last-3-weeks scoring if he beats its weakest droppable QB/RB/WR/TE's season average by 2+ points (top-48 ADP players are never dropped; one QB and one TE always kept). Waivers added about +20 to +35 points per team. Points per team-season vs the plain ADP bot (graded the same way):
+
+| Draft value | No waivers | With waivers | Seasons ahead of app today (with waivers) |
+|---|---|---|---|
+| **App today** | +36.9 | **+30.2** (ahead of ADP 5/5 seasons) | - |
+| No backup QB | +0.6 | +17.7 | 0/5 |
+| No backup TE | +11.2 | +19.2 | 1/5 |
+| No backup QB or TE | -25.3 | +6.1 | 0/5 |
+| Rounds 10+: only rookies / 2nd-year players | -16.7 | -5.3 | 0/5 |
+| Rounds 10+: only RBs | -45.8 | -7.4 | 0/5 |
+
+Waivers shrink the formula's edge a little (+37 -> +30) but it holds every season. The bench ideas look much less bad once waivers are counted, but none beat today's build: backups still cover byes and injuries better than the waiver wire does. No change to draft advice. Caveat: real managers' waiver play (FAAB, news-driven adds) is better than this simple rule, so waivers may matter somewhat more than shown.
