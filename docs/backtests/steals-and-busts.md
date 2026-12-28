@@ -95,3 +95,17 @@ Every earlier replay graded the drafted roster with no waiver pickups, which cou
 | Rounds 10+: only RBs | -45.8 | -7.4 | 0/5 |
 
 Waivers shrink the formula's edge a little (+37 -> +30) but it holds every season. The bench ideas look much less bad once waivers are counted, but none beat today's build: backups still cover byes and injuries better than the waiver wire does. No change to draft advice. Caveat: real managers' waiver play (FAAB, news-driven adds) is better than this simple rule, so waivers may matter somewhat more than shown.
+
+## Follow-up: can we spot the Hubbard / Golden / Bucky Irving types before the draft?
+
+"Breakout" = drafted outside starter range at his position (QB/TE 13+, RB 25+, WR 37+, ADP top 200) and finished as a starter (650 players 2020-2026, 23% broke out). `breakout.py`: leave-one-season-out logistic models vs a model that knows only position and positional ADP rank.
+
+| Model | AUC (avg of 7 seasons) | Better than ADP-only | Breakouts in its top 15 per season |
+|---|---|---|---|
+| ADP only | 0.680 | - | 5.1 |
+| + last-season usage share (targets/carries/attempts) + short-season flag | 0.704 | 6 of 7 seasons | 5.6 |
+| + 11 more draft-day clues (age, draft capital, vacated targets/carries, depth chart, team pecking order, new team/coach, ...) | 0.696 | 4 of 7 | 6.1 |
+
+The only steady clue is last season's usage share (a player who already earned targets/carries), and the app's board already flags WRs who earn targets. Used as a price adjustment in the 4,203+1,140-draft replay it cost points (+34.5 and +20.3 vs today's +39.8). The 2026 examples weren't findable: by these odds Golden ranked 12th of 34 WRs (same as ADP), Bucky Irving (2024) 34th of 36 RBs.
+
+**What does find them: weeks 1-3.** Players drafted outside starter range who score inside it over weeks 1-3 finished weeks 4-16 as starters 48% of the time vs 17% for the rest, every season (38%-57%), and 45% of eventual breakouts were already there by week 3 (Hubbard RB9, Golden WR12, Purdy QB2). AUC for weeks 4-16: weeks 1-3 points 0.72 vs preseason 0.65-0.67 (`early.py`). The tool belongs in-season (pickups and trades), not on the draft board.
