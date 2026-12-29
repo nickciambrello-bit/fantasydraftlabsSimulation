@@ -13,6 +13,8 @@ import {
   compareDraftSlots,
   DEFAULT_PICK_RATE,
   DRAFT_LESSONS,
+  BREAKOUT_EXAMPLES,
+  BREAKOUT_TRACK_RECORD,
   evaluateTrade,
   expectedPickValue,
   faabBidAdvice,
@@ -50,6 +52,7 @@ import { buildKeeperRankings, keeperCostRound, loadSeasonModel, makeNextSeasonVa
 import { canKeep, fetchSavedRules } from "@/lib/leagueRules";
 import { loadManagerTendencies } from "@/lib/managerTendencies";
 import { loadDraftReview } from "@/lib/draftReview";
+import { loadBreakoutShortlist } from "@/lib/breakouts";
 import { buildTradeContext, counterOffers, tradeWorth } from "@/lib/tradeTools";
 import { loadTradeSetup } from "@/lib/tradeSetup";
 import { loadTradeHistory } from "@/lib/tradeHistory";
@@ -1729,6 +1732,36 @@ export function registerAppTools(server: McpServer, ctx: UserContext) {
         best_undrafted: review.undrafted.map((u) => ({ player: review.undraftedNames[u.playerId], position: u.position, finish_rank: u.finishRank, points: u.points })),
         lessons: DRAFT_LESSONS,
         method: "ADP = Sleeper's season ADP for the league's scoring. Finish = rank by points above replacement (the best player left after every team's starters, average of the next 3). Kickers and defenses are left out. 12 spots is a low bar: about 9 in 10 players outside round 3 miss or beat ADP by that much.",
+      };
+    })
+  );
+
+  server.registerTool(
+    "breakout_shortlist",
+    {
+      title: "Breakout shortlist (draft prep)",
+      description:
+        "Draft prep: next season's mid-round RB/WR (13th-48th at the position by Sleeper ADP) and TE (13th-24th), the price range where about 12 players a year finish top 12 at their position (the next Bucky Irving / Matthew Golden / Chuba Hubbard). Each player has a profile tier with its 2020-2026 top-12 rate: young depth-chart starter who was an NFL 1st-round pick (28%), young starter in his first 3 seasons (21%), healthy veteran starter (23%), young backup (8%), or red flags (new team, short season: 9%); same-price players averaged 17-18%. Help the person pick 4-6 targets and say why, but be honest: about 1 in 5 hit, price matters most, and the profile is a tie-breaker (as a price bump it cost points in the draft replay), so don't advise reaching more than a few picks. Depth charts are Sleeper's and change all summer. The person stars targets on the app's Breakout shortlist page; Draft day marks them.",
+      inputSchema: {
+        league_id: leagueId,
+        position: z.enum(["RB", "WR", "TE"]).optional().describe("Only this position."),
+        all: z.boolean().optional().describe("true = everyone in the price range; default = young starters and healthy starters only."),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    run(async (a: { league_id?: string; position?: "RB" | "WR" | "TE"; all?: boolean }) => {
+      const { id } = await resolveLeague(ctx, a.league_id);
+      const list = await loadBreakoutShortlist(id);
+      const rows = list.rows.filter((r) => (!a.position || r.position === a.position) && (a.all || r.tier !== "other"));
+      return {
+        season: list.season,
+        note: rows.length ? undefined : "No ADP for that season yet (Sleeper posts it in the spring/summer).",
+        players: rows.map((r) => ({
+          player: r.name, position: r.position, team: r.team, position_adp: `${r.position}${r.positionAdp}`, adp: Math.round(r.adp),
+          profile: r.tier, past_top12_rate: r.hitRate, good: r.good, watch_out: r.flags,
+        })),
+        track_record: BREAKOUT_TRACK_RECORD,
+        last_3_seasons: BREAKOUT_EXAMPLES,
       };
     })
   );

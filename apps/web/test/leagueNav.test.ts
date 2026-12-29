@@ -15,6 +15,7 @@ describe("league navigation", () => {
     expect(tab("/settings")).toBe("draft:Prep");
     expect(tab("/history")).toBe("draft:Prep");
     expect(tab("/draft-review")).toBe("draft:Prep");
+    expect(tab("/breakouts")).toBe("draft:Prep");
     expect(tab("/keepers")).toBe("draft:Keepers");
     expect(tab("/keepers/log")).toBe("draft:Keepers");
     expect(tab("/simulate")).toBe("draft:Draft plan");

@@ -1,6 +1,7 @@
 "use client";
 
 import { PlayerTags } from "@/components/player-tags";
+import { readTargets, upcomingDraftSeason, type BreakoutTargets } from "@/lib/breakoutTargets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { availabilityAtNextPick, postDraftOdds, recommendPick, rosterScore, starterImpact, type Availability, type Recommendation, type RoomPlayer } from "@fantasy-labs/engine";
 import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
@@ -160,6 +161,8 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
       window.removeEventListener("online", now);
     };
   }, [refresh]);
+  const [targets, setTargets] = useState<BreakoutTargets>({});
+  useEffect(() => setTargets(readTargets(leagueId, upcomingDraftSeason())), [leagueId]);
   useEffect(() => {
     try {
       setAlertsOn(localStorage.getItem("fdl-draft-alerts") === "on");
@@ -899,6 +902,7 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                         <td>
                           <PlayerName id={p.id} name={p.name} /> <span className="text-xs text-fg-subtle">{p.position} · {p.team ?? "FA"}</span>
                           <PlayerTags player={p} />
+                          {targets[p.sleeper_player_id ?? p.id] && <span title={targets[p.sleeper_player_id ?? p.id].note || "Your breakout target"} className="ml-1 rounded bg-warn-500/15 px-1 text-[10px] text-warn-300">★ target</span>}
                           {needPositions.has(p.position ?? "") && fit > 0.5 && <span className="ml-1 rounded bg-accent-500/15 px-1 text-[10px] text-accent-300">need</span>}
                         </td>
                         <td className="text-right">{fmt(p.weekly)}</td>

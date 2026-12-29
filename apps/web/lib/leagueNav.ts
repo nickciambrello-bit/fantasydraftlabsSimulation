@@ -24,7 +24,7 @@ export function sectionForPath(pathname: string, leagueId: string): LeagueSectio
 type SubTab = { label: string; path: string; match: string[] };
 export const SUB_TABS: Record<LeagueSectionKey, SubTab[]> = {
   draft: [
-    { label: "Prep", path: "", match: ["", "/settings", "/history", "/draft-review"] },
+    { label: "Prep", path: "", match: ["", "/settings", "/history", "/draft-review", "/breakouts"] },
     { label: "Keepers", path: "/keepers", match: ["/keepers"] },
     { label: "Draft plan", path: "/simulate", match: ["/simulate", "/draft-plans"] },
     { label: "Pick your slot", path: "/draft-slots", match: ["/draft-slots"] },

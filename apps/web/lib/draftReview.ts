@@ -30,7 +30,7 @@ export function adpKeyFor(league: Pick<SleeperLeague, "scoring_settings" | "rost
   return rec >= 1 ? "adp_ppr" : rec > 0 ? "adp_half_ppr" : "adp_std";
 }
 
-async function fetchSeasonAdp(season: number, key: string): Promise<Record<string, number>> {
+export async function fetchSeasonAdp(season: number, key: string): Promise<Record<string, number>> {
   const q = POSITIONS.map((p) => `position[]=${p}`).join("&");
   const res = await fetch(`https://api.sleeper.com/projections/nfl/${season}?season_type=regular&${q}`, { next: { revalidate: 86400 } });
   if (!res.ok) throw new Error("Could not load Sleeper's ADP for that season.");
