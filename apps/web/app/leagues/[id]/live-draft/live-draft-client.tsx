@@ -3,7 +3,7 @@
 import { PlayerTags } from "@/components/player-tags";
 import { readTargets, upcomingDraftSeason, type BreakoutTargets } from "@/lib/breakoutTargets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { availabilityAtNextPick, postDraftOdds, recommendPick, rosterScore, starterImpact, type Availability, type Recommendation, type RoomPlayer } from "@fantasy-labs/engine";
+import { availabilityAtNextPick, postDraftOdds, recommendPick, rosterScore, starterImpact, targetAlerts, TARGET_REACH_LIMIT, type Availability, type Recommendation, type RoomPlayer } from "@fantasy-labs/engine";
 import type { DraftRoomSetup } from "@/app/api/leagues/[id]/draft-room/route";
 import type { DraftDiscovery } from "@/lib/draftDiscovery";
 import { buildLiveState, buildPool, parseDraftId, rosterNeeds, slotFits, slotLabel, type LiveDraft, type LivePick, type LiveTradedPick } from "@/lib/liveDraft";
@@ -91,6 +91,8 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
   const [search, setSearch] = useState("");
   const [rec, setRec] = useState<{ key: string; result: Recommendation } | null>(null);
   const [avail, setAvail] = useState<{ key: string; result: Availability } | null>(null);
+  // On the clock: chance each starred target lasts to the pick after this one.
+  const [targetAvail, setTargetAvail] = useState<{ key: string; result: Availability } | null>(null);
   const [alertsOn, setAlertsOn] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   const alerted = useRef<string>("");
@@ -332,10 +334,26 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
         seed: key,
       });
       setAvail({ key, result: a });
+      const starred = state.available.filter((p) => targets[p.sleeper_player_id ?? p.id]);
+      if (myTurn && starred.length) {
+        setTargetAvail({
+          key,
+          result: availabilityAtNextPick({
+            available: state.available,
+            rosters: state.rosters,
+            picks: state.remaining.slice(1),
+            userTeam,
+            profiles,
+            rounds: state.board.length / Math.max(1, state.bySlot.length),
+            rollouts: 200,
+            seed: `${key}|targets`,
+          }),
+        });
+      }
     }, 30);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, myTurn]);
+  }, [key, myTurn, targets]);
 
   const n = state?.bySlot.length ?? 12;
   const teamName = (id: string) => {
@@ -449,6 +467,19 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
         .sort((a, b) => b.fit - a.fit)
         .slice(0, 3)
     : [];
+  const decision = myTurn ? onClock : nextMine;
+  const laterPick = myTurn && state && userTeam ? state.remaining.slice(1).find((p) => p.teamId === userTeam) ?? null : nextMine;
+  const alerts =
+    state && decision && Object.keys(targets).length
+      ? targetAlerts({
+          available: state.available,
+          targetIds: new Set(Object.keys(targets)),
+          decisionPick: decision.overall,
+          onClock: myTurn,
+          hasLaterPick: !!laterPick,
+          lasts: myTurn ? (targetAvail?.key === key ? targetAvail.result.chance : null) : chance,
+        })
+      : [];
   const top = rec?.key === key ? rec.result.results[0] : null;
   const alt = rec?.key === key ? rec.result.results[1] : null;
 
@@ -736,6 +767,38 @@ export default function LiveDraftClient({ leagueId, rankingSources }: { leagueId
                 </>
               )}
             </div>
+          )}
+
+          {alerts.length > 0 && decision && (
+            <section className="rounded-xl border border-warn-500/30 bg-warn-500/5 p-4 text-sm">
+              <p className="text-xs uppercase tracking-wide text-warn-300/90">
+                ★ Breakout targets in range of {myTurn ? "this pick" : "your next pick"} · {pickLabel(decision)}
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {alerts.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span>
+                      <b><PlayerName id={a.id} name={a.name} /></b> <span className="text-xs text-fg-subtle">{a.position} · board #{a.rank}</span>
+                      {targets[a.targetId]?.note ? <span className="ml-1 text-xs text-fg-muted">“{targets[a.targetId].note}”</span> : null}
+                    </span>
+                    <span className={a.verdict === "take-now" ? "font-medium text-warn-300" : a.verdict === "can-wait" ? "text-good-300" : "text-fg-muted"}>
+                      {a.verdict === "watch"
+                        ? `${a.lasts === null ? "-" : pct(a.lasts)} chance he's there at your pick${a.reach > 0 ? ` (${a.reach} picks early)` : ""}`
+                        : a.verdict === "can-wait"
+                          ? `Can wait: ${pct(a.lasts ?? 0)} he lasts to ${laterPick ? pickLabel(laterPick) : "your next pick"}`
+                          : !laterPick
+                            ? "Take now: your last pick"
+                            : a.lasts === null
+                              ? "Working out if he lasts..."
+                              : `Consider now: only ${pct(a.lasts)} he lasts to ${pickLabel(laterPick)}${a.reach > 0 ? ` (${a.reach} picks early)` : ""}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-fg-subtle">
+                Shows players you starred on the Breakout shortlist once they&apos;re within {TARGET_REACH_LIMIT} picks of your pick. Use it as a tie-breaker: young starters hit about 1 in 5, so only reach a few picks.
+              </p>
+            </section>
           )}
 
           {myTurn && (
