@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakoutShortlist, classifyBreakout, type BreakoutCandidate } from "../src";
+import { breakoutShortlist, classifyBreakout, targetAlerts, type BreakoutCandidate } from "../src";
 
 const c = (o: Partial<BreakoutCandidate>): BreakoutCandidate => ({
   id: "x", name: "X", position: "WR", team: "AAA", positionAdp: 20, adp: 50, yearsExp: 1, depthOrder: 1, nflRound: 1, newTeam: false, gamesLastSeason: 16, ...o,
@@ -35,5 +35,29 @@ describe("breakoutShortlist", () => {
       c({ id: "young2", adp: 60 }),
     ]);
     expect(list.map((r) => r.id)).toEqual(["young2", "young1", "vet"]);
+  });
+});
+
+describe("targetAlerts", () => {
+  const pool = [
+    { id: "a", name: "A", position: "WR", rank: 30 },
+    { id: "b", name: "B", position: "RB", rank: 40 },
+    { id: "c", name: "C", position: "TE", rank: 60 },
+    { id: "d", name: "D", position: "WR", rank: 35 },
+  ];
+  it("flags only starred players within reach of the pick, with take-now / can-wait", () => {
+    const alerts = targetAlerts({
+      available: pool,
+      targetIds: new Set(["a", "b", "c"]),
+      decisionPick: 34,
+      onClock: true,
+      hasLaterPick: true,
+      lasts: new Map([["a", 0.1], ["b", 0.7], ["c", 0.95]]),
+    });
+    expect(alerts.map((x) => [x.id, x.verdict, x.reach])).toEqual([["a", "take-now", -4], ["b", "can-wait", 6]]);
+  });
+  it("says watch when it's not your pick, and take-now on your last pick", () => {
+    expect(targetAlerts({ available: pool, targetIds: new Set(["a"]), decisionPick: 30, onClock: false, hasLaterPick: true, lasts: null })[0].verdict).toBe("watch");
+    expect(targetAlerts({ available: pool, targetIds: new Set(["b"]), decisionPick: 40, onClock: true, hasLaterPick: false, lasts: null })[0]).toMatchObject({ verdict: "take-now", lasts: 0 });
   });
 });

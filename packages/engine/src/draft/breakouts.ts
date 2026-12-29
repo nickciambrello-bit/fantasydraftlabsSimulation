@@ -109,3 +109,50 @@ export function breakoutShortlist(candidates: readonly BreakoutCandidate[]): Bre
     .map(classifyBreakout)
     .sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || a.adp - b.adp);
 }
+
+/** How many picks early a target may be taken: "reach only a few picks" (steals/busts research). */
+export const TARGET_REACH_LIMIT = 8;
+
+export type TargetAlert = {
+  id: string;
+  /** The id he was starred under (Sleeper id when there is one). */
+  targetId: string;
+  name: string;
+  position: string | null;
+  /** His spot on the draft board (value rank, about his ADP). */
+  rank: number;
+  /** Picks early you'd be taking him at the decision pick (0 or less = at or past his board spot). */
+  reach: number;
+  /** Chance he's still there at the pick after the decision pick (null = no later pick, or not worked out yet). */
+  lasts: number | null;
+  /** take-now: on the clock and he likely won't last. can-wait: on the clock and he likely lasts. watch: not your pick yet. */
+  verdict: "take-now" | "can-wait" | "watch";
+};
+
+/**
+ * Starred breakout targets that have come into range of a pick: on the board by `decisionPick`
+ * plus TARGET_REACH_LIMIT. `lasts` is the chance each one survives to your pick after that one
+ * (on the clock) or to your next pick (not on the clock). Display only: it never changes the pick advice.
+ */
+export function targetAlerts(input: {
+  available: readonly { id: string; name: string; position: string | null; rank: number; sleeper_player_id?: string | null }[];
+  targetIds: ReadonlySet<string>;
+  decisionPick: number;
+  onClock: boolean;
+  hasLaterPick: boolean;
+  lasts: ReadonlyMap<string, number> | null;
+  reachLimit?: number;
+}): TargetAlert[] {
+  const limit = input.reachLimit ?? TARGET_REACH_LIMIT;
+  const out: TargetAlert[] = [];
+  for (const p of input.available) {
+    const targetId = input.targetIds.has(p.sleeper_player_id ?? p.id) ? p.sleeper_player_id ?? p.id : p.id;
+    if (!input.targetIds.has(targetId)) continue;
+    const reach = p.rank - input.decisionPick;
+    if (reach > limit) continue;
+    const lasts = !input.hasLaterPick ? 0 : input.lasts ? input.lasts.get(p.id) ?? 0 : null;
+    const verdict = !input.onClock ? "watch" : lasts !== null && lasts >= 0.5 ? "can-wait" : "take-now";
+    out.push({ id: p.id, targetId, name: p.name, position: p.position, rank: p.rank, reach, lasts, verdict });
+  }
+  return out.sort((a, b) => a.rank - b.rank);
+}
