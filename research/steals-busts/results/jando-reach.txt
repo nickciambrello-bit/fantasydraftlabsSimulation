@@ -1,0 +1,23 @@
+season      2022  2023  2024  2025  2026    n
+b                                            
+fell 15+    -5.8 -24.5   0.1   0.9  -1.1   90
+fell 5-15    2.6 -16.5   0.5 -27.9  -3.0   91
+near ADP     6.0  -4.7  -7.0  -1.4  -6.4  219
+reach 5-15  14.5   6.8  20.3   2.2  -4.0  171
+reach 15+   -5.2  12.5  19.7  -0.5   2.3  190
+                 name position    adp  finish     pts  games  rookie
+8722      Jordan Love       QB  164.6    28.0  311.98     15     0.0
+7854      Bryce Young       QB  234.6    40.0  289.96     15     0.0
+7979      C.J. Stroud       QB  206.6    44.0  285.52     15     0.0
+8669    Braelon Allen       RB  187.1    46.0  163.80     15     0.0
+8679     Kirk Cousins       QB  685.6    50.0  279.66     16     0.0
+8587       Jared Goff       QB  142.9    70.0  256.70     14     0.0
+8229   T.J. Hockenson       TE  180.0    71.0  127.30     14     0.0
+8657       Pat Bryant       WR  223.3    72.0  135.30     11     0.0
+8374  Ollie Gordon II       RB  665.9    78.0  131.00     12     0.0
+8444         Cam Ward       QB  228.1    84.0  248.20     15     0.0
+8494     Justice Hill       RB  220.3    88.0  124.70     15     0.0
+6818   Pat Freiermuth       TE  230.3   107.0  109.00     14     0.0
+7102     Keenan Allen       WR  179.8   113.0  114.80     15     0.0
+7446     Hunter Henry       TE  148.6   115.0  104.90     15     0.0
+7335   Emanuel Wilson       RB  265.7   116.0  112.70     11     0.0

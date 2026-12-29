@@ -293,6 +293,25 @@ export async function fetchFantasyPlayers(keep: Set<string> = new Set()): Promis
   return out;
 }
 
+/** Team, years in the NFL and depth-chart order (1 = listed starter) for every fantasy RB/WR/TE/QB, from Sleeper. */
+export async function fetchDepthInfo(): Promise<Map<string, { name: string; position: string; team: string | null; yearsExp: number | null; depthOrder: number | null }>> {
+  const raw = await sleeperPlayersDb();
+  const out = new Map<string, { name: string; position: string; team: string | null; yearsExp: number | null; depthOrder: number | null }>();
+  for (const [id, p] of Object.entries(raw)) {
+    if (!p?.position || !["QB", "RB", "WR", "TE"].includes(p.position)) continue;
+    // WRs are listed by slot (LWR / RWR / SWR), so the top of any WR slot counts as a starter.
+    const slotOk = p.depth_chart_position === p.position || (p.position === "WR" && /WR$/.test(p.depth_chart_position ?? ""));
+    out.set(id, {
+      name: p.full_name ?? id,
+      position: p.position,
+      team: p.team ?? null,
+      yearsExp: typeof p.years_exp === "number" ? p.years_exp : null,
+      depthOrder: slotOk && typeof p.depth_chart_order === "number" ? p.depth_chart_order : null,
+    });
+  }
+  return out;
+}
+
 /** Name and position by Sleeper player id (fantasy positions only), from the cached player database. */
 export async function fetchPlayerNames(): Promise<Map<string, { name: string; position: string }>> {
   const raw = await sleeperPlayersDb();

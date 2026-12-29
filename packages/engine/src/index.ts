@@ -8,6 +8,8 @@ export * from "./draft/draftPlan";
 export * from "./draft/draftSlots";
 export * from "./draft/postDraft";
 export * from "./draft/signals";
+export * from "./draft/draftReview";
+export * from "./draft/breakouts";
 export * from "./projections/scoring";
 export * from "./projections/outlook";
 export * from "./projections/ours";

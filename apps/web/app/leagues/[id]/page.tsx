@@ -73,6 +73,20 @@ export default async function LeaguePrepPage({ params }: { params: { id: string 
       status: historyCount ? `${historyCount} season${historyCount === 1 ? "" : "s"}` : "Not synced yet",
       done: historyCount > 0,
     },
+    {
+      title: "Breakout shortlist",
+      body: "Mid-round players with the profile of past top-12 surprises (young depth-chart starters). Star your targets for Draft day.",
+      href: `${base}/breakouts`,
+      status: "Pick targets",
+      done: false,
+    },
+    {
+      title: "Last draft review",
+      body: "Last season's steals and busts against ADP, and which of those patterns are worth acting on this year.",
+      href: `${base}/draft-review`,
+      status: "Review",
+      done: false,
+    },
   ];
 
   return (
