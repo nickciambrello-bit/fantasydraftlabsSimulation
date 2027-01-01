@@ -23,6 +23,7 @@ from fdl_proj.dataset import load_history, season_rows  # noqa: E402
 from fdl_proj.model import SeasonModel, score, std_points  # noqa: E402
 from fdl_proj.ranges import apply_ranges, fit_ranges, weekly_ranges  # noqa: E402
 from fdl_proj.sources import describe_sources, nflverse  # noqa: E402
+from fdl_proj.teamctx import add_topdown, fit_coefs, team_context, team_fp_shares  # noqa: E402
 from fdl_proj.weekly import FEATS_V2, RankingModel, WeeklyModel, build_week_rows, ranking_lists, defense_allowed, vegas, weekly_points  # noqa: E402
 
 TRAIN_FROM = 2015
@@ -195,7 +196,14 @@ def weekly_block(season, weekly, hist, now, out_players, all_weeks_csv=None):
     if rows.empty:
         return None
     # Our own weekly rankings (expected half-PPR points, ours only): public rankings page + FantasyPros accuracy entry.
-    rankings = ranking_lists(RankingModel().fit(train_all).predict(rows_all.reset_index(drop=True)))
+    # Team-first features (teamctx.py) from play-by-play: team pace/volume, what the defense allows, his share.
+    seasons = sorted(int(s) for s in hist["season"].unique())
+    off, dfn = team_context(range(seasons[0] - 1, season + 1))
+    coef = fit_coefs(off, dfn, train_all, wp, seasons)
+    shares = team_fp_shares(wp)
+    train_td = add_topdown(train_all, off, dfn, shares, coef)
+    rows_td = add_topdown(rows_all.reset_index(drop=True), off, dfn, shares, coef)
+    rankings = ranking_lists(RankingModel().fit(train_td).predict(rows_td))
     pr = m.predict(rows)
     pr["implied"] = rows["implied"].values
     pr["def_rel"] = rows["def_rel"].values

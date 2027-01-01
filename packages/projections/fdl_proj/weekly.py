@@ -263,9 +263,15 @@ class WeeklyModel:
 # ---- Weekly rankings (our own numbers only), graded the FantasyPros way: research/fp-accuracy, docs/backtests/fantasypros-accuracy.md
 # Recipe picked on 2021-2025 and confirmed on 2026 weeks 1-12 (not used to pick it): v3 features incl. walk-ons, a smoother
 # model (bigger leaves), 20% of the season-to-date average mixed in, times the chance he plays.
-RANK_FEATS = FEATS_V3
+# Jan 2027: + team-first features (teamctx.py: team pace/plays/pass rate, what the defense allows, expected volume x his
+# share), averaged over 5 seeds. 2026 wk 1-16 +1.17% -> +0.66% vs consensus, 2021-25 +0.52% -> +0.47%
+# (docs/backtests/top-down-rankings.md).
+from .teamctx import TD_FEATS  # noqa: E402
+
+RANK_FEATS = FEATS_V3 + TD_FEATS
 RANK_PARAMS = {"min_samples_leaf": 200, "max_leaf_nodes": 15}
 RANK_TO_DATE = 0.2
+RANK_SEEDS = (0, 1, 2, 3, 4)
 
 
 def to_date_avg(rows: pd.DataFrame, rec: float = 0.5) -> pd.Series:
@@ -279,15 +285,18 @@ class RankingModel:
     """Points if he plays (smoother weekly model + season-to-date) and the chance he plays; ranks use their product."""
 
     def fit(self, rows: pd.DataFrame) -> "RankingModel":
-        self.pts = WeeklyModel(RANK_FEATS)
-        self.pts.params = RANK_PARAMS
-        self.pts.fit(rows)
+        """rows need the team-first columns (teamctx.add_topdown)."""
+        self.pts = []
+        for sd in RANK_SEEDS:
+            m = WeeklyModel(RANK_FEATS)
+            m.params = {**RANK_PARAMS, "random_state": sd}
+            self.pts.append(m.fit(rows))
         self.play = PlayModel().fit(rows)
         return self
 
     def predict(self, rows: pd.DataFrame) -> pd.DataFrame:
-        p = self.pts.predict(rows)
-        model = p["p_std"] + 0.5 * p["p_rec"]
+        ps = [m.predict(rows) for m in self.pts]
+        model = pd.Series(np.mean([(p["p_std"] + 0.5 * p["p_rec"]).to_numpy() for p in ps], axis=0), index=rows.index)
         td = to_date_avg(rows).fillna(model)
         out = rows[["gsis_id", "sleeper_id", "full_name", "position", "team", "opp", "week", "inj", "walk_on"]].copy()
         out["pts"] = ((1 - RANK_TO_DATE) * model + RANK_TO_DATE * td).values

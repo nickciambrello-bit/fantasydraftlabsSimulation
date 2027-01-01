@@ -19,7 +19,7 @@ weekly, _, _ = load_history(2025, 2026)
 wp = weekly_points(weekly)
 vg, dfa = vegas(nflverse.schedules()), defense_allowed(wp)
 inj = nflverse.injuries(2026); inj["season"] = 2026
-new = build_week_rows(2026, pre, wp, vg, dfa, inj, range(1, 15), nflverse.snap_counts(2026), with_walk_ons=True)
+new = build_week_rows(2026, pre, wp, vg, dfa, inj, range(1, 19), nflverse.snap_counts(2026), with_walk_ons=True)
 done = a.groupby("week").size()
 new = new[new.week.isin(done[done >= 250].index)]
 off, dfn = td.team_context(range(2025, 2027))
@@ -36,7 +36,7 @@ VOL = ["x_plays", "x_db", "x_rush", "x_tgt", "x_car", "x_att"]
 play = PlayModel().fit(old).predict(new)
 for name, feats, seeds in (("current", FEATS_V3, (0,)), ("current x5", FEATS_V3, (0, 1, 2, 3, 4)),
                            ("volume", FEATS_V3 + VOL, (0,)), ("volume x5", FEATS_V3 + VOL, (0, 1, 2, 3, 4)),
-                           ("all top-down", FEATS_V3 + td.TD_FEATS, (0,))):
+                           ("all top-down", FEATS_V3 + td.TD_FEATS, (0,)), ("all top-down x5", FEATS_V3 + td.TD_FEATS, (0, 1, 2, 3, 4))):
     ps = []
     for sd in seeds:
         m = WeeklyModel(feats); m.params = dict(min_samples_leaf=200, max_leaf_nodes=15, random_state=sd); m.fit(old)
