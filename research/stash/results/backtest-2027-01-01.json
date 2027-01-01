@@ -1,0 +1,290 @@
+{
+ "2021": {
+  "decisions": 27184,
+  "leagues": 197,
+  "avgGain": {
+   "current": 0.19,
+   "topBackup": -1.85,
+   "stash": -0.23
+  },
+  "stashVsCurrent": {
+   "mean": -0.42,
+   "lo": -0.83,
+   "hi": -0.12
+  },
+  "stashVsTopBackup": {
+   "mean": 1.62,
+   "lo": 1.18,
+   "hi": 2.24
+  },
+  "samePickAsCurrent": 0.23,
+  "samePickAsTopBackup": 0.51,
+  "backupPicks": 23705,
+  "predictedSat": 0.47,
+  "actualSat": 0.38
+ },
+ "2021 nothing-helps": {
+  "decisions": 20591,
+  "leagues": 196,
+  "avgGain": {
+   "current": -0.98,
+   "topBackup": -1.94,
+   "stash": -1.48
+  },
+  "stashVsCurrent": {
+   "mean": -0.5,
+   "lo": -1.03,
+   "hi": -0.14
+  },
+  "stashVsTopBackup": {
+   "mean": 0.45,
+   "lo": 0.3,
+   "hi": 0.63
+  },
+  "samePickAsCurrent": 0.02,
+  "samePickAsTopBackup": 0.64,
+  "backupPicks": 20567,
+  "predictedSat": 0.47,
+  "actualSat": 0.38
+ },
+ "2022": {
+  "decisions": 27242,
+  "leagues": 192,
+  "avgGain": {
+   "current": 0.22,
+   "topBackup": -2.56,
+   "stash": -0.59
+  },
+  "stashVsCurrent": {
+   "mean": -0.81,
+   "lo": -1.11,
+   "hi": -0.57
+  },
+  "stashVsTopBackup": {
+   "mean": 1.97,
+   "lo": 1.73,
+   "hi": 2.21
+  },
+  "samePickAsCurrent": 0.2,
+  "samePickAsTopBackup": 0.54,
+  "backupPicks": 25227,
+  "predictedSat": 0.48,
+  "actualSat": 0.15
+ },
+ "2022 nothing-helps": {
+  "decisions": 22325,
+  "leagues": 192,
+  "avgGain": {
+   "current": -0.76,
+   "topBackup": -2.53,
+   "stash": -1.66
+  },
+  "stashVsCurrent": {
+   "mean": -0.9,
+   "lo": -1.25,
+   "hi": -0.62
+  },
+  "stashVsTopBackup": {
+   "mean": 0.87,
+   "lo": 0.76,
+   "hi": 0.98
+  },
+  "samePickAsCurrent": 0.06,
+  "samePickAsTopBackup": 0.63,
+  "backupPicks": 22311,
+  "predictedSat": 0.48,
+  "actualSat": 0.12
+ },
+ "2023": {
+  "decisions": 22572,
+  "leagues": 180,
+  "avgGain": {
+   "current": 5.9,
+   "topBackup": -3.68,
+   "stash": 4.99
+  },
+  "stashVsCurrent": {
+   "mean": -0.91,
+   "lo": -1.08,
+   "hi": -0.79
+  },
+  "stashVsTopBackup": {
+   "mean": 8.67,
+   "lo": 7.54,
+   "hi": 9.88
+  },
+  "samePickAsCurrent": 0.54,
+  "samePickAsTopBackup": 0.3,
+  "backupPicks": 16128,
+  "predictedSat": 0.49,
+  "actualSat": 0.24
+ },
+ "2023 nothing-helps": {
+  "decisions": 10610,
+  "leagues": 179,
+  "avgGain": {
+   "current": -1.34,
+   "topBackup": -3.24,
+   "stash": -2.94
+  },
+  "stashVsCurrent": {
+   "mean": -1.61,
+   "lo": -1.98,
+   "hi": -1.35
+  },
+  "stashVsTopBackup": {
+   "mean": 0.29,
+   "lo": 0.2,
+   "hi": 0.38
+  },
+  "samePickAsCurrent": 0.08,
+  "samePickAsTopBackup": 0.55,
+  "backupPicks": 10546,
+  "predictedSat": 0.49,
+  "actualSat": 0.22
+ },
+ "2024": {
+  "decisions": 28591,
+  "leagues": 197,
+  "avgGain": {
+   "current": -0.73,
+   "topBackup": -1.55,
+   "stash": -1.05
+  },
+  "stashVsCurrent": {
+   "mean": -0.32,
+   "lo": -0.45,
+   "hi": -0.23
+  },
+  "stashVsTopBackup": {
+   "mean": 0.5,
+   "lo": 0.4,
+   "hi": 0.67
+  },
+  "samePickAsCurrent": 0.15,
+  "samePickAsTopBackup": 0.59,
+  "backupPicks": 26320,
+  "predictedSat": 0.46,
+  "actualSat": 0.1
+ },
+ "2024 nothing-helps": {
+  "decisions": 24534,
+  "leagues": 197,
+  "avgGain": {
+   "current": -1.13,
+   "topBackup": -1.59,
+   "stash": -1.53
+  },
+  "stashVsCurrent": {
+   "mean": -0.4,
+   "lo": -0.54,
+   "hi": -0.29
+  },
+  "stashVsTopBackup": {
+   "mean": 0.06,
+   "lo": 0.03,
+   "hi": 0.11
+  },
+  "samePickAsCurrent": 0.04,
+  "samePickAsTopBackup": 0.66,
+  "backupPicks": 24497,
+  "predictedSat": 0.46,
+  "actualSat": 0.09
+ },
+ "2025": {
+  "decisions": 27144,
+  "leagues": 191,
+  "avgGain": {
+   "current": -0.69,
+   "topBackup": -3.35,
+   "stash": -1.87
+  },
+  "stashVsCurrent": {
+   "mean": -1.18,
+   "lo": -1.37,
+   "hi": -1.01
+  },
+  "stashVsTopBackup": {
+   "mean": 1.48,
+   "lo": 1.15,
+   "hi": 1.88
+  },
+  "samePickAsCurrent": 0.18,
+  "samePickAsTopBackup": 0.64,
+  "backupPicks": 25207,
+  "predictedSat": 0.45,
+  "actualSat": 0.07
+ },
+ "2025 nothing-helps": {
+  "decisions": 22076,
+  "leagues": 191,
+  "avgGain": {
+   "current": -2.01,
+   "topBackup": -3.42,
+   "stash": -3.29
+  },
+  "stashVsCurrent": {
+   "mean": -1.28,
+   "lo": -1.49,
+   "hi": -1.08
+  },
+  "stashVsTopBackup": {
+   "mean": 0.13,
+   "lo": 0.1,
+   "hi": 0.18
+  },
+  "samePickAsCurrent": 0.04,
+  "samePickAsTopBackup": 0.75,
+  "backupPicks": 22049,
+  "predictedSat": 0.44,
+  "actualSat": 0.05
+ },
+ "2026": {
+  "decisions": 15162,
+  "leagues": 200,
+  "avgGain": {
+   "current": 7.18,
+   "topBackup": 2.67,
+   "stash": 5.9
+  },
+  "stashVsCurrent": {
+   "mean": -1.28,
+   "lo": -1.44,
+   "hi": -1.04
+  },
+  "stashVsTopBackup": {
+   "mean": 3.23,
+   "lo": 2.65,
+   "hi": 3.82
+  },
+  "samePickAsCurrent": 0.49,
+  "samePickAsTopBackup": 0.49,
+  "backupPicks": 10992,
+  "predictedSat": 0.46,
+  "actualSat": 0.36
+ },
+ "2026 nothing-helps": {
+  "decisions": 8182,
+  "leagues": 196,
+  "avgGain": {
+   "current": 1.74,
+   "topBackup": -0.02,
+   "stash": -0.29
+  },
+  "stashVsCurrent": {
+   "mean": -2.02,
+   "lo": -2.37,
+   "hi": -1.65
+  },
+  "stashVsTopBackup": {
+   "mean": -0.27,
+   "lo": -0.52,
+   "hi": -0.02
+  },
+  "samePickAsCurrent": 0.12,
+  "samePickAsTopBackup": 0.7,
+  "backupPicks": 8130,
+  "predictedSat": 0.48,
+  "actualSat": 0.36
+ }
+}
