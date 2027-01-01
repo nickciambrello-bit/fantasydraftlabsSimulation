@@ -45,7 +45,27 @@ current = +0.52% and + volume = +0.47%. Every gain above is inside that range.
 | + expected volume | -0.89% | +1.32% |
 | + all team-first features | -1.73% | +0.70% |
 
-## Verdict
+## Re-check through 2026 week 16 and switch (Jan 2027)
+
+Same test with 4 more weeks, every version averaged over 5 seeds so seed noise is out of the comparison:
+
+| Version (5-seed average) | 2021-25 Fri | 2021-25 Sun | 2026 wk 1-16 Fri | 2026 wk 1-16 Sun |
+|---|---|---|---|---|
+| Current recipe | -1.50% | +0.52% | -0.53% | +1.17% |
+| + expected volume only | -1.53% | +0.47% | -0.51% | +1.17% |
+| **+ all team-first features** | **-1.54%** | **+0.47%** | **-0.99%** | **+0.66%** |
+
+Fixed before this run: the fantasy-point share was only filled in for weeks the player went on to play (it came from that
+week's own stat row), which a live projection can never know. It is now his share through his last game before the
+week, carried forward through weeks he sat. The inactives-known column did not move; the Friday column gave up a little.
+
+**Shipped (Nick chose "switch it", Jan 1 2027):** the public weekly rankings (`RankingModel`) now use all team-first
+features, averaged over 5 seeds. Code moved to `packages/projections/fdl_proj/teamctx.py`; the daily build adds them
+from play-by-play. The app's weekly blend (Sleeper + ESPN + ours) is unchanged. Tie over 2021-25 (ahead 3 of 5
+seasons), about half a point better than consensus-gap this season.
+
+## Verdict (Dec 2026, before the re-check)
+
 
 **No change shipped.** Team volume is already mostly priced in by the Vegas total, the spread and the player's recent
 shares, which the model had. Expected volume and the straight top-down blend did not help; averaging model runs did not

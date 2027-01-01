@@ -206,3 +206,15 @@ class Inactives(unittest.TestCase):
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
         from apply_inactives import apply
         self.assertEqual(apply({"week": None}, {"a": "Out"}, "x"), 0)
+
+
+class TeamFirst(unittest.TestCase):
+    def test_fp_share_known_before_the_week_even_if_he_sits(self):
+        from fdl_proj.teamctx import team_fp_shares
+        wp = pd.DataFrame({"season": 2026, "week": [1, 1, 2, 3, 3], "team": "KC", "gsis_id": ["a", "b", "b", "a", "b"],
+                           "half": [10.0, 30.0, 20.0, 5.0, 15.0]})
+        s = team_fp_shares(wp).set_index(["gsis_id", "week"])["fp_share"]
+        self.assertTrue(np.isnan(s[("a", 1)]))  # nothing played yet
+        self.assertAlmostEqual(s[("a", 2)], 10 / 40)  # from week 1 only
+        self.assertAlmostEqual(s[("a", 3)], 10 / 40)  # sat out week 2: carried forward, not missing
+        self.assertAlmostEqual(s[("a", 4)], 15 / 60)  # weeks 1 and 3
