@@ -7,6 +7,7 @@ import { withLiveStatus, type InjuryInfo } from "./injuries";
 import { fetchInjuryReport, fetchPlayerProfile } from "./players";
 import { gameRows, isStoredWriteups, pickWriteup, writeupFacts, type PlayerCardData, type SleeperWeekEntry, type StoredWriteups, type WriteupFacts } from "./playerCard";
 import { fetchWeekProjections, ourWeekPointsFor, projectedPoints, sleeperProjectedPoints, WILL_NOT_PLAY, type WeekProjection } from "./sleeperSeason";
+import { signalOrNoise } from "./signalNoise";
 import storedWriteups from "@/data/player-writeups.json";
 
 /** Sleeper's stat lines for one player, week by week (cached for an hour). */
@@ -17,6 +18,20 @@ export async function fetchPlayerWeeks(id: string, season: number): Promise<Reco
   if (!res.ok) return {};
   const data = await res.json();
   return data && typeof data === "object" ? data : {};
+}
+
+/** Sleeper's stored weekly projections for one player (week 1 = what we expected before the season; cached for a day). */
+export async function fetchPlayerProjectionWeeks(id: string, season: number): Promise<Record<string, SleeperWeekEntry>> {
+  try {
+    const res = await fetch(`https://api.sleeper.com/projections/nfl/player/${encodeURIComponent(id)}?season_type=regular&season=${season}&grouping=week`, {
+      next: { revalidate: 86400 },
+    });
+    if (!res.ok) return {};
+    const data = await res.json();
+    return data && typeof data === "object" ? data : {};
+  } catch {
+    return {};
+  }
 }
 
 // Claude's weekly notes live on a data branch of this (public) repo, so a new
@@ -73,12 +88,13 @@ export async function loadPlayerCard(opts: {
   skipNotes?: boolean;
 }): Promise<{ card: PlayerCardData; facts: WriteupFacts } | null> {
   const { id, season, week, scoring } = opts;
-  const [info, raw, projections, report, notes] = await Promise.all([
+  const [info, raw, projections, report, notes, projWeeks] = await Promise.all([
     fetchPlayerProfile(id),
     fetchPlayerWeeks(id, season),
     opts.projections ?? weekProjectionsCached(season, week).catch(() => new Map<string, WeekProjection>()),
     opts.injuryReport ?? fetchInjuryReport(season).catch(() => new Map<string, InjuryInfo>()),
     opts.skipNotes ? null : fetchStoredWriteups(),
+    opts.skipNotes ? {} : fetchPlayerProjectionWeeks(id, season),
   ]);
   if (!info) return null;
   const { profile, depth } = info;
@@ -131,6 +147,7 @@ export async function loadPlayerCard(opts: {
     seasonAvg: played.length ? Math.round((played.reduce((a, g) => a + (g.points ?? 0), 0) / played.length) * 10) / 10 : null,
     depth: depth.slice(0, profile.position === "WR" ? 6 : 4).map((d) => ({ id: d.id, name: d.name, order: d.depthOrder, injuryStatus: d.injuryStatus, isThis: d.id === id })),
     writeup: pickWriteup(notes, season, week, id, facts),
+    signal: signalOrNoise({ position: profile.position, week, stats: raw, projections: projWeeks, scoring }),
   };
   // Keep him on his own depth chart even when he's further down than the rows shown.
   if (!card.depth.some((d) => d.isThis)) {
