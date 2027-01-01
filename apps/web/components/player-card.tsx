@@ -17,6 +17,7 @@ import type { PlayerCardData } from "@/lib/playerCard";
 import { compareHref, MAX_COMPARE, parseIds } from "@/lib/compare";
 import { Hint } from "./hint";
 import { InjuryTag } from "./injury-tag";
+import { SignalNoiseView } from "./signal-noise";
 import { WeekOutlookView } from "./week-outlook-view";
 
 export type CompareOption = { id: string; name: string; /** Short reason, e.g. "their QB" or "bench". */ label?: string };
@@ -363,6 +364,8 @@ function CardBody({ data }: { data: PlayerCardData }) {
       </section>
 
       <WeekByWeek data={data} />
+
+      {data.signal && <SignalNoiseView s={data.signal} name={data.name} />}
 
       {data.depth.length > 0 && (
         <section className="mt-5">

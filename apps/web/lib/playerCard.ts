@@ -16,6 +16,7 @@
 
 import { describeInjury, hasInjuryNews, type InjuryInfo } from "./injuries";
 import type { DepthChartRow, PlayerProfile } from "./players";
+import type { SignalNoise } from "./signalNoise";
 import { statPoints } from "./sleeperSeason";
 
 /** One week of Sleeper's per-player stats endpoint (null weeks: bye, or no game logged). */
@@ -351,4 +352,6 @@ export type PlayerCardData = {
   seasonAvg: number | null;
   depth: { id: string; name: string; order: number | null; injuryStatus: string | null; isThis: boolean }[];
   writeup: Writeup;
+  /** "Signal or noise?": expected vs actual and how much to believe (lib/signalNoise.ts). Explanation only; null when too early. */
+  signal?: SignalNoise | null;
 };
