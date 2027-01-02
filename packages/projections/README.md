@@ -9,6 +9,8 @@ Python (numpy, pandas, scikit-learn). Free data only. Method, results and plain-
 | `fdl_proj/model.py` | Season model: opportunity (learned) x efficiency (shrunk to the mean) x games, with a team-volume check |
 | `fdl_proj/weekly.py` | Weekly model: preseason number + season so far + Vegas team total + opponent + injury report |
 | `fdl_proj/ranges.py` | Floors and ceilings calibrated on our own past misses |
+| `fdl_proj/report.py`, `report_data.py`, `supa.py` | Weekly Matchup Report shared layer: defense vs position, player usage, game environment, notes; saved to Supabase by version (docs/weekly-report/README.md) |
+| `scripts/weekly_report.py` | Builds (and with `--upload` saves) the report's shared layer for a season's weeks |
 | `scripts/build.py` | Builds `packages/engine/data/our-projections.json` (run daily by the "Projections" workflow) |
 | `scripts/backtest_season.py` | Projects 2018-2025 from earlier seasons only and grades them; writes the file the draft replay uses |
 | `scripts/backtest_weekly.py` | Same for every week 2021-2025 |

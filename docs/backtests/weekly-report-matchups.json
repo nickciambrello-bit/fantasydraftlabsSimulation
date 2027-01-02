@@ -1,0 +1,377 @@
+{
+ "QB": {
+  "vs_normal|bucket": {
+   "top5_mean": 1.51,
+   "bottom5_mean": -1.46,
+   "middle_mean": -0.08,
+   "gap": 2.97,
+   "top5_above_pct": 52.6,
+   "bottom5_below_pct": 59.1,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 2.0,
+    "2023": 2.02,
+    "2024": 2.44,
+    "2025": 3.47,
+    "2026": 5.26
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_normal|bucket_naive": {
+   "top5_mean": 1.4,
+   "bottom5_mean": -1.45,
+   "middle_mean": -0.06,
+   "gap": 2.85,
+   "top5_above_pct": 51.8,
+   "bottom5_below_pct": 57.9,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 2.02,
+    "2023": 1.04,
+    "2024": 2.68,
+    "2025": 3.36,
+    "2026": 5.57
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_normal|bucket_last5": {
+   "top5_mean": 1.52,
+   "bottom5_mean": -1.35,
+   "middle_mean": -0.11,
+   "gap": 2.87,
+   "top5_above_pct": 53.5,
+   "bottom5_below_pct": 57.6,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 3.87,
+    "2023": 1.71,
+    "2024": 1.04,
+    "2025": 3.85,
+    "2026": 4.06
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_sleeper|bucket": {
+   "top5_mean": -0.97,
+   "bottom5_mean": -2.58,
+   "middle_mean": -1.02,
+   "gap": 1.61,
+   "top5_above_pct": 40.9,
+   "bottom5_below_pct": 66.2,
+   "n_top5": 132,
+   "n_bottom5": 130,
+   "gap_by_season": {
+    "2025": 1.89,
+    "2026": 1.24
+   },
+   "seasons_right_way": 2,
+   "seasons": 2
+  }
+ },
+ "RB": {
+  "vs_normal|bucket": {
+   "top5_mean": 2.17,
+   "bottom5_mean": -1.4,
+   "middle_mean": -0.01,
+   "gap": 3.57,
+   "top5_above_pct": 52.3,
+   "bottom5_below_pct": 62.4,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 6.46,
+    "2023": 1.71,
+    "2024": 3.74,
+    "2025": 1.86,
+    "2026": 4.21
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_normal|bucket_naive": {
+   "top5_mean": 2.09,
+   "bottom5_mean": -1.39,
+   "middle_mean": 0.0,
+   "gap": 3.49,
+   "top5_above_pct": 52.0,
+   "bottom5_below_pct": 62.1,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 5.89,
+    "2023": 1.91,
+    "2024": 3.43,
+    "2025": 2.47,
+    "2026": 3.76
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_normal|bucket_last5": {
+   "top5_mean": 2.18,
+   "bottom5_mean": -1.27,
+   "middle_mean": -0.05,
+   "gap": 3.45,
+   "top5_above_pct": 52.6,
+   "bottom5_below_pct": 60.9,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 4.56,
+    "2023": 3.26,
+    "2024": 3.48,
+    "2025": 3.31,
+    "2026": 2.5
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_sleeper|bucket": {
+   "top5_mean": 0.27,
+   "bottom5_mean": 0.32,
+   "middle_mean": -0.28,
+   "gap": -0.05,
+   "top5_above_pct": 47.7,
+   "bottom5_below_pct": 57.7,
+   "n_top5": 132,
+   "n_bottom5": 130,
+   "gap_by_season": {
+    "2025": -0.37,
+    "2026": 0.34
+   },
+   "seasons_right_way": 1,
+   "seasons": 2
+  }
+ },
+ "WR": {
+  "vs_normal|bucket": {
+   "top5_mean": 0.95,
+   "bottom5_mean": -2.14,
+   "middle_mean": -0.45,
+   "gap": 3.1,
+   "top5_above_pct": 48.0,
+   "bottom5_below_pct": 63.2,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 2.57,
+    "2023": 6.92,
+    "2024": -2.52,
+    "2025": 5.28,
+    "2026": 3.31
+   },
+   "seasons_right_way": 4,
+   "seasons": 5
+  },
+  "vs_normal|bucket_naive": {
+   "top5_mean": 0.81,
+   "bottom5_mean": -1.5,
+   "middle_mean": -0.57,
+   "gap": 2.31,
+   "top5_above_pct": 47.1,
+   "bottom5_below_pct": 62.9,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 1.71,
+    "2023": 6.7,
+    "2024": -3.98,
+    "2025": 3.65,
+    "2026": 3.69
+   },
+   "seasons_right_way": 4,
+   "seasons": 5
+  },
+  "vs_normal|bucket_last5": {
+   "top5_mean": 0.16,
+   "bottom5_mean": -1.95,
+   "middle_mean": -0.29,
+   "gap": 2.11,
+   "top5_above_pct": 45.3,
+   "bottom5_below_pct": 60.9,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 2.89,
+    "2023": 5.36,
+    "2024": -2.18,
+    "2025": 2.93,
+    "2026": 1.45
+   },
+   "seasons_right_way": 4,
+   "seasons": 5
+  },
+  "vs_sleeper|bucket": {
+   "top5_mean": 1.28,
+   "bottom5_mean": -1.1,
+   "middle_mean": 0.35,
+   "gap": 2.38,
+   "top5_above_pct": 48.5,
+   "bottom5_below_pct": 60.0,
+   "n_top5": 132,
+   "n_bottom5": 130,
+   "gap_by_season": {
+    "2025": 3.58,
+    "2026": 1.01
+   },
+   "seasons_right_way": 2,
+   "seasons": 2
+  }
+ },
+ "TE": {
+  "vs_normal|bucket": {
+   "top5_mean": 1.3,
+   "bottom5_mean": -0.41,
+   "middle_mean": 0.37,
+   "gap": 1.72,
+   "top5_above_pct": 49.7,
+   "bottom5_below_pct": 57.6,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 2.51,
+    "2023": -0.59,
+    "2024": 1.25,
+    "2025": 2.88,
+    "2026": 2.68
+   },
+   "seasons_right_way": 4,
+   "seasons": 5
+  },
+  "vs_normal|bucket_naive": {
+   "top5_mean": 1.03,
+   "bottom5_mean": -0.19,
+   "middle_mean": 0.38,
+   "gap": 1.22,
+   "top5_above_pct": 48.0,
+   "bottom5_below_pct": 56.2,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 1.94,
+    "2023": -0.88,
+    "2024": 0.92,
+    "2025": 3.31,
+    "2026": 0.75
+   },
+   "seasons_right_way": 4,
+   "seasons": 5
+  },
+  "vs_normal|bucket_last5": {
+   "top5_mean": 1.35,
+   "bottom5_mean": 0.02,
+   "middle_mean": 0.25,
+   "gap": 1.34,
+   "top5_above_pct": 52.9,
+   "bottom5_below_pct": 54.4,
+   "n_top5": 342,
+   "n_bottom5": 340,
+   "gap_by_season": {
+    "2022": 0.76,
+    "2023": 0.43,
+    "2024": 1.1,
+    "2025": 3.29,
+    "2026": 1.09
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_sleeper|bucket": {
+   "top5_mean": 1.48,
+   "bottom5_mean": -0.02,
+   "middle_mean": 0.86,
+   "gap": 1.5,
+   "top5_above_pct": 53.8,
+   "bottom5_below_pct": 54.6,
+   "n_top5": 132,
+   "n_bottom5": 130,
+   "gap_by_season": {
+    "2025": 1.25,
+    "2026": 1.79
+   },
+   "seasons_right_way": 2,
+   "seasons": 2
+  }
+ },
+ "ALL": {
+  "vs_normal|bucket": {
+   "top5_mean": 1.49,
+   "bottom5_mean": -1.35,
+   "middle_mean": -0.04,
+   "gap": 2.84,
+   "top5_above_pct": 50.7,
+   "bottom5_below_pct": 60.6,
+   "n_top5": 1368,
+   "n_bottom5": 1360,
+   "gap_by_season": {
+    "2022": 3.39,
+    "2023": 2.51,
+    "2024": 1.23,
+    "2025": 3.37,
+    "2026": 3.86
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_normal|bucket_naive": {
+   "top5_mean": 1.33,
+   "bottom5_mean": -1.13,
+   "middle_mean": -0.06,
+   "gap": 2.47,
+   "top5_above_pct": 49.7,
+   "bottom5_below_pct": 59.8,
+   "n_top5": 1368,
+   "n_bottom5": 1360,
+   "gap_by_season": {
+    "2022": 2.89,
+    "2023": 2.19,
+    "2024": 0.76,
+    "2025": 3.2,
+    "2026": 3.44
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_normal|bucket_last5": {
+   "top5_mean": 1.3,
+   "bottom5_mean": -1.14,
+   "middle_mean": -0.05,
+   "gap": 2.44,
+   "top5_above_pct": 51.1,
+   "bottom5_below_pct": 58.5,
+   "n_top5": 1368,
+   "n_bottom5": 1360,
+   "gap_by_season": {
+    "2022": 3.02,
+    "2023": 2.69,
+    "2024": 0.86,
+    "2025": 3.34,
+    "2026": 2.27
+   },
+   "seasons_right_way": 5,
+   "seasons": 5
+  },
+  "vs_sleeper|bucket": {
+   "top5_mean": 0.51,
+   "bottom5_mean": -0.85,
+   "middle_mean": -0.02,
+   "gap": 1.36,
+   "top5_above_pct": 47.7,
+   "bottom5_below_pct": 59.6,
+   "n_top5": 528,
+   "n_bottom5": 520,
+   "gap_by_season": {
+    "2025": 1.59,
+    "2026": 1.1
+   },
+   "seasons_right_way": 2,
+   "seasons": 2
+  }
+ }
+}

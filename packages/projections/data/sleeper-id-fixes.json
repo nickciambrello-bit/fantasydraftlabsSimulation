@@ -1,0 +1,59 @@
+{
+  "about": "Hand-checked gsis_id -> Sleeper id links for players missing from the id maps. Each was checked on birth date + college + position (never on name alone). Add a row when the weekly report run log lists an unlinked player.",
+  "fixes": [
+    {
+      "gsis_id": "00-0040879",
+      "sleeper_id": "13324",
+      "name": "Matthew Hibner",
+      "checked": "2027-01-02 birth 2002-03-09, SMU, TE"
+    },
+    {
+      "gsis_id": "00-0041194",
+      "sleeper_id": "13602",
+      "name": "Jack Strand",
+      "checked": "2027-01-02 birth 2004-06-23, Minnesota State Moorhead, QB"
+    },
+    {
+      "gsis_id": "00-0041081",
+      "sleeper_id": "13516",
+      "name": "Max Bredeson",
+      "checked": "2027-01-02 birth 2002-10-04, Michigan, RB"
+    },
+    {
+      "gsis_id": "00-0040331",
+      "sleeper_id": "12901",
+      "name": "Patrick Herbert",
+      "checked": "2027-01-02 birth 2000-10-18, Oregon, TE"
+    },
+    {
+      "gsis_id": "00-0041376",
+      "sleeper_id": "13603",
+      "name": "Gregory Desrosiers",
+      "checked": "2027-01-02 birth 2001-03-27, Memphis, RB"
+    },
+    {
+      "gsis_id": "00-0041399",
+      "sleeper_id": "13270",
+      "name": "CJ Daniels",
+      "checked": "2027-01-02 birth 2002-01-04, Miami (FL), WR"
+    },
+    {
+      "gsis_id": "00-0040302",
+      "sleeper_id": "12865",
+      "name": "A.J. Henning",
+      "checked": "2027-01-02 birth 2001-09-09, Northwestern, WR"
+    },
+    {
+      "gsis_id": "00-0040406",
+      "sleeper_id": "12907",
+      "name": "Quentin Skinner",
+      "checked": "2027-01-02 birth 2001-12-24, Kansas, WR"
+    },
+    {
+      "gsis_id": "00-0040628",
+      "sleeper_id": "13210",
+      "name": "Drake Dabney",
+      "checked": "2027-01-02 birth 2002-05-14, TCU, TE"
+    }
+  ]
+}
