@@ -14,12 +14,26 @@ import { createRng, type Rng } from "../rng";
 import { SLOT_ELIGIBILITY } from "./simulateSeason";
 import ratioData from "../../data/weekly-ratios.json";
 import { weekRange, weekRatioQuantiles } from "../projections/weekly";
+import { choleskyCorrelation, DEFAULT_LINKS, gameKey, linkBetween, normalCdf, normalInv, type LinkTable } from "./linkedPlayers";
 
 /** Draw weeks from the shape for the player's position and projection size (true) or position only (the old way). */
 export let WEEK_SHAPE_BY_SIZE = true;
 /** For before/after comparisons in backtest scripts. */
 export function setWeekShapeBySize(on: boolean) {
   WEEK_SHAPE_BY_SIZE = on;
+}
+
+/**
+ * Linked players (docs/backtests/linked-players.md): teammates' and opponents' weeks move together
+ * in the sim (a QB and his WR boom together; a defense does badly when the QB it faces booms).
+ * Only players with `team` set are linked. Each player's own range is unchanged.
+ */
+export let LINKED_PLAYERS = false;
+let LINKS: LinkTable = DEFAULT_LINKS;
+/** For before/after comparisons in backtest scripts (and to test a link table measured without some seasons). */
+export function setLinkedPlayers(on: boolean, table?: LinkTable) {
+  LINKED_PLAYERS = on;
+  LINKS = table ?? DEFAULT_LINKS;
 }
 
 const RATIOS = ratioData.quantiles as Record<string, number[]>;
@@ -39,6 +53,10 @@ export type WeeklyPlayer = {
   actual?: number;
   /** His game is over: `actual` is his final score, with no range left. */
   final?: boolean;
+  /** NFL team (DEF: the team itself). Needed for linked players; without it he is drawn on his own. */
+  team?: string | null;
+  /** This week's NFL opponent. */
+  opponent?: string | null;
 };
 
 export type LineupSlot = { slot: string; player: WeeklyPlayer | null };
@@ -55,17 +73,51 @@ export function drawWeekScore(player: WeeklyPlayer, rng: Rng): number {
 function drawFromRange(player: WeeklyPlayer, rng: Rng): number {
   // Shape by position AND projection size (docs/backtests/weekly-projections.md): better-calibrated floors and
   // ceilings than one shape per position. Falls back to the per-position library.
-  const quantiles = (WEEK_SHAPE_BY_SIZE ? weekRatioQuantiles(player.position, player.projection) : null) ?? RATIOS[player.position];
+  const quantiles = shapeFor(player);
   const u = rng.next();
-  if (quantiles) {
-    const x = u * (quantiles.length - 1);
-    const i = Math.floor(x);
-    const ratio = quantiles[i] + (quantiles[Math.min(i + 1, quantiles.length - 1)] - quantiles[i]) * (x - i);
-    return player.projection * ratio;
-  }
+  if (quantiles) return fromQuantiles(player.projection, quantiles, u);
   // K: about +/-45% swing; DEF: about +/-75% and can go negative.
-  const spread = player.position === "DEF" ? 0.75 : 0.45;
-  return player.projection + normal(u, rng.next()) * spread * Math.max(1, player.projection);
+  return player.projection + normal(u, rng.next()) * spreadFor(player) * Math.max(1, player.projection);
+}
+
+function shapeFor(player: WeeklyPlayer): number[] | undefined {
+  return (WEEK_SHAPE_BY_SIZE ? weekRatioQuantiles(player.position, player.projection) : null) ?? RATIOS[player.position];
+}
+
+function spreadFor(player: WeeklyPlayer): number {
+  return player.position === "DEF" ? 0.75 : 0.45;
+}
+
+function fromQuantiles(projection: number, quantiles: number[], u: number): number {
+  const x = u * (quantiles.length - 1);
+  const i = Math.floor(x);
+  const ratio = quantiles[i] + (quantiles[Math.min(i + 1, quantiles.length - 1)] - quantiles[i]) * (x - i);
+  return projection * ratio;
+}
+
+/**
+ * The same draws as playerWeekScores, as standard normal scores: draw k's "how good a week" before
+ * it is turned into points (same seed, same random numbers, so unlinked players are unchanged).
+ */
+function playerWeekNormals(player: WeeklyPlayer, sims: number, seed: number | string, side: string): Float64Array {
+  const rng = createRng(`${seed}|${side}|${player.id}|${player.projection}${scoreKey(player)}`);
+  const quantiles = shapeFor(player);
+  const out = new Float64Array(sims);
+  for (let k = 0; k < sims; k++) {
+    const u = rng.next();
+    out[k] = quantiles ? normalInv(u) : normal(u, rng.next());
+  }
+  return out;
+}
+
+/** Points for a normal score z, from the player's own range (and what he has already scored). */
+function scoreFromNormal(player: WeeklyPlayer, z: number): number {
+  if (player.actual !== undefined && player.final) return player.actual;
+  const quantiles = shapeFor(player);
+  const drawn = quantiles
+    ? fromQuantiles(player.projection, quantiles, Math.min(1 - 1e-12, normalCdf(z)))
+    : player.projection + z * spreadFor(player) * Math.max(1, player.projection);
+  return player.actual !== undefined ? Math.max(player.actual, drawn) : drawn;
 }
 
 /**
@@ -116,6 +168,8 @@ export type MatchupResult = {
   myRange: [number, number];
   /** Per simulated week: did you win (1), lose (0) or tie (0.5). For paired comparisons. */
   outcomes: Float32Array;
+  /** 10th-90th percentile of the opponent's score. */
+  oppRange: [number, number];
 };
 
 export type MatchupOptions = { sims?: number; seed?: number | string };
@@ -152,10 +206,16 @@ export function simulateMatchup(
     if (!s) cache.set(key, (s = playerWeekScores(p, sims, seed, side)));
     return s;
   };
-  const myCols = mine.map((p) => scores(p, "me"));
-  const oppCols = theirs.map((p) => scores(p, "opp"));
+  let myCols = mine.map((p) => scores(p, "me"));
+  let oppCols = theirs.map((p) => scores(p, "opp"));
+  if (LINKED_PLAYERS) {
+    const linked = linkedColumns([...mine.map((p) => ({ p, side: "me" })), ...theirs.map((p) => ({ p, side: "opp" }))], sims, seed, cache);
+    myCols = myCols.map((c, i) => linked[i] ?? c);
+    oppCols = oppCols.map((c, i) => linked[mine.length + i] ?? c);
+  }
   const outcomes = new Float32Array(sims);
   const myScores = new Float64Array(sims);
+  const oppScores = new Float64Array(sims);
   let myTotal = 0, oppTotal = 0, wins = 0;
   for (let k = 0; k < sims; k++) {
     let a = 0, b = 0;
@@ -167,15 +227,78 @@ export function simulateMatchup(
     myTotal += a;
     oppTotal += b;
     myScores[k] = a;
+    oppScores[k] = b;
   }
   const sorted = Array.from(myScores).sort((x, y) => x - y);
+  const oppSorted = Array.from(oppScores).sort((x, y) => x - y);
   return {
     winPct: (wins / sims) * 100,
     myMean: myTotal / sims,
     oppMean: oppTotal / sims,
-    myRange: [sorted[Math.floor(sims * 0.1)], sorted[Math.floor(sims * 0.9)]],
+    myRange: sims ? [sorted[Math.floor(sims * 0.1)], sorted[Math.floor(sims * 0.9)]] : [0, 0],
     outcomes,
+    oppRange: sims ? [oppSorted[Math.floor(sims * 0.1)], oppSorted[Math.floor(sims * 0.9)]] : [0, 0],
   };
+}
+
+/**
+ * Score columns for players who share an NFL game with someone else in the matchup, drawn together
+ * (Gaussian copula, link table from data/player-links.json). Entries for players drawn on their own
+ * are left undefined, so their columns are exactly the independent ones. Within a game, players are
+ * ordered QB, RB, WR, TE, K, DEF (then side, id): the first keeps his own draws, and swapping one
+ * player only changes draws for players in his game listed after him.
+ */
+function linkedColumns(
+  players: { p: WeeklyPlayer; side: string }[],
+  sims: number,
+  seed: number | string,
+  cache: Map<string, Float64Array>
+): (Float64Array | undefined)[] {
+  const out: (Float64Array | undefined)[] = new Array(players.length);
+  const games = new Map<string, number[]>();
+  players.forEach(({ p }, i) => {
+    if (p.actual !== undefined && p.final) return; // nothing left to draw
+    const g = gameKey(p);
+    if (!g) return;
+    const list = games.get(g) ?? [];
+    list.push(i);
+    games.set(g, list);
+  });
+  const POS = ["QB", "RB", "WR", "TE", "K", "DEF"];
+  for (const idx of games.values()) {
+    if (idx.length < 2) continue;
+    idx.sort((a, b) => {
+      const x = players[a], y = players[b];
+      return POS.indexOf(x.p.position) - POS.indexOf(y.p.position) || x.side.localeCompare(y.side) || x.p.id.localeCompare(y.p.id);
+    });
+    const m = idx.map((i) => idx.map((j) => (i === j ? 1 : linkBetween(players[i].p, players[j].p, LINKS))));
+    if (m.every((row, i) => row.every((v, j) => i === j || v === 0))) continue;
+    const L = choleskyCorrelation(m);
+    const keyOf = (i: number) => `${players[i].side}|${players[i].p.id}|${players[i].p.projection}${scoreKey(players[i].p)}`;
+    const normals = idx.map((i) => {
+      const key = `z|${keyOf(i)}`;
+      let z = cache.get(key);
+      if (!z) cache.set(key, (z = playerWeekNormals(players[i].p, sims, seed, players[i].side)));
+      return z;
+    });
+    const groupKey = idx.map(keyOf).join("+");
+    idx.forEach((i, r) => {
+      const key = `link|${groupKey}|${keyOf(i)}`;
+      let col = cache.get(key);
+      if (!col) {
+        col = new Float64Array(sims);
+        const row = L[r];
+        for (let k = 0; k < sims; k++) {
+          let z = 0;
+          for (let j = 0; j <= r; j++) if (row[j] !== 0) z += row[j] * normals[j][k];
+          col[k] = scoreFromNormal(players[i].p, z);
+        }
+        cache.set(key, col);
+      }
+      out[i] = col;
+    });
+  }
+  return out;
 }
 
 /** Both sides of a matchup, each with its own range. */
@@ -195,20 +318,14 @@ export type HeadToHead = {
  * side), so A's win chance is exactly simulateMatchup(a, b).winPct.
  */
 export function headToHead(a: WeeklyPlayer[], b: WeeklyPlayer[], options: MatchupOptions & { cache?: Map<string, Float64Array> } = {}): HeadToHead {
-  const sims = options.sims ?? 10000;
   const cache = options.cache ?? new Map<string, Float64Array>();
   const result = simulateMatchup(a, b, { ...options, cache });
-  // B's totals from the same cached draws simulateMatchup just used.
-  const bCols = b.map((p) => cache.get(`opp|${p.id}|${p.projection}${scoreKey(p)}`)!);
-  const bScores = new Float64Array(sims);
-  for (let k = 0; k < sims; k++) for (const c of bCols) bScores[k] += c[k];
-  const sorted = Array.from(bScores).sort((x, y) => x - y);
   return {
     winPct: result.winPct,
     aMean: result.myMean,
     bMean: result.oppMean,
     aRange: result.myRange,
-    bRange: sims ? [sorted[Math.floor(sims * 0.1)], sorted[Math.floor(sims * 0.9)]] : [0, 0],
+    bRange: result.oppRange,
   };
 }
 

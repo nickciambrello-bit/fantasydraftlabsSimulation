@@ -1,0 +1,931 @@
+{
+ "2021": {
+  "matchups": 22747,
+  "brierIndependent": 0.2214,
+  "brierLinked": 0.2213,
+  "brierChange": -0.0001,
+  "brierChangeSe": 0,
+  "logLossIndependent": 0.6331,
+  "logLossLinked": 0.6329,
+  "calibrationErrorIndependent": 0.0507,
+  "calibrationErrorLinked": 0.0502,
+  "avgOddsMove": 0.0026,
+  "binsIndependent": [
+   {
+    "n": 1070,
+    "predicted": 0.0483,
+    "actual": 0.0925
+   },
+   {
+    "n": 1314,
+    "predicted": 0.1536,
+    "actual": 0.2527
+   },
+   {
+    "n": 2053,
+    "predicted": 0.2522,
+    "actual": 0.321
+   },
+   {
+    "n": 2924,
+    "predicted": 0.3524,
+    "actual": 0.3979
+   },
+   {
+    "n": 3873,
+    "predicted": 0.451,
+    "actual": 0.4679
+   },
+   {
+    "n": 3808,
+    "predicted": 0.5482,
+    "actual": 0.5219
+   },
+   {
+    "n": 2901,
+    "predicted": 0.6477,
+    "actual": 0.6038
+   },
+   {
+    "n": 2151,
+    "predicted": 0.747,
+    "actual": 0.6606
+   },
+   {
+    "n": 1478,
+    "predicted": 0.8467,
+    "actual": 0.7503
+   },
+   {
+    "n": 1175,
+    "predicted": 0.9517,
+    "actual": 0.8843
+   }
+  ],
+  "binsLinked": [
+   {
+    "n": 1060,
+    "predicted": 0.0482,
+    "actual": 0.0943
+   },
+   {
+    "n": 1320,
+    "predicted": 0.1535,
+    "actual": 0.253
+   },
+   {
+    "n": 2038,
+    "predicted": 0.2522,
+    "actual": 0.3189
+   },
+   {
+    "n": 2933,
+    "predicted": 0.3522,
+    "actual": 0.3977
+   },
+   {
+    "n": 3880,
+    "predicted": 0.4511,
+    "actual": 0.467
+   },
+   {
+    "n": 3810,
+    "predicted": 0.548,
+    "actual": 0.5253
+   },
+   {
+    "n": 2898,
+    "predicted": 0.6473,
+    "actual": 0.6023
+   },
+   {
+    "n": 2168,
+    "predicted": 0.7467,
+    "actual": 0.6573
+   },
+   {
+    "n": 1481,
+    "predicted": 0.8472,
+    "actual": 0.7529
+   },
+   {
+    "n": 1159,
+    "predicted": 0.9522,
+    "actual": 0.8835
+   }
+  ]
+ },
+ "2022": {
+  "matchups": 21992,
+  "brierIndependent": 0.201,
+  "brierLinked": 0.201,
+  "brierChange": 0,
+  "brierChangeSe": 0,
+  "logLossIndependent": 0.5816,
+  "logLossLinked": 0.5816,
+  "calibrationErrorIndependent": 0.0083,
+  "calibrationErrorLinked": 0.0083,
+  "avgOddsMove": 0.0025,
+  "binsIndependent": [
+   {
+    "n": 968,
+    "predicted": 0.0445,
+    "actual": 0.0527
+   },
+   {
+    "n": 1217,
+    "predicted": 0.1521,
+    "actual": 0.1549
+   },
+   {
+    "n": 1819,
+    "predicted": 0.2536,
+    "actual": 0.2589
+   },
+   {
+    "n": 2834,
+    "predicted": 0.3523,
+    "actual": 0.3596
+   },
+   {
+    "n": 3969,
+    "predicted": 0.4516,
+    "actual": 0.466
+   },
+   {
+    "n": 3896,
+    "predicted": 0.5492,
+    "actual": 0.5557
+   },
+   {
+    "n": 2938,
+    "predicted": 0.6468,
+    "actual": 0.6513
+   },
+   {
+    "n": 2064,
+    "predicted": 0.747,
+    "actual": 0.7345
+   },
+   {
+    "n": 1246,
+    "predicted": 0.8457,
+    "actual": 0.8371
+   },
+   {
+    "n": 1041,
+    "predicted": 0.9515,
+    "actual": 0.9597
+   }
+  ],
+  "binsLinked": [
+   {
+    "n": 962,
+    "predicted": 0.0445,
+    "actual": 0.0509
+   },
+   {
+    "n": 1220,
+    "predicted": 0.1523,
+    "actual": 0.1545
+   },
+   {
+    "n": 1813,
+    "predicted": 0.2539,
+    "actual": 0.2581
+   },
+   {
+    "n": 2839,
+    "predicted": 0.3524,
+    "actual": 0.3589
+   },
+   {
+    "n": 3957,
+    "predicted": 0.4514,
+    "actual": 0.4679
+   },
+   {
+    "n": 3913,
+    "predicted": 0.5488,
+    "actual": 0.5535
+   },
+   {
+    "n": 2941,
+    "predicted": 0.6465,
+    "actual": 0.653
+   },
+   {
+    "n": 2064,
+    "predicted": 0.7467,
+    "actual": 0.7345
+   },
+   {
+    "n": 1257,
+    "predicted": 0.846,
+    "actual": 0.8369
+   },
+   {
+    "n": 1026,
+    "predicted": 0.952,
+    "actual": 0.96
+   }
+  ]
+ },
+ "2023": {
+  "matchups": 19116,
+  "brierIndependent": 0.1889,
+  "brierLinked": 0.1889,
+  "brierChange": 0,
+  "brierChangeSe": 0,
+  "logLossIndependent": 0.5552,
+  "logLossLinked": 0.555,
+  "calibrationErrorIndependent": 0.0082,
+  "calibrationErrorLinked": 0.0076,
+  "avgOddsMove": 0.0026,
+  "binsIndependent": [
+   {
+    "n": 1162,
+    "predicted": 0.0476,
+    "actual": 0.0585
+   },
+   {
+    "n": 1371,
+    "predicted": 0.1509,
+    "actual": 0.151
+   },
+   {
+    "n": 1727,
+    "predicted": 0.2529,
+    "actual": 0.2429
+   },
+   {
+    "n": 2294,
+    "predicted": 0.3524,
+    "actual": 0.3568
+   },
+   {
+    "n": 2779,
+    "predicted": 0.4517,
+    "actual": 0.4577
+   },
+   {
+    "n": 2894,
+    "predicted": 0.5491,
+    "actual": 0.5613
+   },
+   {
+    "n": 2363,
+    "predicted": 0.6481,
+    "actual": 0.6509
+   },
+   {
+    "n": 1901,
+    "predicted": 0.7482,
+    "actual": 0.7638
+   },
+   {
+    "n": 1374,
+    "predicted": 0.8482,
+    "actual": 0.8413
+   },
+   {
+    "n": 1251,
+    "predicted": 0.9527,
+    "actual": 0.9376
+   }
+  ],
+  "binsLinked": [
+   {
+    "n": 1166,
+    "predicted": 0.0478,
+    "actual": 0.0575
+   },
+   {
+    "n": 1361,
+    "predicted": 0.1511,
+    "actual": 0.1462
+   },
+   {
+    "n": 1738,
+    "predicted": 0.2529,
+    "actual": 0.25
+   },
+   {
+    "n": 2278,
+    "predicted": 0.3525,
+    "actual": 0.3545
+   },
+   {
+    "n": 2790,
+    "predicted": 0.4516,
+    "actual": 0.4584
+   },
+   {
+    "n": 2911,
+    "predicted": 0.5493,
+    "actual": 0.5615
+   },
+   {
+    "n": 2368,
+    "predicted": 0.6487,
+    "actual": 0.6491
+   },
+   {
+    "n": 1872,
+    "predicted": 0.7484,
+    "actual": 0.7671
+   },
+   {
+    "n": 1381,
+    "predicted": 0.8478,
+    "actual": 0.8421
+   },
+   {
+    "n": 1251,
+    "predicted": 0.9525,
+    "actual": 0.9361
+   }
+  ]
+ },
+ "2024": {
+  "matchups": 22859,
+  "brierIndependent": 0.212,
+  "brierLinked": 0.212,
+  "brierChange": 0,
+  "brierChangeSe": 0,
+  "logLossIndependent": 0.6091,
+  "logLossLinked": 0.609,
+  "calibrationErrorIndependent": 0.0088,
+  "calibrationErrorLinked": 0.0083,
+  "avgOddsMove": 0.0024,
+  "binsIndependent": [
+   {
+    "n": 511,
+    "predicted": 0.0499,
+    "actual": 0.0705
+   },
+   {
+    "n": 869,
+    "predicted": 0.1553,
+    "actual": 0.1577
+   },
+   {
+    "n": 1795,
+    "predicted": 0.2553,
+    "actual": 0.2557
+   },
+   {
+    "n": 3178,
+    "predicted": 0.3547,
+    "actual": 0.3464
+   },
+   {
+    "n": 4735,
+    "predicted": 0.4523,
+    "actual": 0.4607
+   },
+   {
+    "n": 4846,
+    "predicted": 0.5478,
+    "actual": 0.5389
+   },
+   {
+    "n": 3358,
+    "predicted": 0.6461,
+    "actual": 0.6642
+   },
+   {
+    "n": 1894,
+    "predicted": 0.7448,
+    "actual": 0.7373
+   },
+   {
+    "n": 1005,
+    "predicted": 0.8451,
+    "actual": 0.8468
+   },
+   {
+    "n": 668,
+    "predicted": 0.9496,
+    "actual": 0.9521
+   }
+  ],
+  "binsLinked": [
+   {
+    "n": 511,
+    "predicted": 0.05,
+    "actual": 0.0665
+   },
+   {
+    "n": 858,
+    "predicted": 0.1553,
+    "actual": 0.1585
+   },
+   {
+    "n": 1788,
+    "predicted": 0.255,
+    "actual": 0.2534
+   },
+   {
+    "n": 3195,
+    "predicted": 0.3548,
+    "actual": 0.3493
+   },
+   {
+    "n": 4737,
+    "predicted": 0.4524,
+    "actual": 0.4609
+   },
+   {
+    "n": 4850,
+    "predicted": 0.5477,
+    "actual": 0.5377
+   },
+   {
+    "n": 3370,
+    "predicted": 0.646,
+    "actual": 0.6632
+   },
+   {
+    "n": 1893,
+    "predicted": 0.7452,
+    "actual": 0.7404
+   },
+   {
+    "n": 997,
+    "predicted": 0.8457,
+    "actual": 0.8465
+   },
+   {
+    "n": 660,
+    "predicted": 0.9499,
+    "actual": 0.953
+   }
+  ]
+ },
+ "2025": {
+  "matchups": 22909,
+  "brierIndependent": 0.2131,
+  "brierLinked": 0.2132,
+  "brierChange": 0,
+  "brierChangeSe": 0,
+  "logLossIndependent": 0.6111,
+  "logLossLinked": 0.6111,
+  "calibrationErrorIndependent": 0.0049,
+  "calibrationErrorLinked": 0.0051,
+  "avgOddsMove": 0.0022,
+  "binsIndependent": [
+   {
+    "n": 527,
+    "predicted": 0.049,
+    "actual": 0.0455
+   },
+   {
+    "n": 903,
+    "predicted": 0.1544,
+    "actual": 0.1705
+   },
+   {
+    "n": 1660,
+    "predicted": 0.2556,
+    "actual": 0.2581
+   },
+   {
+    "n": 3018,
+    "predicted": 0.3544,
+    "actual": 0.3651
+   },
+   {
+    "n": 4860,
+    "predicted": 0.4527,
+    "actual": 0.4529
+   },
+   {
+    "n": 5020,
+    "predicted": 0.5477,
+    "actual": 0.5496
+   },
+   {
+    "n": 3336,
+    "predicted": 0.6456,
+    "actual": 0.6382
+   },
+   {
+    "n": 1863,
+    "predicted": 0.7452,
+    "actual": 0.7547
+   },
+   {
+    "n": 1055,
+    "predicted": 0.8443,
+    "actual": 0.8464
+   },
+   {
+    "n": 667,
+    "predicted": 0.9491,
+    "actual": 0.9445
+   }
+  ],
+  "binsLinked": [
+   {
+    "n": 531,
+    "predicted": 0.0496,
+    "actual": 0.0471
+   },
+   {
+    "n": 888,
+    "predicted": 0.1545,
+    "actual": 0.17
+   },
+   {
+    "n": 1664,
+    "predicted": 0.2554,
+    "actual": 0.2581
+   },
+   {
+    "n": 3010,
+    "predicted": 0.3543,
+    "actual": 0.3674
+   },
+   {
+    "n": 4877,
+    "predicted": 0.4527,
+    "actual": 0.4517
+   },
+   {
+    "n": 5033,
+    "predicted": 0.5477,
+    "actual": 0.5492
+   },
+   {
+    "n": 3329,
+    "predicted": 0.6456,
+    "actual": 0.6383
+   },
+   {
+    "n": 1860,
+    "predicted": 0.7453,
+    "actual": 0.7532
+   },
+   {
+    "n": 1051,
+    "predicted": 0.8441,
+    "actual": 0.8487
+   },
+   {
+    "n": 666,
+    "predicted": 0.949,
+    "actual": 0.9459
+   }
+  ]
+ },
+ "sims": 2000,
+ "all": {
+  "matchups": 109623,
+  "brierIndependent": 0.2079,
+  "brierLinked": 0.2079,
+  "brierChange": 0,
+  "brierChangeSe": 0,
+  "logLossIndependent": 0.5996,
+  "logLossLinked": 0.5995,
+  "calibrationErrorIndependent": 0.0117,
+  "calibrationErrorLinked": 0.0118,
+  "avgOddsMove": 0.0025,
+  "binsIndependent": [
+   {
+    "n": 4238,
+    "predicted": 0.0475,
+    "actual": 0.0656
+   },
+   {
+    "n": 5674,
+    "predicted": 0.153,
+    "actual": 0.1795
+   },
+   {
+    "n": 9054,
+    "predicted": 0.2538,
+    "actual": 0.2692
+   },
+   {
+    "n": 14248,
+    "predicted": 0.3533,
+    "actual": 0.3652
+   },
+   {
+    "n": 20216,
+    "predicted": 0.4519,
+    "actual": 0.4608
+   },
+   {
+    "n": 20464,
+    "predicted": 0.5483,
+    "actual": 0.5447
+   },
+   {
+    "n": 14896,
+    "predicted": 0.6468,
+    "actual": 0.642
+   },
+   {
+    "n": 9873,
+    "predicted": 0.7465,
+    "actual": 0.7284
+   },
+   {
+    "n": 6158,
+    "predicted": 0.8461,
+    "actual": 0.8204
+   },
+   {
+    "n": 4802,
+    "predicted": 0.9513,
+    "actual": 0.9323
+   }
+  ],
+  "binsLinked": [
+   {
+    "n": 4230,
+    "predicted": 0.0476,
+    "actual": 0.065
+   },
+   {
+    "n": 5647,
+    "predicted": 0.1531,
+    "actual": 0.1786
+   },
+   {
+    "n": 9041,
+    "predicted": 0.2538,
+    "actual": 0.2693
+   },
+   {
+    "n": 14255,
+    "predicted": 0.3533,
+    "actual": 0.3658
+   },
+   {
+    "n": 20241,
+    "predicted": 0.4519,
+    "actual": 0.4609
+   },
+   {
+    "n": 20517,
+    "predicted": 0.5482,
+    "actual": 0.5446
+   },
+   {
+    "n": 14906,
+    "predicted": 0.6467,
+    "actual": 0.6416
+   },
+   {
+    "n": 9857,
+    "predicted": 0.7465,
+    "actual": 0.7284
+   },
+   {
+    "n": 6167,
+    "predicted": 0.8463,
+    "actual": 0.8215
+   },
+   {
+    "n": 4762,
+    "predicted": 0.9515,
+    "actual": 0.9322
+   }
+  ]
+ },
+ "withStrongLinks": {
+  "matchups": 36414,
+  "brierIndependent": 0.2094,
+  "brierLinked": 0.2094,
+  "brierChange": 0,
+  "brierChangeSe": 0,
+  "logLossIndependent": 0.603,
+  "logLossLinked": 0.6029,
+  "calibrationErrorIndependent": 0.0085,
+  "calibrationErrorLinked": 0.0081,
+  "avgOddsMove": 0.0034,
+  "binsIndependent": [
+   {
+    "n": 1094,
+    "predicted": 0.0514,
+    "actual": 0.0695
+   },
+   {
+    "n": 1774,
+    "predicted": 0.1538,
+    "actual": 0.1663
+   },
+   {
+    "n": 3052,
+    "predicted": 0.2541,
+    "actual": 0.2697
+   },
+   {
+    "n": 4776,
+    "predicted": 0.3532,
+    "actual": 0.3649
+   },
+   {
+    "n": 7005,
+    "predicted": 0.4523,
+    "actual": 0.459
+   },
+   {
+    "n": 7105,
+    "predicted": 0.5485,
+    "actual": 0.549
+   },
+   {
+    "n": 4981,
+    "predicted": 0.6467,
+    "actual": 0.6525
+   },
+   {
+    "n": 3265,
+    "predicted": 0.7459,
+    "actual": 0.7366
+   },
+   {
+    "n": 1937,
+    "predicted": 0.8459,
+    "actual": 0.8255
+   },
+   {
+    "n": 1425,
+    "predicted": 0.9504,
+    "actual": 0.9404
+   }
+  ],
+  "binsLinked": [
+   {
+    "n": 1091,
+    "predicted": 0.0518,
+    "actual": 0.066
+   },
+   {
+    "n": 1763,
+    "predicted": 0.1542,
+    "actual": 0.1656
+   },
+   {
+    "n": 3031,
+    "predicted": 0.2542,
+    "actual": 0.2719
+   },
+   {
+    "n": 4790,
+    "predicted": 0.3532,
+    "actual": 0.3645
+   },
+   {
+    "n": 7019,
+    "predicted": 0.4523,
+    "actual": 0.4585
+   },
+   {
+    "n": 7121,
+    "predicted": 0.5482,
+    "actual": 0.5509
+   },
+   {
+    "n": 5009,
+    "predicted": 0.6465,
+    "actual": 0.6492
+   },
+   {
+    "n": 3244,
+    "predicted": 0.7458,
+    "actual": 0.7392
+   },
+   {
+    "n": 1939,
+    "predicted": 0.8459,
+    "actual": 0.8241
+   },
+   {
+    "n": 1407,
+    "predicted": 0.9505,
+    "actual": 0.941
+   }
+  ]
+ },
+ "fewLinks": {
+  "matchups": 73209,
+  "brierIndependent": 0.2072,
+  "brierLinked": 0.2072,
+  "brierChange": 0,
+  "brierChangeSe": 0,
+  "logLossIndependent": 0.5979,
+  "logLossLinked": 0.5978,
+  "calibrationErrorIndependent": 0.0143,
+  "calibrationErrorLinked": 0.0145,
+  "avgOddsMove": 0.002,
+  "binsIndependent": [
+   {
+    "n": 3144,
+    "predicted": 0.0462,
+    "actual": 0.0642
+   },
+   {
+    "n": 3900,
+    "predicted": 0.1527,
+    "actual": 0.1855
+   },
+   {
+    "n": 6002,
+    "predicted": 0.2537,
+    "actual": 0.2689
+   },
+   {
+    "n": 9472,
+    "predicted": 0.3534,
+    "actual": 0.3654
+   },
+   {
+    "n": 13211,
+    "predicted": 0.4518,
+    "actual": 0.4618
+   },
+   {
+    "n": 13359,
+    "predicted": 0.5482,
+    "actual": 0.5424
+   },
+   {
+    "n": 9915,
+    "predicted": 0.6468,
+    "actual": 0.6367
+   },
+   {
+    "n": 6608,
+    "predicted": 0.7468,
+    "actual": 0.7243
+   },
+   {
+    "n": 4221,
+    "predicted": 0.8463,
+    "actual": 0.8181
+   },
+   {
+    "n": 3377,
+    "predicted": 0.9517,
+    "actual": 0.9289
+   }
+  ],
+  "binsLinked": [
+   {
+    "n": 3139,
+    "predicted": 0.0462,
+    "actual": 0.0647
+   },
+   {
+    "n": 3884,
+    "predicted": 0.1526,
+    "actual": 0.1845
+   },
+   {
+    "n": 6010,
+    "predicted": 0.2536,
+    "actual": 0.2681
+   },
+   {
+    "n": 9465,
+    "predicted": 0.3534,
+    "actual": 0.3665
+   },
+   {
+    "n": 13222,
+    "predicted": 0.4517,
+    "actual": 0.4622
+   },
+   {
+    "n": 13396,
+    "predicted": 0.5482,
+    "actual": 0.5413
+   },
+   {
+    "n": 9897,
+    "predicted": 0.6468,
+    "actual": 0.6377
+   },
+   {
+    "n": 6613,
+    "predicted": 0.7468,
+    "actual": 0.723
+   },
+   {
+    "n": 4228,
+    "predicted": 0.8465,
+    "actual": 0.8202
+   },
+   {
+    "n": 3355,
+    "predicted": 0.9519,
+    "actual": 0.9285
+   }
+  ]
+ }
+}
