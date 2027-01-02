@@ -15,6 +15,7 @@ export * from "./projections/outlook";
 export * from "./projections/ours";
 export * from "./season/simulateSeason";
 export * from "./season/matchup";
+export * from "./season/linkedPlayers";
 export * from "./season/waivers";
 export * from "./season/playoffPlan";
 export * from "./season/trade";

@@ -9,7 +9,7 @@ import gzip, json, sys, time, urllib.request, random
 from concurrent.futures import ThreadPoolExecutor
 
 API = "https://api.sleeper.app/v1"
-SEED_LEAGUES = {2025: "1235663542716223488", 2024: "1235663542716223488", 2023: "1235663542716223488"}
+SEED_LEAGUES = {y: "1235663542716223488" for y in (2021, 2022, 2023, 2024, 2025)}
 POS = ["QB", "RB", "WR", "TE", "K", "DEF"]
 
 
@@ -85,7 +85,7 @@ def main():
     q = "&".join(f"position[]={p}" for p in POS)
     for w in range(1, 18):
         rows = get(f"https://api.sleeper.app/projections/nfl/{season}/{w}?season_type=regular&{q}") or []
-        proj[w] = {r["player_id"]: {"pos": (r.get("player") or {}).get("position"), "s": r.get("stats") or {}} for r in rows}
+        proj[w] = {r["player_id"]: {"pos": (r.get("player") or {}).get("position"), "s": r.get("stats") or {}, "t": r.get("team"), "o": r.get("opponent")} for r in rows}
         print("projections week", w, len(rows), flush=True)
     with gzip.open(f"research/start-sit/data/{season}.json.gz", "wt") as f:
         json.dump({"season": season, "leagues": out_leagues, "projections": proj}, f)
